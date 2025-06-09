@@ -529,6 +529,4 @@ namespace NETZONE_BackEnd.Models
         public DateTime AchievedAt { get; set; }
     }
     #endregion
-
-
 }
