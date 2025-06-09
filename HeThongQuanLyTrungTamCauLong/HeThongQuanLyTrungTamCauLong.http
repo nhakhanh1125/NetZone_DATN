@@ -1,0 +1,6 @@
+@HeThongQuanLyTrungTamCauLong_HostAddress = http://localhost:5191
+
+GET {{HeThongQuanLyTrungTamCauLong_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
