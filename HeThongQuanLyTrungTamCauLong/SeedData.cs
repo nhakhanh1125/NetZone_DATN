@@ -1,13 +1,15 @@
 ﻿using System;
 using System.Linq;
+using System.Threading.Tasks; // Required for async operations
 using NETZONE_BackEnd.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity; 
 
 namespace NETZONE_BackEnd.Data
 {
     public static class SeedData
     {
-        public static void Initialize(ApplicationDbContext context)
+        public static async Task Initialize(ApplicationDbContext context, RoleManager<IdentityRole<Guid>> roleManager)
         {
             context.Database.Migrate();
 
@@ -35,7 +37,33 @@ namespace NETZONE_BackEnd.Data
                 context.Users.AddRange(user1, user2);
                 context.SaveChanges();
             }
+            // --- Role Seeding ---
+            // Define the roles to seed
+            string[] roleNames = { "Student", "Admin", "Employee", "Coach" };
 
+            foreach (var roleName in roleNames)
+            {
+                // Check if the role exists asynchronously
+                var roleExists = await roleManager.RoleExistsAsync(roleName);
+                if (!roleExists)
+                {
+                    // If the role doesn't exist, create it
+                    var result = await roleManager.CreateAsync(new IdentityRole<Guid>(roleName));
+                    if (result.Succeeded)
+                    {
+                        Console.WriteLine($"Role '{roleName}' created successfully.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Error creating role '{roleName}': {string.Join(", ", result.Errors.Select(e => e.Description))}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Role '{roleName}' already exists.");
+                }
+            }
+            // --- End Role Seeding ---
             // Seed Courses
             if (!context.Courses.Any())
             {

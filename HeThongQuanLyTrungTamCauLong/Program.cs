@@ -15,21 +15,6 @@ using NETZONE_BackEnd;
 using System;
 
 var builder = WebApplication.CreateBuilder(args);
-var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
-
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy(name: MyAllowSpecificOrigins,
-                      policy =>
-                      {
-                          // Cho phép bất kỳ địa chỉ nào (tiện cho môi trường phát triển)
-                          // Sau này bạn có thể thay bằng địa chỉ cụ thể của Frontend
-                          policy.AllowAnyOrigin()
-                                .AllowAnyHeader()
-                                .AllowAnyMethod();
-                      });
-});
-
 
 // CORS: Cho phép Blazor (https://localhost:7199) gọi đến API
 builder.Services.AddCors(options =>
@@ -62,40 +47,60 @@ options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectio
 
 
 // Identity
-builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>()
+builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
+{
+    options.SignIn.RequireConfirmedAccount = false;
+})
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
 // ✅ AUTH: Dùng JWT là mặc định (không phải Cookie)
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        ValidIssuer = builder.Configuration["Jwt:Issuer"],
-        ValidAudience = builder.Configuration["Jwt:Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(
-    Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
-        NameClaimType = JwtRegisteredClaimNames.Sub,
-        RoleClaimType = ClaimTypes.Role,
-        ClockSkew = TimeSpan.Zero
-    };
-});
+//builder.Services.AddAuthentication(options =>
+//{
+//    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+//    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+//})
+//.AddJwtBearer(options =>
+//{
+//    options.TokenValidationParameters = new TokenValidationParameters
+//    {
+//        ValidateIssuer = true,
+//        ValidateAudience = true,
+//        ValidateLifetime = true,
+//        ValidateIssuerSigningKey = true,
+//        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+//        ValidAudience = builder.Configuration["Jwt:Audience"],
+//        IssuerSigningKey = new SymmetricSecurityKey(
+//    Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
+//        NameClaimType = JwtRegisteredClaimNames.Sub,
+//        RoleClaimType = ClaimTypes.Role,
+//        ClockSkew = TimeSpan.Zero
+//    };
+//})
+//;
 
 
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
-    var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    SeedData.Initialize(context);
+    var services = scope.ServiceProvider;
+    try
+    {
+        Console.WriteLine("try");
+        var context = services.GetRequiredService<ApplicationDbContext>();
+        // Get the RoleManager service from the DI container, now requesting IdentityRole<Guid>
+        var roleManager = services.GetRequiredService<RoleManager<IdentityRole<Guid>>>(); // CHANGED HERE
+
+        // Call your updated SeedData.Initialize method asynchronously
+        // This will create users (if not exists) and seed the roles
+        await SeedData.Initialize(context, roleManager); // Changed from InitializeAsync to Initialize
+        Console.WriteLine("Database seeding completed successfully.");
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "An error occurred while seeding the database with roles and users.");
+    }
 }
 
 // Middleware
@@ -115,7 +120,7 @@ app.UseHttpsRedirection();
 
 app.UseCors("AllowBlazorClient");
 
-app.UseCors(MyAllowSpecificOrigins);
+
 
 app.UseAuthentication();
 app.UseAuthorization();
