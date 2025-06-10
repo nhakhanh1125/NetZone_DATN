@@ -1,10 +1,19 @@
+using MudBlazor.Services;
 using NETZONE_FrontEnd.Components;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddScoped(sp => new HttpClient
+{
+    BaseAddress = new Uri("https://localhost:7168")
+});
+
+builder.Services.AddScoped<ICourtService, CourtService>();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+builder.Services.AddMudServices();
 
 var app = builder.Build();
 

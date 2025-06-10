@@ -15,6 +15,20 @@ using NETZONE_BackEnd;
 using System;
 
 var builder = WebApplication.CreateBuilder(args);
+var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(name: MyAllowSpecificOrigins,
+                      policy =>
+                      {
+                          // Cho phép bất kỳ địa chỉ nào (tiện cho môi trường phát triển)
+                          // Sau này bạn có thể thay bằng địa chỉ cụ thể của Frontend
+                          policy.AllowAnyOrigin()
+                                .AllowAnyHeader()
+                                .AllowAnyMethod();
+                      });
+});
 
 
 // CORS: Cho phép Blazor (https://localhost:7199) gọi đến API
@@ -100,6 +114,8 @@ app.UseStaticFiles();
 app.UseHttpsRedirection();
 
 app.UseCors("AllowBlazorClient");
+
+app.UseCors(MyAllowSpecificOrigins);
 
 app.UseAuthentication();
 app.UseAuthorization();

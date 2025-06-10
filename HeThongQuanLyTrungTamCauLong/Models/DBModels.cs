@@ -198,8 +198,9 @@ namespace NETZONE_BackEnd.Models
         public string Name { get; set; }   // Tên hoặc số sân
         public string Location { get; set; }
         public decimal Price { get; set; }
+        public bool IsActive { get; set; } = true; // khi tạo sân mới, mặc định sân đó sẽ ở trạng thái "đang hoạt động"
 
-        // Các thuộc tính khác (ví dụ: loại sân, sân trong nhà hay ngoài trời)
+        
     }
 
     // Bảng CourtBooking: đặt sân đơn lẻ
