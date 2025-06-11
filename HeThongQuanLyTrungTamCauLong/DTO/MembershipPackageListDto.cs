@@ -1,0 +1,11 @@
+﻿namespace NETZONE_BackEnd.DTO
+{
+    public class MembershipPackageListDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public decimal Price { get; set; }
+        public int DurationMonths { get; set; }
+        public int BonusPoints { get; set; }
+    }
+}

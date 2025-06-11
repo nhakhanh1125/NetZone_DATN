@@ -12,8 +12,8 @@ using NETZONE_BackEnd.Data;
 namespace NETZONE_BackEnd.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250610075458_AddIsActiveToCourtTable")]
-    partial class AddIsActiveToCourtTable
+    [Migration("20250611025609_Initial")]
+    partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
