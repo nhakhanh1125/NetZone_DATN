@@ -9,7 +9,6 @@ using Newtonsoft.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using NETZONE_BackEnd.Data;
-using NETZONE_BackEnd.Models;
 namespace ASM.API.Controllers
 {
 
