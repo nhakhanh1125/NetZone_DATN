@@ -24,10 +24,11 @@ namespace NETZONE_BackEnd.Models
     [NotMapped]
     public class UpdateProfileModel
     {
-        public string FullName { get; set; }
-        public string Email { get; set; }
-        public string Address { get; set; }
-        public string Phone { get; set; }
+        public string FullName { get; set; } = "";
+        public string? Gender { get; set; }
+        public DateTime? DateOfBirth { get; set; }
+        public string Email { get; set; } = "";
+        public string? PhoneNumber { get; set; }
     }
     [NotMapped]
     public class RegisterModel
@@ -44,6 +45,7 @@ namespace NETZONE_BackEnd.Models
     {
         public Guid Id { get; set; }
         public string FullName { get; set; }
+
         public DateTime DateOfBirth { get; set; }
         public string Email { get; set; }
 
@@ -54,8 +56,10 @@ namespace NETZONE_BackEnd.Models
     {
         public Guid Id { get; set; }
         public string FullName { get; set; } = "";
+        public string? Gender { get; set; }
+        public DateTime? DateOfBirth { get; set; }
         public string Email { get; set; } = "";
-        public string? Phone { get; set; }
+        public string? PhoneNumber { get; set; }
         public string? RoleName { get; set; }
     }
 

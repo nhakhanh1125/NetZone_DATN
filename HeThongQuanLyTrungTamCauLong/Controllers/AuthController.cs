@@ -142,7 +142,9 @@ namespace ASM.API.Controllers
                 Id = user.Id,
                 FullName = user.FullName ?? "",
                 Email = user.Email ?? "",
-                Phone = user.PhoneNumber,
+                PhoneNumber = user.PhoneNumber,
+                Gender = user.Gender,
+                DateOfBirth = user.DateOfBirth,
                 RoleName = roleName
             };
 
@@ -152,16 +154,20 @@ namespace ASM.API.Controllers
 
 
         // Cập nhật thông tin cá nhân
+        [Authorize]
         [HttpPut("UpdateProfile")]
         public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileModel model)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (userId == null)
-                return Unauthorized();
-            var user = await _userManager.FindByIdAsync(userId);
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)
+                            ?? User.FindFirst(JwtRegisteredClaimNames.Sub);
+            if (userId is null)
+            {
+                return Unauthorized(new { message = "Token không chứa user id." });
+            }
+            var user = await _userManager.FindByIdAsync(userId.Value);
             if (user == null)
                 return NotFound();
 
@@ -169,12 +175,19 @@ namespace ASM.API.Controllers
             var existingUser = await _userManager.FindByEmailAsync(model.Email);
             if (existingUser != null && existingUser.Id != user.Id)
                 return BadRequest(new { message = "Email đã tồn tại." });
+            if (ModelState.IsValid)
+            {
+                user.FullName = model.FullName;
+                user.Email = model.Email;
+                user.Gender = model.Gender;
+                user.DateOfBirth = model.DateOfBirth;
 
-            user.FullName = model.FullName;
-            user.Email = model.Email;
-            //user.Address = model.Address;
-            user.PhoneNumber = model.Phone;
-
+                user.PhoneNumber = model.PhoneNumber;
+            }
+            else
+            {
+                return BadRequest(ModelState);
+            }
             var result = await _userManager.UpdateAsync(user);
             if (!result.Succeeded)
                 return BadRequest(result.Errors);
@@ -206,53 +219,53 @@ namespace ASM.API.Controllers
 
             return Ok(new { message = "Mật khẩu đã được thay đổi thành công." });
         }
-        [Authorize]
-        [HttpGet("me")]
-        public async Task<ActionResult<PersonalInfoDto>> GetPersonalInfo()
-        {
-            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        //[Authorize]
+        //[HttpGet("me")]
+        //public async Task<ActionResult<PersonalInfoDto>> GetPersonalInfo()
+        //{
+        //    var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            if (!Guid.TryParse(userIdString, out var userId))
-            {
-                return BadRequest("Invalid user ID.");
-            }
+        //    if (!Guid.TryParse(userIdString, out var userId))
+        //    {
+        //        return BadRequest("Invalid user ID.");
+        //    }
 
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Id == userId);
+        //    var user = await _context.Users
+        //        .FirstOrDefaultAsync(u => u.Id == userId);
 
-            if (user == null)
-            {
-                return NotFound("User not found.");
-            }
-
-
-            return Ok();
-        }
-
-        [HttpPut("me")]
-        public async Task<IActionResult> UpdatePersonalInfo(PersonalInfoDto dto)
-        {
-            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (!Guid.TryParse(userIdString, out var userId))
-            {
-                return BadRequest("Invalid user ID.");
-            }
-
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Id == userId);
-
-            if (user == null)
-            {
-                return NotFound("User not found.");
-            }
-
-            user.FullName = dto.FullName;
-            user.DateOfBirth = dto.DateOfBirth;
+        //    if (user == null)
+        //    {
+        //        return NotFound("User not found.");
+        //    }
 
 
-            if (user.Email != dto.Email)
-                user.Email = dto.Email;
+        //    return Ok();
+        //}
+
+        //[HttpPut("me")]
+        //public async Task<IActionResult> UpdatePersonalInfo(PersonalInfoDto dto)
+        //{
+        //    var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        //    if (!Guid.TryParse(userIdString, out var userId))
+        //    {
+        //        return BadRequest("Invalid user ID.");
+        //    }
+
+        //    var user = await _context.Users
+        //        .FirstOrDefaultAsync(u => u.Id == userId);
+
+        //    if (user == null)
+        //    {
+        //        return NotFound("User not found.");
+        //    }
+
+        //    user.FullName = dto.FullName;
+        //    user.DateOfBirth = dto.DateOfBirth;
+
+
+        //    if (user.Email != dto.Email)
+        //        user.Email = dto.Email;
 
 
 
