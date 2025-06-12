@@ -31,7 +31,13 @@
     </div>
     <div>
         <label>Giới tính:</label>
-        <InputText @bind-Value="registerModel.Gender" class="form-control" />
+        <InputSelect @bind-Value="registerModel.Gender" class="form-control">
+            <option value="">-- Chọn giới tính --</option>
+            <option value="Male">Nam</option>
+            <option value="Female">Nữ</option>
+            <option value="Other">Khác</option>
+        </InputSelect>
+
     </div>
     <div>
         <label>Ngày sinh:</label>
