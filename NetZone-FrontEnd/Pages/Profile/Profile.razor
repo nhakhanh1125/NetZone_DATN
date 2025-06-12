@@ -1,10 +1,5 @@
-﻿@* UserProfileComponent.razor *@
-@page "/profile"
-@inject HttpClient Http
-@inject NavigationManager Navigation
-@inject ILocalStorageService LocalStorage
-@using Microsoft.AspNetCore.Components.Forms
-@using System.Net.Http.Json
+﻿@page "/profile"
+
 
 <h3>Hồ sơ cá nhân</h3>
 
@@ -15,12 +10,10 @@
 else
 {
     <div class="row profile-container gx-4 gy-3 align-items-start">
-        <!-- Thông tin cá nhân bên trái -->
         <div class="col-md-8">
             <EditForm Model="profile" OnValidSubmit="HandleValidSubmit">
                 <DataAnnotationsValidator />
                 <ValidationSummary />
-
                 <div class="mb-3">
                     <label class="form-label">Họ và tên</label>
                     <InputText class="form-control" @bind-Value="profile.FullName" />
@@ -35,7 +28,7 @@ else
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Giới tính</label>
-                    <InputSelect @bind-Value="profile.Gender" class="form-control">
+                    <InputSelect class="form-control" @bind-Value="profile.Gender">
                         <option value="">-- Chọn giới tính --</option>
                         <option value="Male">Nam</option>
                         <option value="Female">Nữ</option>
@@ -46,12 +39,10 @@ else
                     <label class="form-label">Ngày sinh</label>
                     <InputDate class="form-control" @bind-Value="profile.DateOfBirth" />
                 </div>
-
                 <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
             </EditForm>
         </div>
 
-        <!-- Avatar và upload ở bên phải -->
         <div class="col-md-4 d-flex flex-column align-items-center">
             <div class="avatar-wrapper mb-3">
                 <img src="@(previewImage ?? GetAvatarUrl())" alt="Avatar" class="avatar-img rounded-circle" />
@@ -63,95 +54,5 @@ else
             }
         </div>
     </div>
-}
-
-@code {
-    private UserProfileDto? profile;
-    private string? uploadError;
-    private string? previewImage;
-
-    protected override async Task OnInitializedAsync()
-    {
-        try
-        {
-            profile = await Http.GetFromJsonAsync<UserProfileDto>("api/auth/profile");
-        }
-        catch
-        {
-            Navigation.NavigateTo("/login");
-        }
-    }
-
-    private string GetAvatarUrl()
-    {
-        if (!string.IsNullOrWhiteSpace(profile?.AvatarUrl))
-        {
-            var baseUrl = Http.BaseAddress?.ToString().TrimEnd('/');
-            return string.IsNullOrEmpty(baseUrl)
-                ? profile.AvatarUrl!
-                : $"{baseUrl}{profile.AvatarUrl}";
-        }
-        return "/images/Zani.jpg";
-    }
-
-    private async Task OnInputFileChange(InputFileChangeEventArgs e)
-    {
-        uploadError = null;
-        var file = e.File;
-        if (file == null)
-        {
-            uploadError = "Không có file chọn.";
-            return;
-        }
-
-        // Preview ngay
-        using var memStream = new MemoryStream();
-        await file.OpenReadStream(10 * 1024 * 1024).CopyToAsync(memStream);
-        var bytes = memStream.ToArray();
-        previewImage = $"data:{file.ContentType};base64,{Convert.ToBase64String(bytes)}";
-        StateHasChanged();
-
-        // Upload lên server
-        var content = new MultipartFormDataContent();
-        content.Add(new ByteArrayContent(bytes), "avatar", file.Name);
-
-        var res = await Http.PostAsync("api/auth/upload-avatar", content);
-        if (res.IsSuccessStatusCode)
-        {
-            var newUrl = await res.Content.ReadAsStringAsync();
-            if (profile != null)
-            {
-                profile.AvatarUrl = newUrl.Replace("\\", "/");
-                previewImage = null;
-                StateHasChanged();
-            }
-        }
-        else
-        {
-            uploadError = "Upload avatar thất bại.";
-        }
-    }
-
-    private async Task HandleValidSubmit()
-    {
-        if (profile == null) return;
-        var response = await Http.PutAsJsonAsync("api/auth/UpdateProfile", profile);
-        if (!response.IsSuccessStatusCode)
-        {
-            uploadError = await response.Content.ReadAsStringAsync();
-        }
-    }
-
-    public class UserProfileDto
-    {
-        public Guid Id { get; set; }
-        public string FullName { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
-        public string? PhoneNumber { get; set; }
-        public string? Gender { get; set; }
-        public DateTime? DateOfBirth { get; set; }
-        public string? AvatarUrl { get; set; }
-        public string? RoleName { get; set; }
-    }
 }
 
