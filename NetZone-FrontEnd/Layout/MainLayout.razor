@@ -1,7 +1,8 @@
 ﻿@inherits LayoutComponentBase
-@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
-@inject AuthenticationStateProvider AuthProvider
 @inject NavigationManager Navigation
+@inject ILocalStorageService localStorage
+@inject CustomAuthStateProvider authProvider
+@using Microsoft.AspNetCore.Components.Authorization
 
 <div class="page">
     <div class="sidebar">
@@ -10,10 +11,23 @@
 
     <main>
         <div class="top-row px-4">
+            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+
             <AuthorizeView Context="authContext">
                 <Authorized>
-                    <p>Họ tên: @authContext.User.FindFirst("FullName")?.Value</p>
-                    <button @onclick="Logout">Đăng xuất</button>
+                    <div class="user-dropdown-container">
+                        <span class="username" @onclick="ToggleMenu">
+                            Xin chào, @authContext.User.FindFirst("FullName")?.Value
+                        </span>
+                        @if (showMenu)
+                        {
+                            <div class="user-menu">
+                                <a href="/profile">🧑 Trang cá nhân</a>
+                                <a href="/changepassword">🔐 Đổi mật khẩu</a>
+                                <a href="#" @onclick="Logout">🚪 Đăng xuất</a>
+                            </div>
+                        }
+                    </div>
                 </Authorized>
                 <NotAuthorized>
                     <a href="/login">Đăng nhập</a>
@@ -21,23 +35,22 @@
             </AuthorizeView>
         </div>
 
-      
-
-
         <article class="content px-4">
-            @Body
+            @Body  
         </article>
     </main>
 </div>
 
 @code {
-    private async Task Logout()
+    private bool showMenu = false;
+
+    void ToggleMenu() => showMenu = !showMenu;
+
+    async Task Logout()
     {
-        await LocalStorage.RemoveItemAsync("authToken");
-        if (AuthProvider is CustomAuthStateProvider customAuth)
-        {
-            customAuth.NotifyUserLogout();
-        }
+        showMenu = false;
+        await localStorage.RemoveItemAsync("authToken");
+        authProvider.NotifyUserLogout();
         Navigation.NavigateTo("/login", true);
     }
 }

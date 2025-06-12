@@ -21,16 +21,55 @@ namespace ASM.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly ApplicationDbContext _context;
 
+
+        // Trong AuthController:
+        private readonly IWebHostEnvironment _environment;
+
         public AuthController(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
             IConfiguration configuration,
-            ApplicationDbContext context)
+            ApplicationDbContext context,
+            IWebHostEnvironment environment)     // ← inject IWebHostEnvironment
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _configuration = configuration;
             _context = context;
+            _environment = environment;           // ← gán vào field
+        }
+
+        [Authorize]
+        [HttpPost("upload-avatar")]
+        public async Task<IActionResult> UploadAvatar(IFormFile avatar)
+        {
+            if (avatar == null || avatar.Length == 0)
+                return BadRequest("Chưa chọn file.");
+
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
+            // Đường dẫn wwwroot/uploads/avatars
+            var uploadsFolder = Path.Combine(_environment.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"), "uploads", "avatars");
+            if (!Directory.Exists(uploadsFolder))
+                Directory.CreateDirectory(uploadsFolder);
+
+            var ext = Path.GetExtension(avatar.FileName);
+            var fileName = $"{userId}{ext}";
+            var filePath = Path.Combine(uploadsFolder, fileName);
+
+            await using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await avatar.CopyToAsync(stream);
+            }
+
+            // Cập nhật URL trong DB
+            var user = await _userManager.FindByIdAsync(userId);
+            user.AvatarUrl = $"/uploads/avatars/{fileName}";
+            await _userManager.UpdateAsync(user);
+
+            return Ok(user.AvatarUrl);
         }
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterModel model)
@@ -141,6 +180,7 @@ namespace ASM.API.Controllers
                 Id = user.Id,
                 FullName = user.FullName ?? "",
                 Email = user.Email ?? "",
+                AvatarUrl = user.AvatarUrl ,
                 PhoneNumber = user.PhoneNumber,
                 Gender = user.Gender,
                 DateOfBirth = user.DateOfBirth,

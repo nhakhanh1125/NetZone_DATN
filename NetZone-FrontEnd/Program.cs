@@ -11,11 +11,10 @@ builder.RootComponents.Add<App>("#app");
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:7168") });
 builder.Services.AddBlazoredLocalStorage();
+
+builder.Services.AddScoped<CustomAuthStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider>(provider =>
+    provider.GetRequiredService<CustomAuthStateProvider>());
 builder.Services.AddAuthorizationCore();
-builder.Services
-    .AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
-
-builder.Services.AddBlazoredLocalStorage();
-
 
 await builder.Build().RunAsync();
