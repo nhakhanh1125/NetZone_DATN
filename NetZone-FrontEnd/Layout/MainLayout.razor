@@ -1,4 +1,8 @@
 ﻿@inherits LayoutComponentBase
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject AuthenticationStateProvider AuthProvider
+@inject NavigationManager Navigation
+
 <div class="page">
     <div class="sidebar">
         <NavMenu />
@@ -6,11 +10,34 @@
 
     <main>
         <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+            <AuthorizeView Context="authContext">
+                <Authorized>
+                    <p>Họ tên: @authContext.User.FindFirst("FullName")?.Value</p>
+                    <button @onclick="Logout">Đăng xuất</button>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="/login">Đăng nhập</a>
+                </NotAuthorized>
+            </AuthorizeView>
         </div>
+
+      
+
 
         <article class="content px-4">
             @Body
         </article>
     </main>
 </div>
+
+@code {
+    private async Task Logout()
+    {
+        await LocalStorage.RemoveItemAsync("authToken");
+        if (AuthProvider is CustomAuthStateProvider customAuth)
+        {
+            customAuth.NotifyUserLogout();
+        }
+        Navigation.NavigateTo("/login", true);
+    }
+}

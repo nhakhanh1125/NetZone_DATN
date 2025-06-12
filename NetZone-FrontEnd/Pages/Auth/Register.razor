@@ -1,0 +1,68 @@
+﻿@page "/Register"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<h3>Đăng ký</h3>
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="text-success">@successMessage</div>
+}
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="text-danger">@errorMessage</div>
+}
+
+<EditForm Model="registerModel" OnValidSubmit="HandleRegister">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div>
+        <label>Họ tên:</label>
+        <InputText @bind-Value="registerModel.FullName" class="form-control" />
+    </div>
+    <div>
+        <label>Email:</label>
+        <InputText @bind-Value="registerModel.Email" class="form-control" />
+    </div>
+    <div>
+        <label>Mật khẩu:</label>
+        <InputText @bind-Value="registerModel.Password" type="password" class="form-control" />
+    </div>
+    <div>
+        <label>Giới tính:</label>
+        <InputText @bind-Value="registerModel.Gender" class="form-control" />
+    </div>
+    <div>
+        <label>Ngày sinh:</label>
+        <InputDate @bind-Value="registerModel.DateOfBirth" class="form-control" />
+    </div>
+    <div>
+        <label>Số điện thoại:</label>
+        <InputText @bind-Value="registerModel.PhoneNumber" class="form-control" />
+    </div>
+
+    <button class="btn btn-success" type="submit">Đăng ký</button>
+</EditForm>
+
+@code {
+    private RegisterModel registerModel = new();
+    private string errorMessage;
+    private string successMessage;
+
+    private async Task HandleRegister()
+    {
+        var response = await Http.PostAsJsonAsync("api/auth/register", registerModel);
+        if (response.IsSuccessStatusCode)
+        {
+            successMessage = "Đăng ký thành công! Bạn có thể đăng nhập.";
+            errorMessage = null;
+            Navigation.NavigateTo("/login", true);
+        }
+        else
+        {
+            errorMessage = "Đăng ký thất bại.";
+            successMessage = null;
+        }
+    }
+}
