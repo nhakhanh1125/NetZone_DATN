@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using System.Net.Http.Json;
 
-namespace NetZone_FrontEnd // Đảm bảo đúng namespace của bạn
+namespace NetZone_FrontEnd.Pages.Profile
 {
-    public partial class UserProfileComponent : ComponentBase
+    public partial class Profile : ComponentBase
     {
         [Inject] private HttpClient Http { get; set; } = default!;
         [Inject] private NavigationManager Navigation { get; set; } = default!;
