@@ -16,12 +16,12 @@ using System;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// CORS: Cho phép Blazor (https://localhost:7199) gọi đến API
+// CORS: Cho phép Blazor (https://localhost:7263) gọi đến API
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowBlazorClient", policy =>
     {
-        policy.WithOrigins("https://localhost:7199")
+        policy.WithOrigins("https://localhost:7263")
         .AllowAnyHeader()
         .AllowAnyMethod();
     });
