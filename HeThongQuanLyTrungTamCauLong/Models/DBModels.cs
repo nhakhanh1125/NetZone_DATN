@@ -276,6 +276,8 @@ namespace NETZONE_BackEnd.Models
         public string Description { get; set; }
 
         public decimal Price { get; set; }
+        public bool IsActive { get; set; }
+
 
         // Thời hạn gói theo tháng
         public int DurationMonths { get; set; }

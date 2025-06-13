@@ -1,0 +1,61 @@
+﻿@page "/membershippackages/details/{Id:int}"
+@inject IMembershipService MembershipService
+@inject NavigationManager NavigationManager
+@using NETZONE_FrontEnd.DTO
+
+<h3>Chi Tiết Gói Thành Viên</h3> @* Đã dịch tiêu đề *@
+
+@if (package == null)
+{
+    <p><em>Đang tải chi tiết...</em></p>
+}
+else
+{
+    <div class="card">
+        <div class="card-header">
+            <h4>@package.Name</h4>
+        </div>
+        <div class="card-body">
+            <p><strong>Mô tả:</strong> @package.Description</p>
+            @* Sửa lại định dạng tiền tệ cho chuẩn Việt Nam *@
+            <p><strong>Giá:</strong> @package.Price.ToString("N0", new System.Globalization.CultureInfo("vi-VN")) VNĐ</p>
+            <p><strong>Thời hạn:</strong> @package.DurationMonths tháng</p> @* Đã dịch "months" thành "tháng" *@
+            <p><strong>Điểm thưởng:</strong> @(package.BonusPoints ?? 0)</p>
+            @* THÊM HIỂN THỊ TRẠNG THÁI HOẠT ĐỘNG *@
+            <p><strong>Trạng thái:</strong> @(package.IsActive ? "Đang hoạt động" : "Ngừng hoạt động")</p>
+
+            <h5>Các lợi ích:</h5>
+            @if (package.Benefits == null || !package.Benefits.Any())
+            {
+                <p>Không có lợi ích nào liên quan đến gói này.</p>
+            }
+            else
+            {
+                <ul class="list-group">
+                    @foreach (var benefit in package.Benefits)
+                    {
+                        <li class="list-group-item">
+                            <strong>@benefit.Description</strong> (@benefit.Type): @(benefit.Value.HasValue ? benefit.Value.Value.ToString() : "N/A")
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+        <div class="card-footer">
+            <a href="/membershippackages/edit/@package.Id" class="btn btn-warning">Chỉnh sửa</a> @* Đã dịch nút *@
+            <a href="/membershippackages" class="btn btn-secondary">Quay trở lại</a> @* Đã dịch nút *@
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private MembershipPackageDetailsDto? package; // Đảm bảo kiểu này khớp với GetByIdAsync
+
+    protected override async Task OnParametersSetAsync()
+    {
+        package = await MembershipService.GetByIdAsync(Id); // Service trả về MembershipPackageDetailsDto
+    }
+}
