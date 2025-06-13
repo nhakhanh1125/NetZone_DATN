@@ -1,0 +1,263 @@
+﻿@page "/membershippackages/create"
+@page "/membershippackages/edit/{Id:int}"
+@inject IMembershipService MembershipService
+@inject NavigationManager NavigationManager
+@using NETZONE_FrontEnd.DTO
+@using System.ComponentModel.DataAnnotations 
+
+<h3>@(Id == 0 ? "Tạo Gói Thành Viên Mới" : "Chỉnh Sửa Gói Thành Viên")</h3>
+
+@if (dto == null)
+{
+    <p><em>Đang tải gói...</em></p>
+}
+else
+{
+    <EditForm Model="@dto" OnValidSubmit="HandleValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        @* THÊM KHU VỰC THÔNG BÁO PHẢN HỒI (LỖI/THÀNH CÔNG) *@
+        @if (!string.IsNullOrEmpty(feedbackMessage))
+        {
+            <div class="alert @feedbackCssClass" role="alert">
+                @feedbackMessage
+            </div>
+        }
+
+        <div class="mb-3">
+            <label for="name" class="form-label">Tên:</label>
+            <InputText id="name" class="form-control" @bind-Value="dto.Name" />
+            <ValidationMessage For="@(() => dto.Name)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="description" class="form-label">Mô tả:</label>
+            <InputTextArea id="description" class="form-control" @bind-Value="dto.Description" />
+            <ValidationMessage For="@(() => dto.Description)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="price" class="form-label">Giá:</label>
+            <InputNumber id="price" class="form-control" @bind-Value="dto.Price" />
+            <ValidationMessage For="@(() => dto.Price)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="duration" class="form-label">Thời hạn (Tháng):</label>
+            <InputNumber id="duration" class="form-control" @bind-Value="dto.DurationMonths" />
+            <ValidationMessage For="@(() => dto.DurationMonths)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="bonusPoints" class="form-label">Điểm thưởng:</label>
+            <InputNumber id="bonusPoints" class="form-control" @bind-Value="dto.BonusPoints" />
+            <ValidationMessage For="@(() => dto.BonusPoints)" />
+        </div>
+
+        <div class="mb-3 form-check form-switch">
+            <InputCheckbox id="isActive" class="form-check-input" role="switch" @bind-Value="dto.IsActive" />
+            <label class="form-check-label" for="isActive">Đang hoạt động</label>
+            <ValidationMessage For="@(() => dto.IsActive)" />
+        </div>
+
+        <h4>Các lợi ích</h4>
+        @if (dto.Benefits != null)
+        {
+            @for (int i = 0; i < dto.Benefits.Count; i++)
+            {
+                var benefit = dto.Benefits[i];
+                var index = i;
+
+                <div class="card mb-2">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-end mb-2">
+                            <button type="button" class="btn btn-danger btn-sm" @onclick="() => RemoveBenefit(index)">
+                                <i class="fas fa-trash-alt"></i> Xóa
+                            </button>
+                        </div>
+                        <div class="mb-2">
+                            <label for="@($"benefitDescription-{index}")" class="form-label">Mô tả:</label>
+                            <InputText id="@($"benefitDescription-{index}")" class="form-control" @bind-Value="benefit.Description" />
+                            <ValidationMessage For="@(() => benefit.Description)" />
+                        </div>
+                        <div class="mb-2">
+                            <label for="@($"benefitType-{index}")" class="form-label">Loại:</label>
+                            <InputText id="@($"benefitType-{index}")" class="form-control" @bind-Value="benefit.Type" />
+                            <ValidationMessage For="@(() => benefit.Type)" />
+                        </div>
+                        <div class="mb-2">
+                            <label for="@($"benefitValue-{index}")" class="form-label">Giá trị:</label>
+                            <InputNumber id="@($"benefitValue-{index}")" class="form-control" @bind-Value="benefit.Value" />
+                            <ValidationMessage For="@(() => benefit.Value)" />
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        <button type="button" class="btn btn-outline-primary mb-3" @onclick="AddBenefit">
+            <i class="fas fa-plus-circle"></i> Thêm lợi ích
+        </button>
+
+        <div class="mt-4 d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-success">
+                <i class="fas fa-check-circle"></i> @(Id == 0 ? "Tạo gói" : "Cập nhật gói")
+            </button>
+            <a href="/membershippackages" class="btn btn-secondary">
+                <i class="fas fa-times-circle"></i> Hủy
+            </a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private MembershipPackageCreateDto? dto;
+    private MembershipPackageUpdateDto? updateDto;
+
+    // Biến để hiển thị thông báo phản hồi cho người dùng
+    private string? feedbackMessage;
+    private string feedbackCssClass = "alert-danger"; // Mặc định là alert-danger
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Reset feedback message khi tải lại trang hoặc tham số thay đổi
+        feedbackMessage = null;
+        feedbackCssClass = "alert-danger";
+
+        if (Id != 0) // Chế độ chỉnh sửa
+        {
+            var packageDetails = await MembershipService.GetByIdAsync(Id);
+            if (packageDetails != null)
+            {
+                updateDto = new MembershipPackageUpdateDto
+                    {
+                        Id = packageDetails.Id,
+                        Name = packageDetails.Name,
+                        Description = packageDetails.Description,
+                        Price = packageDetails.Price,
+                        DurationMonths = packageDetails.DurationMonths,
+                        BonusPoints = packageDetails.BonusPoints,
+                        IsActive = packageDetails.IsActive,
+                        Benefits = packageDetails.Benefits
+                                ?.Select(b => new MembershipBenefitUpdateDto
+                                {
+                                    Id = b.Id,
+                                    Description = b.Description,
+                                    Type = b.Type,
+                                    Value = b.Value
+                                }).ToList() ?? new()
+                    };
+                dto = updateDto;
+            }
+            else
+            {
+                // Nếu không tìm thấy gói, điều hướng và hiển thị thông báo
+                // forceLoad: true có thể không cần thiết nếu bạn muốn xử lý thông báo qua query param
+                NavigationManager.NavigateTo("/membershippackages");
+            }
+        }
+        else // Chế độ tạo mới
+        {
+            dto = new MembershipPackageCreateDto
+                {
+                    IsActive = true, // Mặc định là true khi tạo mới
+                    Benefits = new List<MembershipBenefitCreateDto>()
+                };
+        }
+    }
+
+    private void AddBenefit()
+    {
+        // Reset feedback message khi thêm lợi ích
+        feedbackMessage = null;
+
+        if (dto?.Benefits != null)
+        {
+            if (Id == 0) // Chế độ tạo mới
+            {
+                dto.Benefits.Add(new MembershipBenefitCreateDto());
+            }
+            else // Chế độ chỉnh sửa
+            {
+                updateDto?.Benefits.Add(new MembershipBenefitUpdateDto());
+            }
+            StateHasChanged(); // <-- QUAN TRỌNG: Buộc component render lại để hiển thị lợi ích mới
+        }
+        else
+        {
+            // Trường hợp Benefits là null (rất hiếm nếu đã khởi tạo)
+            feedbackMessage = "Không thể thêm lợi ích. Danh sách lợi ích không hợp lệ.";
+            feedbackCssClass = "alert-danger";
+        }
+    }
+
+    private void RemoveBenefit(int index)
+    {
+        // Reset feedback message
+        feedbackMessage = null;
+
+        if (dto?.Benefits != null && index >= 0 && index < dto.Benefits.Count)
+        {
+            dto.Benefits.RemoveAt(index);
+            StateHasChanged(); // Buộc render lại sau khi xóa
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        // Reset feedback message
+        feedbackMessage = null;
+
+        bool success;
+        string actionType = (Id == 0 ? "Tạo" : "Cập nhật"); // Xác định loại hành động
+
+        try
+        {
+            if (Id == 0) // Tạo gói mới
+            {
+                success = await MembershipService.CreateAsync(dto!);
+            }
+            else // Cập nhật gói hiện có
+            {
+                success = await MembershipService.UpdateAsync(updateDto!);
+            }
+
+            if (success)
+            {
+                // Thông báo thành công và điều hướng
+                feedbackMessage = $"{actionType} gói thành viên thành công!";
+                feedbackCssClass = "alert-success";
+                StateHasChanged(); // Cập nhật UI để hiển thị thông báo thành công
+                await Task.Delay(1500); // Đợi 1.5 giây để người dùng đọc thông báo
+                NavigationManager.NavigateTo("/membershippackages");
+            }
+            else
+            {
+                // Nếu API trả về IsSuccessStatusCode = false
+                feedbackMessage = $"Đã xảy ra lỗi khi {actionType} gói thành viên. Vui lòng thử lại.";
+                feedbackCssClass = "alert-danger";
+                // In chi tiết lỗi ra console trình duyệt để debug
+                Console.WriteLine($"Error: {actionType} operation failed in service.");
+            }
+        }
+        catch (HttpRequestException ex) // Bắt lỗi HTTP request (ví dụ: 400 Bad Request, 500 Internal Server Error)
+        {
+            feedbackMessage = $"Không thể kết nối đến máy chủ hoặc có lỗi xảy ra: {ex.Message}";
+            feedbackCssClass = "alert-danger";
+            Console.WriteLine($"HttpRequestException during {actionType}: {ex.Message}");
+            // Để debug sâu hơn, bạn cần kiểm tra response content của ex.Data
+        }
+        catch (Exception ex) // Bắt các lỗi không xác định khác
+        {
+            feedbackMessage = $"Một lỗi không mong muốn đã xảy ra: {ex.Message}";
+            feedbackCssClass = "alert-danger";
+            Console.WriteLine($"General Exception during {actionType}: {ex.Message}");
+        }
+
+        // Luôn gọi StateHasChanged ở cuối để đảm bảo UI được cập nhật với feedback message trong mọi trường hợp
+        StateHasChanged();
+    }
+}

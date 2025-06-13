@@ -7,5 +7,7 @@
         public decimal Price { get; set; }
         public int DurationMonths { get; set; }
         public int BonusPoints { get; set; }
+        public bool IsActive { get; set; }
+
     }
 }
