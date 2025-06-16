@@ -20,6 +20,8 @@ namespace NETZONE_BackEnd.DTO
 
         [Range(0, int.MaxValue)]
         public int BonusPoints { get; set; }
+        public bool IsActive { get; set; }
+
 
         public List<MembershipBenefitUpdateDto>? Benefits { get; set; }
     }

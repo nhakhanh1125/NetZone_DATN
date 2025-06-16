@@ -7,6 +7,10 @@ using NetZone_FrontEnd;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
+builder.Services.AddScoped<ICourtService, CourtService>();
+
+builder.Services.AddScoped<IMembershipService, MembershipService>();
+
 
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:7168") });
