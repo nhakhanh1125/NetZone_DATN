@@ -87,19 +87,23 @@ using (var scope = app.Services.CreateScope())
     try
     {
         Console.WriteLine("try");
-        var context = services.GetRequiredService<ApplicationDbContext>();
-        // Get the RoleManager service from the DI container, now requesting IdentityRole<Guid>
-        var roleManager = services.GetRequiredService<RoleManager<IdentityRole<Guid>>>(); // CHANGED HERE
 
-        // Call your updated SeedData.Initialize method asynchronously
-        // This will create users (if not exists) and seed the roles
-        await SeedData.Initialize(context, roleManager); // Changed from InitializeAsync to Initialize
+        // 1. Lấy DbContext
+        var context = services.GetRequiredService<ApplicationDbContext>();
+
+        // 2. Lấy UserManager và RoleManager từ container
+        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+        var roleManager = services.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+
+        // 3. Gọi SeedData.Initialize với đủ 3 tham số
+        await SeedData.Initialize(context, userManager, roleManager);
+
         Console.WriteLine("Database seeding completed successfully.");
     }
     catch (Exception ex)
     {
         var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "An error occurred while seeding the database with roles and users.");
+        logger.LogError(ex, "An error occurred while seeding the database.");
     }
 }
 
