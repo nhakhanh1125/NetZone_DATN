@@ -14,6 +14,7 @@ namespace NETZONE_BackEnd.Data
         }
 
         // DbSets
+        public DbSet<CourseCategory> CourseCategory { get; set; }
         public DbSet<Course> Courses { get; set; }
         public DbSet<CourseClass> CourseClasses { get; set; }
         public DbSet<CourseRegistration> CourseRegistrations { get; set; }
@@ -64,6 +65,11 @@ namespace NETZONE_BackEnd.Data
 
             // Certificate relations: disable cascade to avoid multiple cascade paths
             builder.Entity<Certificate>()
+                .HasOne(c => c.Course)
+                .WithMany(cu => cu.Certificates)   // sử dụng navigation ngược
+                .HasForeignKey(c => c.CourseId)
+                .OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<Certificate>()
                 .HasOne(c => c.User)
                 .WithMany()
                 .HasForeignKey(c => c.UserId)
@@ -81,9 +87,9 @@ namespace NETZONE_BackEnd.Data
                 .HasForeignKey(cs => cs.CourseClassId)
                 .OnDelete(DeleteBehavior.Restrict);
             builder.Entity<ClassSchedule>()
-                .HasOne(cs => cs.Trainer)
+                .HasOne(cs => cs.Coach)
                 .WithMany()
-                .HasForeignKey(cs => cs.TrainerId)
+                .HasForeignKey(cs => cs.CoachId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // CourseRegistration relations: disable cascade on both sides to avoid cycles

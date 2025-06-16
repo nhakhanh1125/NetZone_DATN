@@ -1,0 +1,91 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace NETZONE_BackEnd.DTO
+{
+    // DTOs/CourseDto.cs
+    public class CourseDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string? Description { get; set; }
+        public decimal Price { get; set; }
+        public int DurationMonths { get; set; }
+        public int CategoryId { get; set; }
+        public bool IsActive { get; set; }
+        public string Level { get; set; }
+    }
+
+    // DTOs/CreateCourseDto.cs
+    public class CreateCourseDto
+    {
+        [Required]
+        public string Name { get; set; }
+        public string? Description { get; set; }
+
+        [Range(0, double.MaxValue)]
+        public decimal Price { get; set; }
+
+        [Range(1, 60)]
+        public int DurationMonths { get; set; }
+
+        [Required]
+        public int CategoryId { get; set; }
+
+        public bool IsActive { get; set; } = true;
+
+        [Required]
+        public string Level { get; set; }
+    }
+
+    // DTOs/UpdateCourseDto.cs
+    public class UpdateCourseDto
+    {
+        [Required]
+        public int Id { get; set; }
+
+        [Required]
+        public string Name { get; set; }
+        public string? Description { get; set; }
+
+        [Range(0, double.MaxValue)]
+        public decimal Price { get; set; }
+
+        [Range(1, 60)]
+        public int DurationMonths { get; set; }
+
+        [Required]
+        public int CategoryId { get; set; }
+
+        public bool IsActive { get; set; }
+
+        [Required]
+        public string Level { get; set; }
+    }
+    // DTOs/CourseCategoryDto.cs
+    public class CourseCategoryDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string? Description { get; set; }
+    }
+
+    // DTOs/CreateCourseCategoryDto.cs
+    public class CreateCourseCategoryDto
+    {
+        [Required]
+        public string Name { get; set; }
+        public string? Description { get; set; }
+    }
+
+    // DTOs/UpdateCourseCategoryDto.cs
+    public class UpdateCourseCategoryDto
+    {
+        [Required]
+        public int Id { get; set; }
+        [Required]
+        public string Name { get; set; }
+        public string? Description { get; set; }
+    }
+
+
+}

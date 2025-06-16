@@ -67,9 +67,17 @@ namespace NETZONE_BackEnd.Models
 
 
     #endregion
+    #region CourseClass entity
+    public class CourseCategory
+    {
+        [Key]
+        public int Id { get; set; }
+        public string Name { get; set; }              // Ví dụ: Kỹ thuật, Thể lực, Dinh dưỡng
+        public string? Description { get; set; }
 
-    #region Quản lý khóa học, lớp học
-    // Bảng Course: thông tin khóa học (tên, mô tả, giá, thời gian học)
+        public ICollection<Course>? Courses { get; set; }
+    }
+
     public class Course
     {
         [Key]
@@ -77,117 +85,169 @@ namespace NETZONE_BackEnd.Models
         public string Name { get; set; }
         public string? Description { get; set; }
         public decimal Price { get; set; }
-        // Thời gian học (tháng)
         public int DurationMonths { get; set; }
+
+        public int CategoryId { get; set; }
+        public CourseCategory Category { get; set; }
+        public bool isActive { get; set; } = true;
+        public string Level { get; set; }
+        public ICollection<Certificate>? Certificates { get; set; }// Beginner, Intermediate, Advanced
 
         public ICollection<CourseClass>? Classes { get; set; }
         public ICollection<CourseReview>? CourseReviews { get; set; }
     }
 
-    // Bảng CourseClass: các lớp học thuộc khóa học, có huấn luyện viên phụ trách
+  
     public class CourseClass
     {
         [Key]
-        public int Id { get; set; }
-        public string Name { get; set; }
+        public int Id { get; set; }               // Khóa chính của bảng CourseClass
+
+        public string Name { get; set; }          // Tên lớp (ví dụ: "Lớp A", "Lớp B")
+
+        // Khóa ngoại liên kết đến Course
         public int CourseId { get; set; }
-        public Course Course { get; set; }
+        public Course Course { get; set; }        // Navigation đến Course
+
+        // Huấn luyện viên phụ trách (liên kết đến ApplicationUser)
         public Guid CoachId { get; set; }
         public ApplicationUser Coach { get; set; }
-        // Sức chứa tối đa của lớp học
-        public int Capacity { get; set; }
 
+        public int Capacity { get; set; }         // Sức chứa tối đa của lớp
+
+        // Thời gian mở và đóng đăng ký
+        public DateTime RegistrationStart { get; set; } // Ngày bắt đầu cho phép đăng ký
+        public DateTime RegistrationEnd { get; set; }   // Ngày kết thúc cho phép đăng ký
+
+        // Thời gian học chính thức của lớp
+        public DateTime StartDate { get; set; }   // Ngày khai giảng
+        public DateTime EndDate { get; set; }     // Ngày kết thúc khóa học
+
+        // Trạng thái lớp học (ví dụ: "Scheduled", "Ongoing", "Completed", "Cancelled")
+        public string Status { get; set; }        // Lưu trạng thái dưới dạng chuỗi
+
+        // Navigation: lịch các buổi học
         public ICollection<ClassSchedule>? Schedules { get; set; }
+        // Navigation: danh sách học viên đăng ký
         public ICollection<CourseRegistration>? Registrations { get; set; }
     }
+    #endregion
 
-    // Bảng CourseRegistration: học viên đăng ký tham gia khóa học/lớp học
+    #region CourseRegistration entity
     public class CourseRegistration
     {
         [Key]
-        public int Id { get; set; }
+        public int Id { get; set; }               // Khóa chính của bảng CourseRegistration
+
+        // Học viên đăng ký (liên kết đến ApplicationUser)
         public Guid StudentId { get; set; }
         public ApplicationUser Student { get; set; }
+
+        // Tham chiếu đến lớp học
         public int CourseClassId { get; set; }
         public CourseClass CourseClass { get; set; }
+
+        // Thời điểm học viên đăng ký vào lớp
         public DateTime RegisteredAt { get; set; }
-        // Trạng thái đăng ký (chờ, đã duyệt, hủy, v.v.)
-        public string Status { get; set; }
+
+        // Thông tin thanh toán (nếu quản lý tại đây)
+        public decimal? PaymentAmount { get; set; } // Số tiền đã thanh toán (có thể null nếu chưa thanh toán)
+        public DateTime? PaymentDate { get; set; }  // Thời điểm thanh toán (có thể null)
+
+        // Trạng thái đăng ký (ví dụ: "Pending", "Paid", "Approved", "Cancelled")
+        public string Status { get; set; }         // Lưu trạng thái dưới dạng chuỗi
     }
-    // Bảng Certificate: chứng chỉ cấp cho học viên sau khi hoàn thành khóa học
+    #endregion
+
+    #region Certificate entity
     public class Certificate
     {
         [Key]
-        public int Id { get; set; }
+        public int Id { get; set; }               // Khóa chính
 
-        // Người nhận chứng chỉ
-        public Guid UserId { get; set; }
+        public Guid UserId { get; set; }          // Học viên nhận chứng chỉ
         public ApplicationUser User { get; set; }
 
-        // Lớp học đã hoàn thành (liên kết đến CourseClass hoặc Course tùy nhu cầu)
-        public int CourseClassId { get; set; }
-        public CourseClass CourseClass { get; set; }
+        public int CourseId { get; set; }         // Khóa học đã hoàn thành
+        public Course Course { get; set; }
+        public int? CourseClassId { get; set; }      // Nếu muốn nhớ lớp học cụ thể (tùy chọn)
+        public CourseClass? CourseClass { get; set; }
 
-        // Ngày cấp chứng chỉ
-        public DateTime IssuedDate { get; set; }
 
-        // Mã chứng chỉ (có thể dùng để kiểm tra/tra cứu)
-        public string CertificateCode { get; set; }
+        public DateTime IssuedDate { get; set; }  // Ngày cấp chứng chỉ
 
-        // File hoặc URL bản mềm (nếu cần)
-        public string? FileUrl { get; set; }
+        public string CertificateCode { get; set; } // Mã chứng chỉ để tra cứu
 
-        // Trạng thái chứng chỉ (ví dụ: "Đã cấp", "Thu hồi", v.v.)
-        public string Status { get; set; }
+        public string? FileUrl { get; set; }      // Link file chứng chỉ bản mềm (nếu có)
+
+        public string Status { get; set; }        // Trạng thái chứng chỉ (Issued, Revoked, ...)
     }
 
     #endregion
 
-    #region Lịch học & Buổi học
-    // Bảng ClassSchedule: lịch trình của từng buổi học (ngày, giờ, giảng viên)
+    #region ClassSchedule, Attendance, LessonComment entities
     public class ClassSchedule
     {
         [Key]
-        public int Id { get; set; }
+        public int Id { get; set; }               // Khóa chính của bảng ClassSchedule
+
+        // Tham chiếu đến CourseClass
         public int CourseClassId { get; set; }
         public CourseClass CourseClass { get; set; }
+
+        // Ngày tổ chức buổi học
         public DateTime ScheduleDate { get; set; }
+        // Thời gian bắt đầu và kết thúc buổi học
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
-        // Giảng viên phụ trách buổi học (mặc định là huấn luyện viên của lớp)
-        public Guid TrainerId { get; set; }
-        public ApplicationUser Trainer { get; set; }
 
+        // Giảng viên buổi học (liên kết đến ApplicationUser)
+        public Guid CoachId { get; set; }
+        public ApplicationUser Coach { get; set; }
+
+        // Navigation: danh sách điểm danh cho buổi học
         public ICollection<Attendance>? Attendances { get; set; }
+        // Navigation: danh sách nhận xét buổi học
         public ICollection<LessonComment>? LessonComments { get; set; }
     }
 
-    // Bảng Attendance: điểm danh học viên cho mỗi buổi học
     public class Attendance
     {
         [Key]
-        public int Id { get; set; }
+        public int Id { get; set; }               // Khóa chính của bảng Attendance
+
+        // Tham chiếu đến ClassSchedule
         public int ClassScheduleId { get; set; }
         public ClassSchedule ClassSchedule { get; set; }
+
+        // Học viên điểm danh (liên kết đến ApplicationUser)
         public Guid StudentId { get; set; }
         public ApplicationUser Student { get; set; }
-        // Có mặt hay vắng
+
+        // true = có mặt, false = vắng
         public bool IsPresent { get; set; }
     }
 
-    // Bảng LessonComment: nhận xét của huấn luyện viên sau mỗi buổi học
     public class LessonComment
     {
         [Key]
-        public int Id { get; set; }
+        public int Id { get; set; }               // Khóa chính của bảng LessonComment
+
+        // Tham chiếu đến ClassSchedule
         public int ClassScheduleId { get; set; }
         public ClassSchedule ClassSchedule { get; set; }
+
+        // Người viết nhận xét (liên kết đến ApplicationUser)
         public Guid AuthorId { get; set; }
         public ApplicationUser Author { get; set; }
+
+        // Nội dung nhận xét và thời điểm tạo
         public string Content { get; set; }
         public DateTime CreatedAt { get; set; }
     }
     #endregion
+
+
 
     #region Quản lý sân bãi, đặt sân
     // Bảng Court: thông tin sân cầu lông

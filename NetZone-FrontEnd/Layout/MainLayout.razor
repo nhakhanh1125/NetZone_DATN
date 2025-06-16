@@ -5,7 +5,26 @@
 @using Microsoft.AspNetCore.Components.Authorization
 
 <div class="page">
+
     <div class="sidebar">
+        @* <AuthorizeView>
+            <NotAuthorized>
+                <p>Menu cho khách (chưa đăng nhập)</p>
+            </NotAuthorized>
+        </AuthorizeView>
+        
+        <AuthorizeView Roles="Student">
+
+        </AuthorizeView>
+        <AuthorizeView Roles="Coach">
+
+        </AuthorizeView>
+        <AuthorizeView Roles="Student">
+
+        </AuthorizeView>
+        <AuthorizeView Roles="Employee">
+
+        </AuthorizeView> *@
         <NavMenu />
     </div>
 
@@ -51,6 +70,6 @@
         showMenu = false;
         await localStorage.RemoveItemAsync("authToken");
         authProvider.NotifyUserLogout();
-        Navigation.NavigateTo("/login", true);
+        Navigation.NavigateTo("/login");
     }
 }
