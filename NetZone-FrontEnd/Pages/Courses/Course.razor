@@ -1,0 +1,70 @@
+﻿@page "/course"
+<h3>Quản lý khóa học</h3>
+
+<div class="mb-3">
+    <input class="form-control mb-2" placeholder="Tên khóa học" @bind="newCourse.Name" />
+    <textarea class="form-control mb-2" placeholder="Mô tả" @bind="newCourse.Description"></textarea>
+    <input class="form-control mb-2" type="number" placeholder="Giá" @bind="newCourse.Price" />
+    <input class="form-control mb-2" type="number" placeholder="Số tháng học" @bind="newCourse.DurationMonths" />
+    <select class="form-control mb-2" @bind="newCourse.CategoryId">
+        <option value="0">-- Chọn danh mục --</option>
+        @foreach (var cat in categories)
+        {
+            <option value="@cat.Id">@cat.Name</option>
+        }
+    </select>
+    <input class="form-control mb-2" placeholder="Cấp độ (Beginner, Intermediate, Advanced)" @bind="newCourse.Level" />
+    <button class="btn btn-primary" @onclick="SaveCourse">@(editingId == 0 ? "Thêm mới" : "Cập nhật")</button>
+    @if (editingId != 0)
+    {
+        <button class="btn btn-secondary ms-2" @onclick="CancelEdit">Hủy</button>
+    }
+</div>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+
+            <th>#</th>
+            <th>Tên</th>
+            <th>Mô tả</th>
+            <th>Giá</th>
+            <th>Thời gian</th>
+            <th>Danh mục</th>
+            <th>Cấp độ</th>
+            <th>Trạng thái</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (courses == null)
+        {
+            <tr><td colspan="9">Đang tải...</td></tr>
+        }
+        else if (!courses.Any())
+        {
+            <tr><td colspan="9">Chưa có khóa học nào.</td></tr>
+        }
+        else
+        {
+            @foreach (var c in courses)
+            {
+                <tr>
+                    <td>@c.Id</td>
+                    <td>@c.Name</td>
+                    <td>@c.Description</td>
+                    <td>@c.Price</td>
+                    <td>@c.DurationMonths tháng</td>
+                    <td>@c.CategoryName</td>
+                    <td>@c.Level</td>
+                    <td>@(c.IsActive ? "Hoạt động" : "Ngừng")</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" @onclick="() => EditCourse(c)">Sửa</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteCourse(c.Id)">Xóa</button>
+                    </td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>
+

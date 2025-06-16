@@ -1,0 +1,50 @@
+﻿@page "/course-categories"
+
+
+<h3>Quản lý danh mục khóa học</h3>
+
+<div class="mb-3">
+    <input class="form-control mb-2" placeholder="Tên danh mục" @bind="newCategory.Name" />
+    <textarea class="form-control mb-2" placeholder="Mô tả" @bind="newCategory.Description"></textarea>
+    <button class="btn btn-primary" @onclick="SaveCategory">@(editingId == 0 ? "Thêm mới" : "Cập nhật")</button>
+    @if (editingId != 0)
+    {
+        <button class="btn btn-secondary ms-2" @onclick="CancelEdit">Hủy</button>
+    }
+</div>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Tên</th>
+            <th>Mô tả</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (categories == null)
+        {
+            <tr><td colspan="4">Đang tải...</td></tr>
+        }
+        else if (!categories.Any())
+        {
+            <tr><td colspan="4">Chưa có danh mục nào.</td></tr>
+        }
+        else
+        {
+            @foreach (var cat in categories)
+            {
+                <tr>
+                    <td>@cat.Id</td>
+                    <td>@cat.Name</td>
+                    <td>@cat.Description</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" @onclick="() => EditCategory(cat)">Sửa</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteCategory(cat.Id)">Xóa</button>
+                    </td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>
