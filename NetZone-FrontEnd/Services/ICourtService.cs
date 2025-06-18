@@ -1,5 +1,5 @@
-﻿// File: Services/ICourtService.cs
-using NetZone_FrontEnd.Models; // Sửa lại namespace model nếu cần
+﻿using NETZONE_Shared.DTOs;
+using NETZONE_Shared.Models;
 
 public interface ICourtService
 {

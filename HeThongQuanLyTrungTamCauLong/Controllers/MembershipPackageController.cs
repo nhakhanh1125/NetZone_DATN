@@ -1,6 +1,6 @@
 ﻿using NETZONE_BackEnd.Data;
-using NETZONE_BackEnd.DTO;
-using NETZONE_BackEnd.Models;
+using NETZONE_Shared.DTOs;
+using NETZONE_Shared.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Linq; // <-- RẤT QUAN TRỌNG: Đảm bảo dòng này có để sử dụng các phương thức LINQ như .Where()
@@ -70,7 +70,7 @@ public class MembershipPackageController : ControllerBase
 
     // GET: api/membershippackages/5
     [HttpGet("{id}")]
-    public async Task<ActionResult<MembershipPackageDetailDto>> GetById(int id)
+    public async Task<ActionResult<MembershipPackageDetailsDto>> GetById(int id)
     {
         try
         {
@@ -82,7 +82,7 @@ public class MembershipPackageController : ControllerBase
             if (package == null)
                 return NotFound();
 
-            var dto = new MembershipPackageDetailDto
+            var dto = new MembershipPackageDetailsDto
             {
                 Id = package.Id,
                 Name = package.Name,

@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations.Schema;
 using System.ComponentModel.DataAnnotations;
 
-namespace NETZONE_BackEnd.Models
+namespace NETZONE_Shared.Models
 {
 
     [NotMapped]

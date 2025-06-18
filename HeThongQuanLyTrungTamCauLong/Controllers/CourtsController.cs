@@ -1,10 +1,9 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NETZONE_BackEnd.Data;
-using NETZONE_BackEnd.Models; 
+using NETZONE_Shared.Models; 
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using NETZONE_BackEnd.Models;
 
 [Route("api/[controller]")]
 [ApiController]

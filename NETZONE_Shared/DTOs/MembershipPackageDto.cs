@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace NETZONE_BackEnd.DTO
+namespace NETZONE_Shared.DTOs
 {
     public class MembershipPackageDto
     {

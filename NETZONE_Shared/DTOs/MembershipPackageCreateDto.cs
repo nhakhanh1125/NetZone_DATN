@@ -1,12 +1,9 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace NETZONE_BackEnd.DTO
+namespace NETZONE_Shared.DTOs
 {
-    public class MembershipPackageUpdateDto
+    public class MembershipPackageCreateDto
     {
-        [Required]
-        public int Id { get; set; }
-
         [Required]
         public string Name { get; set; } = string.Empty;
 
@@ -19,11 +16,11 @@ namespace NETZONE_BackEnd.DTO
         public int DurationMonths { get; set; }
 
         [Range(0, int.MaxValue)]
-        public int BonusPoints { get; set; }
+        public int? BonusPoints { get; set; }
         public bool IsActive { get; set; }
 
 
-        public List<MembershipBenefitUpdateDto>? Benefits { get; set; }
+        public List<MembershipBenefitCreateDto>? Benefits { get; set; }
     }
 
 }

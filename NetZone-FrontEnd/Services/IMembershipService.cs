@@ -1,7 +1,7 @@
 ﻿// IMembershipService.cs
+using NETZONE_Shared.DTOs;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using NETZONE_FrontEnd.DTO;
 
 public interface IMembershipService
 {

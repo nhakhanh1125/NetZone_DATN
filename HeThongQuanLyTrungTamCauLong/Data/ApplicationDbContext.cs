@@ -2,7 +2,7 @@
 using System;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using NETZONE_BackEnd.Models;
+using NETZONE_Shared.Models;
 
 namespace NETZONE_BackEnd.Data
 {

@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace NETZONE_BackEnd.DTO
+namespace NETZONE_Shared.DTOs
 {
     // DTOs/CourseDto.cs
     public class CourseDto
@@ -37,8 +37,14 @@ namespace NETZONE_BackEnd.DTO
         public string Level { get; set; }
     }
 
-    // DTOs/UpdateCourseDto.cs
-    public class UpdateCourseDto
+    public class UpdateCourseDto : CreateCourseDto
+    {
+        [Required]
+        public int Id { get; set; }
+    }
+
+    // DTOs/CreateUpdateCourseDto.cs
+    public class CreateUpdateCourseDto
     {
         [Required]
         public int Id { get; set; }
@@ -65,7 +71,7 @@ namespace NETZONE_BackEnd.DTO
     public class CourseCategoryDto
     {
         public int Id { get; set; }
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty; // Sửa 'CategoryName' thành 'Name' cho nhất quán
         public string? Description { get; set; }
     }
 
@@ -74,6 +80,13 @@ namespace NETZONE_BackEnd.DTO
     {
         [Required]
         public string Name { get; set; }
+        public string? Description { get; set; }
+    }
+
+    public class CreateUpdateDto
+    {
+        public int Id { get; set; } // Thêm Id để xử lý lỗi 'does not contain a definition for 'Id''
+        public string Name { get; set; } = string.Empty;
         public string? Description { get; set; }
     }
 
@@ -86,6 +99,7 @@ namespace NETZONE_BackEnd.DTO
         public string Name { get; set; }
         public string? Description { get; set; }
     }
+
 
 
 }

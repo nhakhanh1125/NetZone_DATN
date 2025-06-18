@@ -1,9 +1,9 @@
 ﻿// MembershipService.cs
+using NETZONE_Shared.DTOs;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json; // Cần thiết cho GetFromJsonAsync, PostAsJsonAsync, PutAsJsonAsync
 using System.Threading.Tasks;
-using NETZONE_FrontEnd.DTO; // Đảm bảo namespace này đúng
 using System.Linq; // Thêm dòng này để sử dụng .Any() cho List<string>
 
 public class MembershipService : IMembershipService // Đảm bảo IMembershipService đã được định nghĩa

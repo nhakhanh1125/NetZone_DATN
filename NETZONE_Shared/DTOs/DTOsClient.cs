@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations; // Đảm bảo đã include namespace này
 
-namespace NETZONE_FrontEnd.DTO
+namespace NETZONE_Shared.DTO
 {
     /// <summary>
     /// DTO để tạo một MembershipBenefit mới.

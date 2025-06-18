@@ -1,6 +1,6 @@
 ﻿using System.Net.Http.Json;
-using NetZone_FrontEnd.Models;
-
+using NETZONE_Shared.DTOs;
+using NETZONE_Shared.Models;
 
 public class CourtService : ICourtService
 {

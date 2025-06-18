@@ -2,8 +2,8 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
-using NetZone_FrontEnd.Models;
 using System.Net.Http.Json;
+using NETZONE_Shared.DTOs;
 
 
 namespace NetZone_FrontEnd.Pages.Courses

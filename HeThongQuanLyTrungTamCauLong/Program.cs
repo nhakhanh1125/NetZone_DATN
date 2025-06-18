@@ -1,7 +1,8 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NETZONE_BackEnd.Data;
-using NETZONE_BackEnd.Models;
+using NETZONE_Shared.Models;
+using NETZONE_Shared.DTOs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -10,8 +11,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection;
 using System.Security.Claims;
-using NETZONE_BackEnd.Models;
-using NETZONE_BackEnd;
+
 using System;
 
 var builder = WebApplication.CreateBuilder(args);

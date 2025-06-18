@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
-using NetZone_FrontEnd.Models;
 using System.Net.Http.Json;
+using NETZONE_Shared.DTOs;
 
 namespace NetZone_FrontEnd.Pages.Courses
 {
@@ -13,7 +13,7 @@ namespace NetZone_FrontEnd.Pages.Courses
         [Inject]
         private IJSRuntime JS { get; set; } = default!;
 
-        private List<CourseCategoryDto2>? categories;
+        private List<CourseCategoryDto>? categories;
         private CreateUpdateDto newCategory = new();
         private int editingId = 0;
 
@@ -24,7 +24,7 @@ namespace NetZone_FrontEnd.Pages.Courses
 
         private async Task LoadCategories()
         {
-            categories = await Http.GetFromJsonAsync<List<CourseCategoryDto2>>("api/coursecategories");
+            categories = await Http.GetFromJsonAsync<List<CourseCategoryDto>>("api/coursecategories");
         }
 
         private async Task SaveCategory()
@@ -58,7 +58,7 @@ namespace NetZone_FrontEnd.Pages.Courses
             }
         }
 
-        private void EditCategory(CourseCategoryDto2 cat)
+        private void EditCategory(CourseCategoryDto cat)
         {
             newCategory = new CreateUpdateDto
             {

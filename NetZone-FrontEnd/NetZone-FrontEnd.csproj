@@ -20,4 +20,8 @@
     <Folder Include="wwwroot\images\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\NETZONE_Shared\NETZONE_Shared.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
 
-namespace NETZONE_BackEnd.DTO
+namespace NETZONE_Shared.DTOs
 {
     public class MembershipBenefitCreateDto
     {
@@ -12,7 +12,7 @@ namespace NETZONE_BackEnd.DTO
         public string Type { get; set; } = string.Empty;
 
         [Range(0, double.MaxValue)]
-        public decimal Value { get; set; }
+        public decimal? Value { get; set; }
 
         [Required]
         public int MembershipPackageId { get; set; }

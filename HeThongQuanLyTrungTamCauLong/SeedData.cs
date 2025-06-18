@@ -3,7 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using NETZONE_BackEnd.Models;
+using NETZONE_Shared.Models;
 
 namespace NETZONE_BackEnd.Data
 {

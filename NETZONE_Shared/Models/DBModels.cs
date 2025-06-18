@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace NETZONE_BackEnd.Models
+namespace NETZONE_Shared.Models
 {
     #region Quản lý tài khoản
     // Bảng ApplicationUser: quản lý tài khoản người dùng, kế thừa IdentityUser để thêm thuộc tính tùy chỉnh
