@@ -1,0 +1,193 @@
+﻿@page "/usermanagement"
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@using NETZONE_Shared.Models
+
+<h3>Quản lý Người Dùng</h3>
+
+<div class="mb-3">
+    <input type="text" @bind="searchKeyword" placeholder="Tìm kiếm theo tên hoặc email" class="form-control" />
+    <select class="form-control mt-2" @bind="selectedUserType">
+        <option value="">Tất cả vai trò</option>
+        <option value="0">Khách hàng</option>
+        <option value="1">Huấn luyện viên</option>
+        <option value="2">Nhân viên</option>
+    </select>
+
+    <button class="btn btn-primary mt-2 me-2" @onclick="SearchUsers">Tìm kiếm</button>
+    <button class="btn btn-success mt-2" @onclick="ShowAddUserForm">➕ Thêm người dùng</button>
+</div>
+
+@if (users == null)
+{
+    <p><em>Đang tải dữ liệu...</em></p>
+}
+else
+{
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Tên</th>
+                <th>Email</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Hành động</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in users)
+            {
+                <tr>
+                    <td>@user.FullName</td>
+                    <td>@user.Email</td>
+                    <td>@GetUserTypeDisplay(user.UserType)</td>
+                    <td>@(user.IsActive ? "Đang hoạt động" : "Đã nghỉ việc")</td>
+                    <td>
+                        <button class="btn btn-sm btn-info me-1" @onclick="() => ShowEditUserForm(user)">Sửa</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => DeactivateUser(user.Id)">Cho nghỉ</button>
+                        @if (user.UserType == UserType.Customer)
+                        {
+                            <button class="btn btn-sm btn-secondary ms-1" @onclick="() => ViewCourtBookings(user.Id)">Xem lịch sân</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (showForm)
+{
+    <div class="card mt-4 p-3">
+        <h5>@(editingUser.Id == Guid.Empty ? "➕ Thêm người dùng" : "✏️ Chỉnh sửa người dùng")</h5>
+        <EditForm Model="editingUser" OnValidSubmit="SaveUser">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="row">
+                <div class="col-md-6">
+                    <label>Họ tên:</label>
+                    <InputText class="form-control" @bind-Value="editingUser.FullName" />
+                </div>
+                <div class="col-md-6">
+                    <label>Email:</label>
+                    <InputText class="form-control" @bind-Value="editingUser.Email" />
+                </div>
+                <div class="col-md-6">
+                    <label>Mật khẩu:</label>
+                    <InputText class="form-control" @bind-Value="editingUser.Password" type="password" />
+                </div>
+                <div class="col-md-6">
+                    <label>Giới tính:</label>
+                    <select class="form-control" @bind="editingUser.Gender">
+                        <option value="">-- Chọn giới tính --</option>
+                        <option value="Nam">Nam</option>
+                        <option value="Nữ">Nữ</option>
+                        <option value="Khác">Khác</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label>Số điện thoại:</label>
+                    <InputText class="form-control" @bind-Value="editingUser.PhoneNumber" />
+                </div>
+                <div class="col-md-6">
+                    <label>Địa chỉ:</label>
+                    <InputText class="form-control" @bind-Value="editingUser.Address" />
+                </div>
+                <div class="col-md-6">
+                    <label>Vai trò:</label>
+                    <select class="form-control" @bind="editingUser.UserType">
+                        <option value="0">Khách hàng</option>
+                        <option value="1">Huấn luyện viên</option>
+                        <option value="2">Nhân viên</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn btn-primary mt-3" type="submit">Lưu</button>
+            <button class="btn btn-secondary mt-3 ms-2" type="button" @onclick="CancelEdit">Hủy</button>
+        </EditForm>
+    </div>
+}
+
+@code {
+    private List<UserDto> users;
+    private string searchKeyword;
+    private string selectedUserType = string.Empty;
+    private bool showForm = false;
+    private UserDto editingUser = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await SearchUsers();
+    }
+
+    private async Task SearchUsers()
+    {
+        var url = $"api/UserManagement/search?keyword={searchKeyword}&type={selectedUserType}";
+        users = await Http.GetFromJsonAsync<List<UserDto>>(url);
+    }
+
+    private void ShowEditUserForm(UserDto user)
+    {
+        editingUser = new UserDto
+        {
+            Id = user.Id,
+            FullName = user.FullName,
+            Email = user.Email,
+            Gender = user.Gender,
+            UserType = user.UserType,
+            Address = user.Address,
+            PhoneNumber = user.PhoneNumber,
+            IsActive = user.IsActive
+        };
+        showForm = true;
+    }
+
+    private void ShowAddUserForm()
+    {
+        editingUser = new UserDto();
+        showForm = true;
+    }
+
+    private async Task SaveUser()
+    {
+        if (editingUser.Id == Guid.Empty)
+        {
+            await Http.PostAsJsonAsync("api/UserManagement/add", editingUser);
+        }
+        else
+        {
+            await Http.PutAsJsonAsync($"api/UserManagement/edit/{editingUser.Id}", editingUser);
+        }
+        showForm = false;
+        await SearchUsers();
+    }
+
+    private void CancelEdit()
+    {
+        editingUser = new();
+        showForm = false;
+    }
+
+    private async Task DeactivateUser(Guid id)
+    {
+        await Http.PutAsync($"api/UserManagement/deactivate/{id}", null);
+        await SearchUsers();
+    }
+
+    private void ViewCourtBookings(Guid userId)
+    {
+        NavManager.NavigateTo($"/courtbookings/{userId}");
+    }
+
+    private string GetUserTypeDisplay(UserType type) => type switch
+    {
+        UserType.Customer => "Khách hàng",
+        UserType.Coach => "Huấn luyện viên",
+        UserType.Staff => "Nhân viên",
+        _ => "Không rõ"
+    };
+
+   
+}

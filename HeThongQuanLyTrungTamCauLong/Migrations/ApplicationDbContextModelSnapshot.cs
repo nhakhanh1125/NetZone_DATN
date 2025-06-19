@@ -153,7 +153,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Achievement", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Achievement", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -182,7 +182,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Achievements");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.ApplicationUser", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -261,12 +261,21 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("TerminatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TerminationReason")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("UserType")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -283,7 +292,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Attendance", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Attendance", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -309,7 +318,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Attendances");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Certificate", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Certificate", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -351,7 +360,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Certificates");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Challenge", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Challenge", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -381,7 +390,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Challenges");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.ChallengeResult", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.ChallengeResult", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -411,7 +420,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("ChallengeResults");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.ClassSchedule", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.ClassSchedule", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -443,7 +452,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("ClassSchedules");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Course", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Course", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -481,7 +490,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Courses");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.CourseCategory", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.CourseCategory", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -501,7 +510,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("CourseCategory");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.CourseClass", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.CourseClass", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -547,7 +556,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("CourseClasses");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.CourseRegistration", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.CourseRegistration", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -583,7 +592,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("CourseRegistrations");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.CourseReview", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.CourseReview", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -616,7 +625,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("CourseReviews");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Court", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Court", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -643,7 +652,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Courts");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.CourtBooking", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.CourtBooking", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -669,6 +678,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<TimeSpan>("StartTime")
                         .HasColumnType("time");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -683,7 +695,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("CourtBookings");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Feedback", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Feedback", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -712,7 +724,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Feedbacks");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.LeaderBoard", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.LeaderBoard", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -739,7 +751,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("LeaderBoards");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.LessonComment", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.LessonComment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -769,7 +781,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("LessonComments");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.MembershipBenefit", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.MembershipBenefit", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -798,7 +810,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("MembershipBenefits");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.MembershipPackage", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.MembershipPackage", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -831,7 +843,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("MembershipPackages");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Notification", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Notification", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -860,7 +872,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Notifications");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Pairing", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Pairing", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -891,7 +903,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Pairings");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Payment", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Payment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -923,7 +935,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Payments");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.RecurringBookingPackage", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.RecurringBookingPackage", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -958,7 +970,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("RecurringBookingPackages");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Refund", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Refund", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -986,7 +998,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Refunds");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.RewardPoint", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.RewardPoint", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1014,7 +1026,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("RewardPoints");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.SupportResponse", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.SupportResponse", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1044,7 +1056,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("SupportResponses");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.SupportTicket", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.SupportTicket", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1077,7 +1089,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("SupportTickets");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Tournament", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Tournament", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1104,7 +1116,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("Tournaments");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.TournamentMatchResult", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.TournamentMatchResult", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1134,7 +1146,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("TournamentMatchResults");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.TournamentParticipant", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.TournamentParticipant", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1157,7 +1169,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("TournamentParticipants");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.TransactionHistory", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.TransactionHistory", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1189,7 +1201,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("TransactionHistories");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.UserNotification", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.UserNotification", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1239,7 +1251,7 @@ namespace NETZONE_BackEnd.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", null)
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1248,7 +1260,7 @@ namespace NETZONE_BackEnd.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", null)
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1263,7 +1275,7 @@ namespace NETZONE_BackEnd.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", null)
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1272,16 +1284,16 @@ namespace NETZONE_BackEnd.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", null)
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Achievement", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Achievement", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany("Achievements")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1290,22 +1302,22 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.ApplicationUser", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.ApplicationUser", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.MembershipPackage", null)
+                    b.HasOne("NETZONE_Shared.Models.MembershipPackage", null)
                         .WithMany("Users")
                         .HasForeignKey("MembershipPackageId");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Attendance", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Attendance", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ClassSchedule", "ClassSchedule")
+                    b.HasOne("NETZONE_Shared.Models.ClassSchedule", "ClassSchedule")
                         .WithMany("Attendances")
                         .HasForeignKey("ClassScheduleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Student")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Student")
                         .WithMany("Attendances")
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1316,20 +1328,20 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Student");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Certificate", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Certificate", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.CourseClass", "CourseClass")
+                    b.HasOne("NETZONE_Shared.Models.CourseClass", "CourseClass")
                         .WithMany()
                         .HasForeignKey("CourseClassId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("NETZONE_BackEnd.Models.Course", "Course")
+                    b.HasOne("NETZONE_Shared.Models.Course", "Course")
                         .WithMany("Certificates")
                         .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1342,15 +1354,15 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Challenge", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Challenge", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Challenged")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Challenged")
                         .WithMany("ChallengesAsChallenged")
                         .HasForeignKey("ChallengedId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Challenger")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Challenger")
                         .WithMany("ChallengesAsChallenger")
                         .HasForeignKey("ChallengerId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1361,15 +1373,15 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Challenger");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.ChallengeResult", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.ChallengeResult", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.Challenge", "Challenge")
+                    b.HasOne("NETZONE_Shared.Models.Challenge", "Challenge")
                         .WithOne("Result")
-                        .HasForeignKey("NETZONE_BackEnd.Models.ChallengeResult", "ChallengeId")
+                        .HasForeignKey("NETZONE_Shared.Models.ChallengeResult", "ChallengeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Winner")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Winner")
                         .WithMany()
                         .HasForeignKey("WinnerId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1380,15 +1392,15 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Winner");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.ClassSchedule", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.ClassSchedule", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Coach")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Coach")
                         .WithMany()
                         .HasForeignKey("CoachId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.CourseClass", "CourseClass")
+                    b.HasOne("NETZONE_Shared.Models.CourseClass", "CourseClass")
                         .WithMany("Schedules")
                         .HasForeignKey("CourseClassId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1399,9 +1411,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("CourseClass");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Course", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Course", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.CourseCategory", "Category")
+                    b.HasOne("NETZONE_Shared.Models.CourseCategory", "Category")
                         .WithMany("Courses")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1410,15 +1422,15 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Category");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.CourseClass", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.CourseClass", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Coach")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Coach")
                         .WithMany("TeachingClasses")
                         .HasForeignKey("CoachId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.Course", "Course")
+                    b.HasOne("NETZONE_Shared.Models.Course", "Course")
                         .WithMany("Classes")
                         .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1429,15 +1441,15 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Course");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.CourseRegistration", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.CourseRegistration", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.CourseClass", "CourseClass")
+                    b.HasOne("NETZONE_Shared.Models.CourseClass", "CourseClass")
                         .WithMany("Registrations")
                         .HasForeignKey("CourseClassId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Student")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Student")
                         .WithMany("CourseRegistrations")
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1448,15 +1460,15 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Student");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.CourseReview", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.CourseReview", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.Course", "Course")
+                    b.HasOne("NETZONE_Shared.Models.Course", "Course")
                         .WithMany("CourseReviews")
                         .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Student")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Student")
                         .WithMany("CourseReviews")
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1467,19 +1479,19 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Student");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.CourtBooking", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.CourtBooking", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.Court", "Court")
+                    b.HasOne("NETZONE_Shared.Models.Court", "Court")
                         .WithMany()
                         .HasForeignKey("CourtId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.RecurringBookingPackage", "RecurringPackage")
+                    b.HasOne("NETZONE_Shared.Models.RecurringBookingPackage", "RecurringPackage")
                         .WithMany("Bookings")
                         .HasForeignKey("RecurringPackageId");
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany("CourtBookings")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1492,9 +1504,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Feedback", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Feedback", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany("Feedbacks")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1503,9 +1515,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.LeaderBoard", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.LeaderBoard", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany("LeaderBoards")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1514,15 +1526,15 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.LessonComment", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.LessonComment", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Author")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Author")
                         .WithMany()
                         .HasForeignKey("AuthorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.ClassSchedule", "ClassSchedule")
+                    b.HasOne("NETZONE_Shared.Models.ClassSchedule", "ClassSchedule")
                         .WithMany("LessonComments")
                         .HasForeignKey("ClassScheduleId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1533,9 +1545,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("ClassSchedule");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.MembershipBenefit", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.MembershipBenefit", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.MembershipPackage", "MembershipPackage")
+                    b.HasOne("NETZONE_Shared.Models.MembershipPackage", "MembershipPackage")
                         .WithMany("Benefits")
                         .HasForeignKey("MembershipPackageId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1544,9 +1556,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("MembershipPackage");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Notification", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Notification", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "SentBy")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "SentBy")
                         .WithMany("Notifications")
                         .HasForeignKey("SentById")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1555,21 +1567,21 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("SentBy");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Pairing", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Pairing", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Player1")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Player1")
                         .WithMany("PairingsAsPlayer1")
                         .HasForeignKey("Player1Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Player2")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Player2")
                         .WithMany("PairingsAsPlayer2")
                         .HasForeignKey("Player2Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.Tournament", "Tournament")
+                    b.HasOne("NETZONE_Shared.Models.Tournament", "Tournament")
                         .WithMany()
                         .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1582,9 +1594,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Tournament");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Payment", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Payment", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany("Payments")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1593,9 +1605,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.RecurringBookingPackage", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.RecurringBookingPackage", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany("RecurringBookingPackages")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1604,9 +1616,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Refund", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Refund", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.Payment", "Payment")
+                    b.HasOne("NETZONE_Shared.Models.Payment", "Payment")
                         .WithMany()
                         .HasForeignKey("PaymentId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1615,9 +1627,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Payment");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.RewardPoint", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.RewardPoint", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany("RewardPoints")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1626,15 +1638,15 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.SupportResponse", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.SupportResponse", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Responder")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Responder")
                         .WithMany()
                         .HasForeignKey("ResponderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.SupportTicket", "Ticket")
+                    b.HasOne("NETZONE_Shared.Models.SupportTicket", "Ticket")
                         .WithMany("Responses")
                         .HasForeignKey("TicketId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1645,9 +1657,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Ticket");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.SupportTicket", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.SupportTicket", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany("SupportTickets")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1656,15 +1668,15 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.TournamentMatchResult", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.TournamentMatchResult", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.Pairing", "Pairing")
+                    b.HasOne("NETZONE_Shared.Models.Pairing", "Pairing")
                         .WithOne("MatchResult")
-                        .HasForeignKey("NETZONE_BackEnd.Models.TournamentMatchResult", "PairingId")
+                        .HasForeignKey("NETZONE_Shared.Models.TournamentMatchResult", "PairingId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "Winner")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Winner")
                         .WithMany()
                         .HasForeignKey("WinnerId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1675,15 +1687,15 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Winner");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.TournamentParticipant", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.TournamentParticipant", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.Tournament", "Tournament")
+                    b.HasOne("NETZONE_Shared.Models.Tournament", "Tournament")
                         .WithMany("Participants")
                         .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany("TournamentParticipants")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1694,9 +1706,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.TransactionHistory", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.TransactionHistory", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany("Transactions")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1705,23 +1717,23 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.UserNotification", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.UserNotification", b =>
                 {
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", null)
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", null)
                         .WithMany("UserNotifications")
                         .HasForeignKey("ApplicationUserId");
 
-                    b.HasOne("NETZONE_BackEnd.Models.Notification", "Notification")
+                    b.HasOne("NETZONE_Shared.Models.Notification", "Notification")
                         .WithMany()
                         .HasForeignKey("NotificationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("NETZONE_BackEnd.Models.Notification", null)
+                    b.HasOne("NETZONE_Shared.Models.Notification", null)
                         .WithMany("UserNotifications")
                         .HasForeignKey("NotificationId1");
 
-                    b.HasOne("NETZONE_BackEnd.Models.ApplicationUser", "User")
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1732,7 +1744,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.ApplicationUser", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.ApplicationUser", b =>
                 {
                     b.Navigation("Achievements");
 
@@ -1775,20 +1787,20 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("UserNotifications");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Challenge", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Challenge", b =>
                 {
                     b.Navigation("Result")
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.ClassSchedule", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.ClassSchedule", b =>
                 {
                     b.Navigation("Attendances");
 
                     b.Navigation("LessonComments");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Course", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Course", b =>
                 {
                     b.Navigation("Certificates");
 
@@ -1797,47 +1809,47 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("CourseReviews");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.CourseCategory", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.CourseCategory", b =>
                 {
                     b.Navigation("Courses");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.CourseClass", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.CourseClass", b =>
                 {
                     b.Navigation("Registrations");
 
                     b.Navigation("Schedules");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.MembershipPackage", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.MembershipPackage", b =>
                 {
                     b.Navigation("Benefits");
 
                     b.Navigation("Users");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Notification", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Notification", b =>
                 {
                     b.Navigation("UserNotifications");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Pairing", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Pairing", b =>
                 {
                     b.Navigation("MatchResult")
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.RecurringBookingPackage", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.RecurringBookingPackage", b =>
                 {
                     b.Navigation("Bookings");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.SupportTicket", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.SupportTicket", b =>
                 {
                     b.Navigation("Responses");
                 });
 
-            modelBuilder.Entity("NETZONE_BackEnd.Models.Tournament", b =>
+            modelBuilder.Entity("NETZONE_Shared.Models.Tournament", b =>
                 {
                     b.Navigation("Participants");
                 });

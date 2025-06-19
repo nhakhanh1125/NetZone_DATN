@@ -7,9 +7,36 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace NETZONE_Shared.Models
 {
     #region Quản lý tài khoản
+    public enum UserType
+    {
+        Customer = 0,
+        Coach = 1,
+        Staff = 2
+    }
+
+    public class UserDto
+    {
+        public Guid Id { get; set; }
+        public string FullName { get; set; }
+        public string Email { get; set; }
+        public string Password { get; set; }
+        public string Gender { get; set; }
+        public string PhoneNumber { get; set; }
+        public string Address { get; set; }
+        public string? City { get; set; }
+        public string? Country { get; set; }
+        public bool IsActive { get; set; } // ✅ dùng thuộc tính này
+
+        public UserType UserType { get; set; }
+        public DateTime? DateOfBirth { get; set; }
+    }
+
+
+
     // Bảng ApplicationUser: quản lý tài khoản người dùng, kế thừa IdentityUser để thêm thuộc tính tùy chỉnh
     public class ApplicationUser : IdentityUser<Guid>
     {
+        public UserType UserType { get; set; }
 
         public string? FullName { get; set; }
         public string? AvatarUrl { get; set; }
@@ -20,6 +47,9 @@ namespace NETZONE_Shared.Models
         public string? Country { get; set; }
         public string? Role { get; set; }
         public bool IsActive { get; set; } = true;
+        public DateTime? TerminatedAt { get; set; } // Ngày nghỉ việc (nếu có)
+        public string? TerminationReason { get; set; } // Lý do nghỉ việc
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         // Dạy các lớp học
@@ -65,10 +95,16 @@ namespace NETZONE_Shared.Models
         public ICollection<RewardPoint>? RewardPoints { get; set; }
     }
 
+    public enum BookingStatus
+    {
+        Pending,
+        Confirmed,
+        Cancelled
+    }
 
-    #endregion
-    #region CourseClass entity
-    public class CourseCategory
+#endregion
+#region CourseClass entity
+public class CourseCategory
     {
         [Key]
         public int Id { get; set; }
@@ -274,6 +310,7 @@ namespace NETZONE_Shared.Models
         public DateTime BookingDate { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
+        public BookingStatus Status { get; set; } = BookingStatus.Pending;
         public decimal Price { get; set; }
         // Tham chiếu gói đặt sân định kỳ (nếu có)
         public int? RecurringPackageId { get; set; }
