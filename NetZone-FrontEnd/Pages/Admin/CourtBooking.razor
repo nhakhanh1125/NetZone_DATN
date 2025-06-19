@@ -1,0 +1,140 @@
+﻿@page "/courtbookings/{UserId:guid}"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<h3>Lịch Đặt Sân của Học Viên</h3>
+
+<div class="row mb-3">
+    <div class="col-md-3">
+        <input type="date" class="form-control" @bind="filterDate" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-control" @bind="selectedStatus">
+            <option value="">Tất cả trạng thái</option>
+            <option value="Pending">Chờ xác nhận</option>
+            <option value="Confirmed">Đã xác nhận</option>
+            <option value="Cancelled">Đã hủy</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-primary" @onclick="ApplyFilter">Lọc</button>
+    </div>
+</div>
+
+@if (bookings == null)
+{
+    <p><em>Đang tải dữ liệu đặt sân...</em></p>
+}
+else if (!pagedBookings.Any())
+{
+    <p><em>Không có lịch đặt sân nào.</em></p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Ngày</th>
+                <th>Thời gian</th>
+                <th>Sân</th>
+                <th>Trạng thái</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in pagedBookings)
+            {
+                <tr>
+                    <td>@b.BookingDate.ToString("dd/MM/yyyy")</td>
+                    <td>@b.StartTime - @b.EndTime</td>
+                    <td>@b.CourtName</td>
+                    <td>@b.Status</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <div class="d-flex justify-content-between">
+        <button class="btn btn-secondary" @onclick="PreviousPage" disabled="@(currentPage == 1)">⬅</button>
+        <span>Trang @currentPage / @totalPages</span>
+        <button class="btn btn-secondary" @onclick="NextPage" disabled="@(currentPage == totalPages)">➡</button>
+    </div>
+    <button class="btn btn-secondary mt-3" @onclick="GoBack">⬅ Quay lại</button>
+}
+
+@code {
+    [Parameter] public Guid UserId { get; set; }
+    private List<CourtBookingDto> bookings;
+    private List<CourtBookingDto> pagedBookings = new();
+    private List<CourtBookingDto> filteredBookings = new();
+
+    private DateTime? filterDate;
+    private string selectedStatus;
+
+    private int currentPage = 1;
+    private int pageSize = 5;
+    private int totalPages => (int)Math.Ceiling(filteredBookings.Count / (double)pageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        bookings = await Http.GetFromJsonAsync<List<CourtBookingDto>>($"api/UserManagement/booking-history/{UserId}");
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        currentPage = 1;
+        filteredBookings = bookings;
+
+        if (filterDate.HasValue)
+        {
+            filteredBookings = filteredBookings.Where(b => b.BookingDate.Date == filterDate.Value.Date).ToList();
+        }
+
+        if (!string.IsNullOrEmpty(selectedStatus))
+        {
+            filteredBookings = filteredBookings.Where(b => b.Status == selectedStatus).ToList();
+        }
+
+        UpdatePagedBookings();
+    }
+
+    private void UpdatePagedBookings()
+    {
+        pagedBookings = filteredBookings
+            .Skip((currentPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+    }
+
+    private void NextPage()
+    {
+        if (currentPage < totalPages)
+        {
+            currentPage++;
+            UpdatePagedBookings();
+        }
+    }
+
+    private void PreviousPage()
+    {
+        if (currentPage > 1)
+        {
+            currentPage--;
+            UpdatePagedBookings();
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/usermanagement");
+    }
+
+    public class CourtBookingDto
+    {
+        public Guid Id { get; set; }
+        public DateTime BookingDate { get; set; }
+        public string StartTime { get; set; }
+        public string EndTime { get; set; }
+        public string CourtName { get; set; }
+        public string Status { get; set; }
+    }
+}
