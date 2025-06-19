@@ -81,8 +81,8 @@ namespace NETZONE_Shared.Models
     public class Course
     {
         [Key]
-        public int Id { get; set; }
-        public string Name { get; set; }
+        public int Id { get; set; } // Đảm bảo thuộc tính Id này tồn tại
+        public string Name { get; set; } // Đảm bảo thuộc tính Name này tồn tại
         public string? Description { get; set; }
         public decimal Price { get; set; }
         public int DurationMonths { get; set; }
@@ -91,13 +91,12 @@ namespace NETZONE_Shared.Models
         public CourseCategory Category { get; set; }
         public bool isActive { get; set; } = true;
         public string Level { get; set; }
-        public ICollection<Certificate>? Certificates { get; set; }// Beginner, Intermediate, Advanced
-
+        public ICollection<Certificate>? Certificates { get; set; }
         public ICollection<CourseClass>? Classes { get; set; }
         public ICollection<CourseReview>? CourseReviews { get; set; }
     }
 
-  
+
     public class CourseClass
     {
         [Key]
