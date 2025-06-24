@@ -6,6 +6,16 @@ using System.Threading.Tasks;
 
 namespace NETZONE_Shared.DTOs
 {
+    public class ClassScheduleDto
+    {
+        public int Id { get; set; }
+        public int CourseClassId { get; set; }
+        public DateTime ScheduleDate { get; set; }
+        public TimeSpan StartTime { get; set; } // Lấy từ RecurrencePattern
+        public TimeSpan EndTime { get; set; }   // Lấy từ RecurrencePattern
+        public string CoachName { get; set; } // Để hiển thị tên coach
+    }
+
     public class CourseClassDto
     {
         public int Id { get; set; }
@@ -20,6 +30,7 @@ namespace NETZONE_Shared.DTOs
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public string Status { get; set; } = "Scheduled";
+        public List<ClassScheduleDto>? Schedules { get; set; }
     }
     public class CourseClassCreateDto
     {

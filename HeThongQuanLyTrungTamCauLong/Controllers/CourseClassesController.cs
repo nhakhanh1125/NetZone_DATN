@@ -16,7 +16,32 @@ namespace NETZONE_BackEnd.API.Controllers
         {
             _context = context;
         }
+        // Trong CourseClassController.cs hoặc tạo ClassScheduleController.cs
+        [HttpGet("{classId}/schedules")]
+        public async Task<ActionResult<IEnumerable<ClassScheduleDto>>> GetClassSchedulesByClassId(int classId)
+        {
+            var classSchedules = await _context.ClassSchedules
+                .Where(cs => cs.CourseClassId == classId)
+                .Include(cs => cs.Pattern) // Bao gồm Pattern để lấy StartTime và EndTime
+                .Include(cs => cs.Coach)   // Bao gồm Coach để lấy tên coach
+                .Select(cs => new ClassScheduleDto
+                {
+                    Id = cs.Id,
+                    CourseClassId = cs.CourseClassId,
+                    ScheduleDate = cs.ScheduleDate,
+                    StartTime = cs.Pattern.StartTime,
+                    EndTime = cs.Pattern.EndTime,
+                    CoachName = cs.Coach != null ? $"{cs.Coach.FullName} " : "N/A"
+                })
+                .ToListAsync();
 
+            if (!classSchedules.Any())
+            {
+                return NotFound($"No schedules found for CourseClass with ID {classId}.");
+            }
+
+            return Ok(classSchedules);
+        }
         // Trong NETZONE_BackEnd/Controllers/CourseClassesController.cs
         // (Giả sử bạn có quyền truy cập vào _context và có thể bao gồm các thuộc tính điều hướng)
 

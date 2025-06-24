@@ -1,8 +1,9 @@
 ﻿
-using System;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using NETZONE_Shared.Models;
+using System;
+using System.Reflection.Emit;
 
 namespace NETZONE_BackEnd.Data
 {
@@ -14,6 +15,7 @@ namespace NETZONE_BackEnd.Data
         }
 
         // DbSets
+        public DbSet<RecurrencePattern> RecurrencePatterns { get; set; }
         public DbSet<CourseCategory> CourseCategory { get; set; }
         public DbSet<Course> Courses { get; set; }
         public DbSet<CourseClass> CourseClasses { get; set; }
@@ -21,7 +23,7 @@ namespace NETZONE_BackEnd.Data
         public DbSet<Certificate> Certificates { get; set; }
         public DbSet<ClassSchedule> ClassSchedules { get; set; }
         public DbSet<Attendance> Attendances { get; set; }
-        public DbSet<LessonComment> LessonComments { get; set; }
+        //public DbSet<LessonComment> LessonComments { get; set; }
 
         public DbSet<Court> Courts { get; set; }
         public DbSet<CourtBooking> CourtBookings { get; set; }
@@ -80,6 +82,15 @@ namespace NETZONE_BackEnd.Data
                 .HasForeignKey(c => c.CourseClassId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            builder.Entity<Attendance>()
+        .HasOne(a => a.ClassSchedule)
+        .WithMany(cs => cs.Attendances)
+        .HasForeignKey(a => a.ClassScheduleId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+            // Nếu bạn có các FK khác gây cascade paths
+            // ví dụ ClassSchedule → RecurrencePattern, bạn cũng nên disable:
+      
             // ClassSchedule relations
             builder.Entity<ClassSchedule>()
                 .HasOne(cs => cs.CourseClass)

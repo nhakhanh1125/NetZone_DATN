@@ -165,6 +165,7 @@ public class CourseCategory
         public ICollection<ClassSchedule>? Schedules { get; set; }
         // Navigation: danh sách học viên đăng ký
         public ICollection<CourseRegistration>? Registrations { get; set; }
+        public ICollection<RecurrencePattern> Patterns { get; set; } = new List<RecurrencePattern>();
     }
     #endregion
 
@@ -221,65 +222,72 @@ public class CourseCategory
     #endregion
 
     #region ClassSchedule, Attendance, LessonComment entities
-    public class ClassSchedule
+    // RecurrencePattern.cs
+    public class RecurrencePattern
     {
         [Key]
-        public int Id { get; set; }               // Khóa chính của bảng ClassSchedule
+        public int Id { get; set; }
 
-        // Tham chiếu đến CourseClass
+        // Khóa ngoại về lớp
         public int CourseClassId { get; set; }
         public CourseClass CourseClass { get; set; }
 
-        // Ngày tổ chức buổi học
-        public DateTime ScheduleDate { get; set; }
-        // Thời gian bắt đầu và kết thúc buổi học
+        public DayOfWeek DayOfWeek { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
+    }
 
-        // Giảng viên buổi học (liên kết đến ApplicationUser)
+    // ClassSchedule.cs
+    public class ClassSchedule
+    {
+        [Key] public int Id { get; set; }
+
+        public int CourseClassId { get; set; }
+        public CourseClass CourseClass { get; set; }
+
+        public DateTime ScheduleDate { get; set; }
+
+        public int PatternId { get; set; }
+        public RecurrencePattern Pattern { get; set; }
+
         public Guid CoachId { get; set; }
         public ApplicationUser Coach { get; set; }
 
-        // Navigation: danh sách điểm danh cho buổi học
-        public ICollection<Attendance>? Attendances { get; set; }
-        // Navigation: danh sách nhận xét buổi học
-        public ICollection<LessonComment>? LessonComments { get; set; }
+        public ICollection<Attendance> Attendances { get; set; }
+        //public ICollection<LessonComment> LessonComments { get; set; }
     }
 
     public class Attendance
     {
         [Key]
-        public int Id { get; set; }               // Khóa chính của bảng Attendance
+        public int Id { get; set; }
 
-        // Tham chiếu đến ClassSchedule
         public int ClassScheduleId { get; set; }
         public ClassSchedule ClassSchedule { get; set; }
 
-        // Học viên điểm danh (liên kết đến ApplicationUser)
         public Guid StudentId { get; set; }
         public ApplicationUser Student { get; set; }
 
-        // true = có mặt, false = vắng
         public bool IsPresent { get; set; }
     }
 
-    public class LessonComment
-    {
-        [Key]
-        public int Id { get; set; }               // Khóa chính của bảng LessonComment
+    //public class LessonComment
+    //{
+    //    [Key]
+    //    public int Id { get; set; }               // Khóa chính của bảng LessonComment
 
-        // Tham chiếu đến ClassSchedule
-        public int ClassScheduleId { get; set; }
-        public ClassSchedule ClassSchedule { get; set; }
+    //    // Tham chiếu đến ClassSchedule
+    //    public int ClassScheduleId { get; set; }
+    //    public ClassSchedule ClassSchedule { get; set; }
 
-        // Người viết nhận xét (liên kết đến ApplicationUser)
-        public Guid AuthorId { get; set; }
-        public ApplicationUser Author { get; set; }
+    //    // Người viết nhận xét (liên kết đến ApplicationUser)
+    //    public Guid AuthorId { get; set; }
+    //    public ApplicationUser Author { get; set; }
 
-        // Nội dung nhận xét và thời điểm tạo
-        public string Content { get; set; }
-        public DateTime CreatedAt { get; set; }
-    }
+    //    // Nội dung nhận xét và thời điểm tạo
+    //    public string Content { get; set; }
+    //    public DateTime CreatedAt { get; set; }
+    //}
     #endregion
 
 

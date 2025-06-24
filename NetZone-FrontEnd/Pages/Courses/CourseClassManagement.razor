@@ -37,6 +37,7 @@ else
                     <td>@courseClass.CourseName</td>
                     <td>@courseClass.Status</td>
                     <td>
+                        <button class="btn btn-sm btn-info" @onclick="() => ShowClassSchedules(courseClass.Id, courseClass.Name)">Xem tiết học</button> @* Thêm nút này *@
                         <button class="btn btn-sm btn-warning" @onclick="() => EditCourseClass(courseClass)">Sửa</button>
                         <button class="btn btn-sm btn-danger" @onclick="() => CancelCourseClass(courseClass.Id)">Hủy</button>
                     </td>
@@ -139,6 +140,57 @@ else
     </EditForm>
 }
 
+@* Phần hiển thị lịch học *@
+@if (ShowSchedulesModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Lịch học của lớp: @SelectedClassName</h5>
+                    <button type="button" class="btn-close" @onclick="CloseSchedulesModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (ClassSchedulesLoading)
+                    {
+                        <p><em>Đang tải lịch học...</em></p>
+                    }
+                    else if (!SelectedClassSchedules.Any())
+                    {
+                        <p>Chưa có tiết học nào cho lớp này.</p>
+                    }
+                    else
+                    {
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Ngày</th>
+                                    <th>Thời gian</th>
+                                    <th>Huấn luyện viên</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var schedule in SelectedClassSchedules)
+                                {
+                                    <tr>
+                                        <td>@schedule.ScheduleDate.ToShortDateString()</td>
+                                        <td>@schedule.StartTime.ToString(@"hh\:mm") - @schedule.EndTime.ToString(@"hh\:mm")</td>
+                                        <td>@schedule.CoachName</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseSchedulesModal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+
 @code {
     private bool isLoading = true;
     private bool ShowForm = false;
@@ -150,6 +202,13 @@ else
 
     private int CurrentPage = 1;
     private int PageSize = 5;
+
+    // Biến cho chức năng xem lịch học
+    private bool ShowSchedulesModal = false;
+    private List<ClassScheduleDto> SelectedClassSchedules = new();
+    private bool ClassSchedulesLoading = false;
+    private string SelectedClassName = string.Empty;
+
 
     // Chuyển đổi CoachId (Guid) sang/từ string để dễ dàng nhập trong form
     private string CoachIdString
@@ -224,14 +283,14 @@ else
     {
         // Khởi tạo một đối tượng CourseClassDto mới với các giá trị mặc định
         EditingClass = new CourseClassDto
-            {
-                Id = 0, // Đặt Id là 0 để chỉ ra đây là một bản ghi mới
-                Status = "Scheduled",
-                RegistrationStart = DateTime.Today,
-                RegistrationEnd = DateTime.Today.AddDays(7),
-                StartDate = DateTime.Today.AddDays(14),
-                EndDate = DateTime.Today.AddDays(90)
-            };
+        {
+            Id = 0, // Đặt Id là 0 để chỉ ra đây là một bản ghi mới
+            Status = "Scheduled",
+            RegistrationStart = DateTime.Today,
+            RegistrationEnd = DateTime.Today.AddDays(7),
+            StartDate = DateTime.Today.AddDays(14),
+            EndDate = DateTime.Today.AddDays(90)
+        };
         ShowForm = true;
     }
 
@@ -240,18 +299,18 @@ else
     {
         // Tạo một bản sao của đối tượng để tránh sửa đổi trực tiếp dữ liệu trong bảng
         EditingClass = new CourseClassDto
-            {
-                Id = courseClass.Id,
-                Name = courseClass.Name,
-                CourseId = courseClass.CourseId,
-                CoachId = courseClass.CoachId,
-                Capacity = courseClass.Capacity,
-                RegistrationStart = courseClass.RegistrationStart,
-                RegistrationEnd = courseClass.RegistrationEnd,
-                StartDate = courseClass.StartDate,
-                EndDate = courseClass.EndDate,
-                Status = courseClass.Status
-            };
+        {
+            Id = courseClass.Id,
+            Name = courseClass.Name,
+            CourseId = courseClass.CourseId,
+            CoachId = courseClass.CoachId,
+            Capacity = courseClass.Capacity,
+            RegistrationStart = courseClass.RegistrationStart,
+            RegistrationEnd = courseClass.RegistrationEnd,
+            StartDate = courseClass.StartDate,
+            EndDate = courseClass.EndDate,
+            Status = courseClass.Status
+        };
         ShowForm = true;
     }
 
@@ -299,5 +358,35 @@ else
         // Gửi yêu cầu PUT để cập nhật trạng thái đăng ký
         await Http.PutAsync($"api/CourseRegistrations/{registrationId}/status?status={status}", null);
         await LoadData(); // Tải lại dữ liệu để cập nhật bảng đăng ký
+    }
+
+    // Phương thức để hiển thị modal lịch học và tải dữ liệu
+    private async Task ShowClassSchedules(int classId, string className)
+    {
+        SelectedClassName = className;
+        ClassSchedulesLoading = true;
+        ShowSchedulesModal = true;
+        try
+        {
+            SelectedClassSchedules = await Http.GetFromJsonAsync<List<ClassScheduleDto>>($"api/CourseClasses/{classId}/schedules") ?? new List<ClassScheduleDto>();
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine($"Lỗi khi tải lịch học: {ex.Message}");
+            SelectedClassSchedules = new List<ClassScheduleDto>(); // Đảm bảo danh sách trống nếu có lỗi
+            // Hiển thị thông báo lỗi cho người dùng nếu cần
+        }
+        finally
+        {
+            ClassSchedulesLoading = false;
+        }
+    }
+
+    // Phương thức để đóng modal lịch học
+    private void CloseSchedulesModal()
+    {
+        ShowSchedulesModal = false;
+        SelectedClassSchedules = new(); // Xóa dữ liệu cũ
+        SelectedClassName = string.Empty;
     }
 }
