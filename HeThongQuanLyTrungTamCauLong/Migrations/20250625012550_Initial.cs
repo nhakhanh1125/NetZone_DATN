@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace NETZONE_BackEnd.Migrations
 {
     /// <inheritdoc />
-    public partial class Initi : Migration
+    public partial class Initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -705,35 +705,6 @@ namespace NETZONE_BackEnd.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "ClassSchedules",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    CourseClassId = table.Column<int>(type: "int", nullable: false),
-                    ScheduleDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    StartTime = table.Column<TimeSpan>(type: "time", nullable: false),
-                    EndTime = table.Column<TimeSpan>(type: "time", nullable: false),
-                    CoachId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ClassSchedules", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_ClassSchedules_AspNetUsers_CoachId",
-                        column: x => x.CoachId,
-                        principalTable: "AspNetUsers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_ClassSchedules_CourseClasses_CourseClassId",
-                        column: x => x.CourseClassId,
-                        principalTable: "CourseClasses",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "CourseRegistrations",
                 columns: table => new
                 {
@@ -761,6 +732,28 @@ namespace NETZONE_BackEnd.Migrations
                         principalTable: "CourseClasses",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "RecurrencePatterns",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CourseClassId = table.Column<int>(type: "int", nullable: false),
+                    DayOfWeek = table.Column<int>(type: "int", nullable: false),
+                    StartTime = table.Column<TimeSpan>(type: "time", nullable: false),
+                    EndTime = table.Column<TimeSpan>(type: "time", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_RecurrencePatterns", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_RecurrencePatterns_CourseClasses_CourseClassId",
+                        column: x => x.CourseClassId,
+                        principalTable: "CourseClasses",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -919,6 +912,40 @@ namespace NETZONE_BackEnd.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ClassSchedules",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CourseClassId = table.Column<int>(type: "int", nullable: false),
+                    ScheduleDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    PatternId = table.Column<int>(type: "int", nullable: false),
+                    CoachId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ClassSchedules", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ClassSchedules_AspNetUsers_CoachId",
+                        column: x => x.CoachId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ClassSchedules_CourseClasses_CourseClassId",
+                        column: x => x.CourseClassId,
+                        principalTable: "CourseClasses",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_ClassSchedules_RecurrencePatterns_PatternId",
+                        column: x => x.PatternId,
+                        principalTable: "RecurrencePatterns",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Attendances",
                 columns: table => new
                 {
@@ -942,35 +969,7 @@ namespace NETZONE_BackEnd.Migrations
                         column: x => x.ClassScheduleId,
                         principalTable: "ClassSchedules",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "LessonComments",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    ClassScheduleId = table.Column<int>(type: "int", nullable: false),
-                    AuthorId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Content = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_LessonComments", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_LessonComments_AspNetUsers_AuthorId",
-                        column: x => x.AuthorId,
-                        principalTable: "AspNetUsers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_LessonComments_ClassSchedules_ClassScheduleId",
-                        column: x => x.ClassScheduleId,
-                        principalTable: "ClassSchedules",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateIndex(
@@ -1079,6 +1078,11 @@ namespace NETZONE_BackEnd.Migrations
                 column: "CourseClassId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ClassSchedules_PatternId",
+                table: "ClassSchedules",
+                column: "PatternId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_CourseClasses_CoachId",
                 table: "CourseClasses",
                 column: "CoachId");
@@ -1139,16 +1143,6 @@ namespace NETZONE_BackEnd.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_LessonComments_AuthorId",
-                table: "LessonComments",
-                column: "AuthorId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_LessonComments_ClassScheduleId",
-                table: "LessonComments",
-                column: "ClassScheduleId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_MembershipBenefits_MembershipPackageId",
                 table: "MembershipBenefits",
                 column: "MembershipPackageId");
@@ -1177,6 +1171,11 @@ namespace NETZONE_BackEnd.Migrations
                 name: "IX_Payments_UserId",
                 table: "Payments",
                 column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurrencePatterns_CourseClassId",
+                table: "RecurrencePatterns",
+                column: "CourseClassId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_RecurringBookingPackages_UserId",
@@ -1301,9 +1300,6 @@ namespace NETZONE_BackEnd.Migrations
                 name: "LeaderBoards");
 
             migrationBuilder.DropTable(
-                name: "LessonComments");
-
-            migrationBuilder.DropTable(
                 name: "MembershipBenefits");
 
             migrationBuilder.DropTable(
@@ -1331,6 +1327,9 @@ namespace NETZONE_BackEnd.Migrations
                 name: "AspNetRoles");
 
             migrationBuilder.DropTable(
+                name: "ClassSchedules");
+
+            migrationBuilder.DropTable(
                 name: "Challenges");
 
             migrationBuilder.DropTable(
@@ -1338,9 +1337,6 @@ namespace NETZONE_BackEnd.Migrations
 
             migrationBuilder.DropTable(
                 name: "RecurringBookingPackages");
-
-            migrationBuilder.DropTable(
-                name: "ClassSchedules");
 
             migrationBuilder.DropTable(
                 name: "Payments");
@@ -1355,10 +1351,13 @@ namespace NETZONE_BackEnd.Migrations
                 name: "Notifications");
 
             migrationBuilder.DropTable(
-                name: "CourseClasses");
+                name: "RecurrencePatterns");
 
             migrationBuilder.DropTable(
                 name: "Tournaments");
+
+            migrationBuilder.DropTable(
+                name: "CourseClasses");
 
             migrationBuilder.DropTable(
                 name: "AspNetUsers");
