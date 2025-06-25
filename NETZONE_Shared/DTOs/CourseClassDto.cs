@@ -13,7 +13,11 @@ namespace NETZONE_Shared.DTOs
         public DateTime ScheduleDate { get; set; }
         public TimeSpan StartTime { get; set; } // Lấy từ RecurrencePattern
         public TimeSpan EndTime { get; set; }   // Lấy từ RecurrencePattern
-        public string CoachName { get; set; } // Để hiển thị tên coach
+        public string CoachName { get; set; }
+        public string CourseClassName { get; set; }
+
+
+        public string CourseName { get; set; } = string.Empty;// Để hiển thị tên coach
     }
 
     public class CourseClassDto

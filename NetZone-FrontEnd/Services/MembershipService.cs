@@ -1,5 +1,5 @@
 ﻿// MembershipService.cs
-using NETZONE_Shared.DTOs;
+using NETZONE_Shared.DTO;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json; // Cần thiết cho GetFromJsonAsync, PostAsJsonAsync, PutAsJsonAsync

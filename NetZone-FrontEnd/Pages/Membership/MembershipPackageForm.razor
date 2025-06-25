@@ -2,7 +2,8 @@
 @page "/membershippackages/edit/{Id:int}"
 @inject IMembershipService MembershipService
 @inject NavigationManager NavigationManager
-@using System.ComponentModel.DataAnnotations 
+@using System.ComponentModel.DataAnnotations
+@using NETZONE_Shared.DTO
 
 <h3>@(Id == 0 ? "Tạo Gói Thành Viên Mới" : "Chỉnh Sửa Gói Thành Viên")</h3>
 
@@ -141,15 +142,15 @@ else
                         BonusPoints = packageDetails.BonusPoints ?? 0,
                         IsActive = packageDetails.IsActive,
                         Benefits = packageDetails.Benefits
-                                ?.Select(b => new MembershipBenefitUpdateDto
-                                {
-                                    Id = b.Id,
-                                    Description = b.Description,
-                                    Type = b.Type,
-                                    Value = b.Value
-                                }).ToList() ?? new()
+                                    ?.Select(b => new MembershipBenefitUpdateDto
+                                    {
+                                        Id = b.Id,
+                                        Description = b.Description,
+                                        Type = b.Type,
+                                        Value = b.Value
+                                    }).ToList() ?? new()
                     };
-             
+
             }
             else
             {
