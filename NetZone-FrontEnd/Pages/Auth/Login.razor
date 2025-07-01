@@ -43,16 +43,19 @@
             {
                 await LocalStorage.SetItemAsync("authToken", result.Token);
 
+                // Quan trọng: Thông báo cho AuthStateProvider về việc người dùng đã đăng nhập
                 if (AuthStateProvider is CustomAuthStateProvider customAuth)
                 {
                     customAuth.NotifyUserAuthentication(result.Token);
                 }
 
-                Navigation.NavigateTo("/");
+                // Chuyển hướng đến trang lịch học hoặc trang chủ
+                Navigation.NavigateTo("/my-schedule"); // Hoặc Navigation.NavigateTo("/");
             }
         }
         else
         {
+            // Có thể lấy chi tiết lỗi từ response.Content nếu backend trả về
             errorMessage = "Sai email hoặc mật khẩu.";
         }
     }

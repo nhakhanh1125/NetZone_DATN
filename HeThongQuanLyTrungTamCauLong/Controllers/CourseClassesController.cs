@@ -3,6 +3,12 @@ using Microsoft.EntityFrameworkCore;
 using NETZONE_BackEnd.Data;
 using NETZONE_Shared.DTOs;
 using NETZONE_Shared.Models;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity; // Cần cho IdentityUserRole
+using System; // Cần cho Guid
 
 namespace NETZONE_BackEnd.API.Controllers
 {
@@ -16,63 +22,88 @@ namespace NETZONE_BackEnd.API.Controllers
         {
             _context = context;
         }
-        // Trong CourseClassController.cs hoặc tạo ClassScheduleController.cs
+
+        // GET: api/CourseClasses/{classId}/schedules
         [HttpGet("{classId}/schedules")]
+        [Authorize(Roles = "Admin,Coach,Student,Employee")]
         public async Task<ActionResult<IEnumerable<ClassScheduleDto>>> GetClassSchedulesByClassId(int classId)
         {
             var classSchedules = await _context.ClassSchedules
                 .Where(cs => cs.CourseClassId == classId)
-                .Include(cs => cs.Pattern) // Bao gồm Pattern để lấy StartTime và EndTime
-                .Include(cs => cs.Coach)   // Bao gồm Coach để lấy tên coach
+                .Include(cs => cs.Pattern)
+                .Include(cs => cs.Coach)
                 .Select(cs => new ClassScheduleDto
                 {
                     Id = cs.Id,
                     CourseClassId = cs.CourseClassId,
+                    CourseClassName = cs.CourseClass.Name,
+                    CourseName = cs.CourseClass.Course != null ? cs.CourseClass.Course.Name : "N/A",
                     ScheduleDate = cs.ScheduleDate,
                     StartTime = cs.Pattern.StartTime,
                     EndTime = cs.Pattern.EndTime,
-                    CoachName = cs.Coach != null ? $"{cs.Coach.FullName} " : "N/A"
+                    CoachId = cs.CoachId,
+                    CoachName = cs.Coach != null ? cs.Coach.FullName : "N/A",
+                    Location = cs.Location
                 })
+                .OrderBy(cs => cs.ScheduleDate)
+                .ThenBy(cs => cs.StartTime)
                 .ToListAsync();
 
             if (!classSchedules.Any())
             {
-                return NotFound($"No schedules found for CourseClass with ID {classId}.");
+                return NotFound($"Không tìm thấy lịch học nào cho Lớp học với ID {classId}.");
             }
 
             return Ok(classSchedules);
         }
-        // Trong NETZONE_BackEnd/Controllers/CourseClassesController.cs
-        // (Giả sử bạn có quyền truy cập vào _context và có thể bao gồm các thuộc tính điều hướng)
 
+        // GET: api/CourseClasses
         [HttpGet]
+        [Authorize(Roles = "Student,Admin,Coach,Employee")]
         public async Task<IActionResult> GetCourseClasses()
         {
             var courseClasses = await _context.CourseClasses
-                                            .Include(cc => cc.Course) // Đảm bảo bao gồm Course để lấy Course.Name
-                                            .Include(cc => cc.Coach)  // Đảm bảo bao gồm Coach để lấy Coach.FullName
-                                            .Select(cc => new CourseClassDto // Chuyển đổi sang DTO
-                                            {
-                                                Id = cc.Id,
-                                                Name = cc.Name,
-                                                CoachId = cc.CoachId,
-                                                CoachName = cc.Coach.FullName, // Ánh xạ FullName từ Coach
-                                                CourseId = cc.CourseId,
-                                                CourseName = cc.Course.Name,   // Ánh xạ Name từ Course
-                                                Capacity = cc.Capacity,
-                                                RegistrationStart = cc.RegistrationStart,
-                                                RegistrationEnd = cc.RegistrationEnd,
-                                                StartDate = cc.StartDate,
-                                                EndDate = cc.EndDate,
-                                                Status = cc.Status
-                                            })
-                                            .ToListAsync();
+                .Include(cc => cc.Course)
+                .Include(cc => cc.Coach)
+                .Select(cc => new CourseClassDto
+                {
+                    Id = cc.Id,
+                    Name = cc.Name,
+                    CoachId = cc.CoachId,
+                    CoachName = cc.Coach != null ? cc.Coach.FullName : "N/A",
+                    CourseId = cc.CourseId,
+                    CourseName = cc.Course != null ? cc.Course.Name : "N/A",
+                    Capacity = cc.Capacity,
+                    RegistrationStart = cc.RegistrationStart,
+                    RegistrationEnd = cc.RegistrationEnd,
+                    StartDate = cc.StartDate,
+                    EndDate = cc.EndDate,
+                    Status = cc.Status
+                })
+                .ToListAsync();
             return Ok(courseClasses);
         }
+
+        // POST: api/CourseClasses
         [HttpPost]
+        [Authorize(Roles = "Admin")] // CHỈ ADMIN MỚI ĐƯỢC TẠO LỚP HỌC
         public async Task<IActionResult> CreateCourseClass([FromBody] CourseClassCreateDto dto)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            // SỬA ĐỔI CÁCH KIỂM TRA VAI TRÒ COACH
+            var coachRoleExists = await _context.UserRoles
+                .Where(ur => ur.UserId == dto.CoachId) // Lọc theo UserId
+                .Join(_context.Roles,                  // Join với bảng Roles
+                      userRole => userRole.RoleId,
+                      role => role.Id,
+                      (userRole, role) => role.Name)   // Chọn tên vai trò
+                .AnyAsync(roleName => roleName == "Coach"); // Kiểm tra xem có vai trò "Coach" không
+
+            if (!coachRoleExists) return BadRequest("ID Huấn luyện viên không hợp lệ hoặc không phải là Huấn luyện viên.");
+
+            var courseExists = await _context.Courses.AnyAsync(c => c.Id == dto.CourseId);
+            if (!courseExists) return BadRequest("ID Khóa học không hợp lệ.");
 
             var courseClass = new CourseClass
             {
@@ -90,12 +121,34 @@ namespace NETZONE_BackEnd.API.Controllers
             _context.CourseClasses.Add(courseClass);
             await _context.SaveChangesAsync();
 
-            return Ok(courseClass);
+            var createdCourseClass = await _context.CourseClasses
+                                                    .Include(cc => cc.Course)
+                                                    .Include(cc => cc.Coach)
+                                                    .Where(cc => cc.Id == courseClass.Id)
+                                                    .Select(cc => new CourseClassDto
+                                                    {
+                                                        Id = cc.Id,
+                                                        Name = cc.Name,
+                                                        CoachId = cc.CoachId,
+                                                        CoachName = cc.Coach.FullName,
+                                                        CourseId = cc.CourseId,
+                                                        CourseName = cc.Course.Name,
+                                                        Capacity = cc.Capacity,
+                                                        RegistrationStart = cc.RegistrationStart,
+                                                        RegistrationEnd = cc.RegistrationEnd,
+                                                        StartDate = cc.StartDate,
+                                                        EndDate = cc.EndDate,
+                                                        Status = cc.Status
+                                                    })
+                                                    .FirstOrDefaultAsync();
+
+            return CreatedAtAction(nameof(GetCourseClass), new { id = createdCourseClass.Id }, createdCourseClass);
         }
 
         // GET: api/CourseClasses/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<CourseClass>> GetCourseClass(int id)
+        [Authorize(Roles = "Student,Admin,Coach,Employee")]
+        public async Task<ActionResult<CourseClassDto>> GetCourseClass(int id)
         {
             var courseClass = await _context.CourseClasses
                 .Include(cc => cc.Course)
@@ -104,21 +157,66 @@ namespace NETZONE_BackEnd.API.Controllers
 
             if (courseClass == null)
             {
-                return NotFound();
+                return NotFound("Không tìm thấy lớp học.");
             }
 
-            return courseClass;
+            var courseClassDto = new CourseClassDto
+            {
+                Id = courseClass.Id,
+                Name = courseClass.Name,
+                CoachId = courseClass.CoachId,
+                CoachName = courseClass.Coach != null ? courseClass.Coach.FullName : "N/A",
+                CourseId = courseClass.CourseId,
+                CourseName = courseClass.Course != null ? courseClass.Course.Name : "N/A",
+                Capacity = courseClass.Capacity,
+                RegistrationStart = courseClass.RegistrationStart,
+                RegistrationEnd = courseClass.RegistrationEnd,
+                StartDate = courseClass.StartDate,
+                EndDate = courseClass.EndDate,
+                Status = courseClass.Status
+            };
+
+            return Ok(courseClassDto);
         }
 
-      
         // PUT: api/CourseClasses/5
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutCourseClass(int id, CourseClass courseClass)
+        [Authorize(Roles = "Admin,Coach")]
+        public async Task<IActionResult> PutCourseClass(int id, [FromBody] CourseClassDto courseClassDto)
         {
-            if (id != courseClass.Id)
+            if (id != courseClassDto.Id)
             {
-                return BadRequest();
+                return BadRequest("ID không khớp.");
             }
+
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            var courseClass = await _context.CourseClasses.FindAsync(id);
+            if (courseClass == null) return NotFound("Không tìm thấy lớp học.");
+
+            // SỬA ĐỔI CÁCH KIỂM TRA VAI TRÒ COACH
+            var coachRoleExists = await _context.UserRoles
+                .Where(ur => ur.UserId == courseClassDto.CoachId) // Lọc theo UserId
+                .Join(_context.Roles,                  // Join với bảng Roles
+                      userRole => userRole.RoleId,
+                      role => role.Id,
+                      (userRole, role) => role.Name)   // Chọn tên vai trò
+                .AnyAsync(roleName => roleName == "Coach"); // Kiểm tra xem có vai trò "Coach" không
+
+            if (!coachRoleExists) return BadRequest("ID Huấn luyện viên không hợp lệ hoặc không phải là Huấn luyện viên.");
+
+            var courseExists = await _context.Courses.AnyAsync(c => c.Id == courseClassDto.CourseId);
+            if (!courseExists) return BadRequest("ID Khóa học không hợp lệ.");
+
+            courseClass.Name = courseClassDto.Name;
+            courseClass.CourseId = courseClassDto.CourseId;
+            courseClass.CoachId = courseClassDto.CoachId;
+            courseClass.Capacity = courseClassDto.Capacity;
+            courseClass.RegistrationStart = courseClassDto.RegistrationStart;
+            courseClass.RegistrationEnd = courseClassDto.RegistrationEnd;
+            courseClass.StartDate = courseClassDto.StartDate;
+            courseClass.EndDate = courseClassDto.EndDate;
+            courseClass.Status = courseClassDto.Status;
 
             _context.Entry(courseClass).State = EntityState.Modified;
 
@@ -130,7 +228,7 @@ namespace NETZONE_BackEnd.API.Controllers
             {
                 if (!CourseClassExists(id))
                 {
-                    return NotFound();
+                    return NotFound("Lớp học đã bị xóa bởi người khác.");
                 }
                 else
                 {
@@ -143,12 +241,13 @@ namespace NETZONE_BackEnd.API.Controllers
 
         // PUT: api/CourseClasses/5/cancel
         [HttpPut("{id}/cancel")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CancelCourseClass(int id)
         {
             var courseClass = await _context.CourseClasses.FindAsync(id);
             if (courseClass == null)
             {
-                return NotFound();
+                return NotFound("Không tìm thấy lớp học.");
             }
 
             courseClass.Status = "Cancelled";
@@ -159,12 +258,13 @@ namespace NETZONE_BackEnd.API.Controllers
 
         // DELETE: api/CourseClasses/5
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteCourseClass(int id)
         {
             var courseClass = await _context.CourseClasses.FindAsync(id);
             if (courseClass == null)
             {
-                return NotFound();
+                return NotFound("Không tìm thấy lớp học.");
             }
 
             _context.CourseClasses.Remove(courseClass);

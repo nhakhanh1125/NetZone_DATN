@@ -1,0 +1,96 @@
+﻿@page "/my-schedule"
+@inject NetZone_FrontEnd.Services.ScheduleService ScheduleService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+<h3>Lịch học của tôi</h3>
+
+@* Sử dụng AuthorizeView để hiển thị nội dung tùy theo trạng thái xác thực *@
+<AuthorizeView>
+    @* Nội dung hiển thị khi người dùng ĐÃ đăng nhập *@
+    <Authorized>
+        @if (isLoading)
+        {
+            <p><em>Đang tải lịch học...</em></p>
+        }
+        else if (errorMessage != null)
+        {
+            <div class="alert alert-danger">
+                <p>Đã xảy ra lỗi khi tải lịch học: @errorMessage</p>
+                <p>Vui lòng thử lại. Nếu vấn đề tiếp diễn, có thể bạn cần đăng nhập lại.</p>
+                @* Không cần nút đăng nhập nếu dùng AuthorizeView và nó tự chuyển hướng *@
+            </div>
+        }
+        else if (schedules == null || !schedules.Any())
+        {
+            <p>Bạn hiện không có lịch học nào được phê duyệt.</p>
+        }
+        else
+        {
+            <table class="table table-striped table-bordered">
+                <thead class="thead-dark">
+                    <tr>
+                        <th>Lớp học</th>
+                        <th>Môn học</th>
+                        <th>Ngày</th>
+                        <th>Thời gian</th>
+                        <th>Giảng viên</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var schedule in schedules)
+                    {
+                        <tr>
+                            <td>@schedule.CourseClassName</td>
+                            <td>@schedule.CourseName</td>
+                            <td>@schedule.ScheduleDate.ToShortDateString()</td>
+                            <td>@schedule.StartTime.ToString(@"hh\:mm") - @schedule.EndTime.ToString(@"hh\:mm")</td>
+                            <td>@schedule.CoachName</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </Authorized>
+    @* Nội dung hiển thị khi người dùng CHƯA đăng nhập *@
+    <NotAuthorized>
+        <p>Vui lòng <NavLink href="/login">đăng nhập</NavLink> để xem lịch học của bạn.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private List<NETZONE_Shared.DTOs.ClassScheduleDto> schedules;
+    private bool isLoading = true;
+    private string errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Lấy trạng thái xác thực hiện tại của người dùng
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        // Chỉ tải dữ liệu nếu người dùng đã được xác thực
+        if (user.Identity.IsAuthenticated)
+        {
+            try
+            {
+                schedules = await ScheduleService.GetMySchedule();
+                if (schedules == null)
+                {
+                    // Nếu ScheduleService trả về null (do lỗi hoặc không được cấp quyền)
+                    errorMessage = "Không thể tải lịch học. Phiên đăng nhập của bạn có thể đã hết hạn hoặc có lỗi xảy ra.";
+                }
+            }
+            catch (Exception ex)
+            {
+                // Bắt các lỗi không mong muốn khác
+                errorMessage = $"Đã xảy ra lỗi hệ thống: {ex.Message}";
+            }
+        }
+        else
+        {
+            // Người dùng chưa xác thực, không cần tải dữ liệu, AuthorizeView sẽ xử lý hiển thị thông báo.
+            // errorMessage = "Bạn cần đăng nhập để xem lịch học."; // Có thể bỏ qua dòng này nếu AuthorizeView đã hiển thị thông báo.
+        }
+        isLoading = false;
+    }
+}
