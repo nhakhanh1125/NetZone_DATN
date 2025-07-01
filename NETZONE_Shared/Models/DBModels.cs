@@ -14,7 +14,7 @@ namespace NETZONE_Shared.Models
         public string FullName { get; set; }
         public string Email { get; set; }
         public string Password { get; set; } // Chỉ dùng khi thêm mới
-        public string RoleName { get; set; } // <-- Thay thế UserType bằng RoleName
+        public string RoleName { get; set; } 
 
         public string? PhoneNumber { get; set; }
         public string? Gender { get; set; }
@@ -23,6 +23,8 @@ namespace NETZONE_Shared.Models
         public string? Country { get; set; }
         public DateTime? DateOfBirth { get; set; }
         public bool IsActive { get; set; }
+        public bool IsApproved { get; set; } // Trạng thái duyệt
+        public DateTime? ApprovedAt { get; set; } // Thời điểm duyệt
     }
 
 
@@ -38,13 +40,15 @@ namespace NETZONE_Shared.Models
         public string? Address { get; set; }
         public string? City { get; set; }
         public string? Country { get; set; }
-        public string? Role { get; set; }
         public bool IsActive { get; set; } = true;
+        public bool IsApproved { get; set; } = false;
+       
+        public DateTime? ApprovedAt { get; set; } // Thời điểm duyệt
         public DateTime? TerminatedAt { get; set; } // Ngày nghỉ việc (nếu có)
         public string? TerminationReason { get; set; } // Lý do nghỉ việc
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
+        public ICollection<IdentityUserRole<Guid>> UserRoles { get; set; } = new List<IdentityUserRole<Guid>>();
         // Dạy các lớp học
         public ICollection<CourseClass>? TeachingClasses { get; set; }
 
@@ -241,13 +245,17 @@ public class CourseCategory
         public DateTime ScheduleDate { get; set; }
 
         public int PatternId { get; set; }
-        public RecurrencePattern Pattern { get; set; }
+        public RecurrencePattern Pattern { get; set; } // Đảm bảo tên này khớp với model RecurrencePattern của bạn
 
         public Guid CoachId { get; set; }
         public ApplicationUser Coach { get; set; }
 
+        // --- BỔ SUNG DÒNG NÀY ---
+        public string? Location { get; set; }
+        // ------------------------
+
         public ICollection<Attendance> Attendances { get; set; }
-        //public ICollection<LessonComment> LessonComments { get; set; }
+        // public ICollection<LessonComment> LessonComments { get; set; } // Nếu bạn muốn dùng
     }
 
     public class Attendance

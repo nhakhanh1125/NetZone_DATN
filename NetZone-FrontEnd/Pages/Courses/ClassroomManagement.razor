@@ -5,6 +5,11 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using System.Linq
 @using NETZONE_Shared.DTOs
+@using System.Net.Http.Json
+@using Microsoft.AspNetCore.Authorization
+
+
+@attribute [Authorize(Roles = "Admin")]
 
 <h2 class="mb-4 text-primary">Quản lý Lớp học</h2>
 
@@ -44,7 +49,7 @@ else
                         <th>Huấn luyện viên</th>
                         <th>Khóa học</th>
                         <th>Trạng thái</th>
-                        <th class="text-center" style="width: 250px;">Thao tác</th>
+                        <th class="text-center" style="width: 320px;">Thao tác</th> @* Tăng chiều rộng để chứa nút mới *@
                     </tr>
                 </thead>
                 <tbody>
@@ -58,15 +63,19 @@ else
                             <td class="text-center">
                                 <button class="btn btn-sm btn-info me-1" @onclick="() => ShowClassSchedules(courseClass.Id, courseClass.Name)"
                                         title="Xem lịch học">
-                                    <i class="oi oi-calendar"></i>
+                                    <i class="oi oi-calendar"></i> Xem lịch
+                                </button>
+                                <button class="btn btn-sm btn-success me-1" @onclick="() => GenerateClassSchedules(courseClass.Id)"
+                                        title="Tạo lịch học cho lớp này">
+                                    <i class="oi oi-timer"></i> Tạo lịch
                                 </button>
                                 <button class="btn btn-sm btn-warning me-1" @onclick="() => EditCourseClass(courseClass)"
                                         title="Chỉnh sửa lớp học">
-                                    <i class="oi oi-pencil"></i>
+                                    <i class="oi oi-pencil"></i> Sửa
                                 </button>
                                 <button class="btn btn-sm btn-danger" @onclick="() => CancelCourseClass(courseClass.Id)"
                                         title="Hủy lớp học">
-                                    <i class="oi oi-circle-x"></i>
+                                    <i class="oi oi-circle-x"></i> Hủy
                                 </button>
                             </td>
                         </tr>
@@ -87,7 +96,7 @@ else
     }
 }
 
-@* Form Thêm/Chỉnh sửa Lớp học *@
+@* Form Thêm/Chỉnh sửa Lớp học (không thay đổi) *@
 @if (ShowForm)
 {
     <hr class="my-5 border-primary" />
@@ -165,7 +174,7 @@ else
     </div>
 }
 
-@* Phần hiển thị lịch học (Modal) *@
+@* Phần hiển thị lịch học (Modal) (không thay đổi) *@
 @if (ShowSchedulesModal)
 {
     <div class="modal fade show d-block" tabindex="-1" role="dialog" style="background-color: rgba(0,0,0,0.5);">
@@ -260,9 +269,11 @@ else
                         <th>📝 Tên lớp</th>
                         <th>📘 Khóa học</th>
                         <th>🗓️ Ngày đăng ký</th>
-                        <th style="width: 180px;">📌 Trạng thái</th> 
+                        <th style="width: 180px;">📌 Trạng thái Đăng ký</th>
+                        <th style="width: 120px;">✅ Học viên đã duyệt</th> @* THÊM CỘT NÀY *@
+                        <th class="text-center" style="width: 150px;">Thao tác Học viên</th> @* THÊM CỘT THAO TÁC HỌC VIÊN *@
                         <th>💰 Thanh toán</th>
-                        <th class="text-center" style="width: 100px;">Thao tác</th>
+                        <th class="text-center" style="width: 100px;">Thao tác ĐK</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -283,6 +294,31 @@ else
                                 </select>
                             </td>
                             <td>
+                                @if (reg.IsStudentApproved)
+                                {
+                                    <span class="badge bg-success">Đã duyệt</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Chưa duyệt</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @* CỘT THAO TÁC DUYỆT HỌC VIÊN *@
+                                @if (reg.IsStudentApproved)
+                                {
+                                    <button class="btn btn-sm btn-warning" @onclick="() => UnapproveStudent(reg.StudentId)" title="Hủy duyệt tài khoản học viên này">
+                                        <i class="oi oi-x"></i> Hủy duyệt HV
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-primary" @onclick="() => ApproveStudent(reg.StudentId)" title="Duyệt tài khoản học viên này">
+                                        <i class="oi oi-check"></i> Duyệt HV
+                                    </button>
+                                }
+                            </td>
+                            <td>
                                 @if (reg.PaymentAmount.HasValue)
                                 {
                                     <span class="fw-bold">@reg.PaymentAmount.Value.ToString("N0") đ</span>
@@ -298,7 +334,7 @@ else
                             </td>
                             <td class="text-center">
                                 <button class="btn btn-sm btn-success" @onclick="() => SaveRegistrationStatus(reg.Id, reg.Status)"
-                                        title="Lưu trạng thái">
+                                        title="Lưu trạng thái đăng ký">
                                     <i class="oi oi-check"></i>
                                 </button>
                             </td>
@@ -462,28 +498,34 @@ else
         isRegistrationsLoading = true;
         try
         {
+            // API này đã được đặt Authorize(Roles = "Student,Admin,Coach,Employee")
             CourseClasses = await Http.GetFromJsonAsync<List<CourseClassDto>>("api/CourseClasses") ?? new();
+            // API này đã được đặt Authorize(Roles = "Admin")
             allRegistrations = await Http.GetFromJsonAsync<List<CourseRegistrationDto>>("api/CourseRegistrations") ?? new();
 
             // Logic này sẽ đảm bảo `reg.Status` luôn khớp với một trong các `Key` của `RegistrationStatusDisplayMap`
-            // để `select` dropdown hiển thị đúng giá trị.
             foreach (var reg in allRegistrations)
             {
-                // Kiểm tra xem trạng thái từ API có tồn tại trong map (các key tiếng Anh) không.
-                // Nếu không, có thể đó là một trạng thái mà bạn không muốn hiển thị hoặc cần ánh xạ.
-                // Nếu backend trả về một trạng thái không có trong `RegistrationStatusDisplayMap` (ví dụ: "Processing"),
-                // thì dropdown sẽ không có tùy chọn nào được chọn ban đầu.
-                // Để tránh điều này, bạn có thể thiết lập một giá trị mặc định.
                 if (!RegistrationStatusDisplayMap.ContainsKey(reg.Status ?? string.Empty))
                 {
                     reg.Status = "Pending"; // Mặc định về "Chờ duyệt" nếu không khớp
                 }
             }
         }
-        catch (Exception ex)
+        catch (HttpRequestException ex) // Bắt lỗi HttpRequestException cụ thể
         {
             Console.Error.WriteLine($"Error loading data: {ex.Message}");
-            await JS.InvokeVoidAsync("alert", $"Đã xảy ra lỗi khi tải dữ liệu: {ex.Message}");
+            string friendlyMessage = $"Đã xảy ra lỗi khi tải dữ liệu. Vui lòng thử lại. Chi tiết: {ex.Message}";
+            if (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized || ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                friendlyMessage = "Bạn không có quyền truy cập dữ liệu này. Vui lòng đăng nhập với tài khoản Admin.";
+            }
+            await JS.InvokeVoidAsync("alert", friendlyMessage);
+        }
+        catch (Exception ex) // Bắt các lỗi chung khác
+        {
+            Console.Error.WriteLine($"System error loading data: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", $"Đã xảy ra lỗi hệ thống khi tải dữ liệu: {ex.Message}");
         }
         finally
         {
@@ -497,14 +539,14 @@ else
     private void ShowCreateCourseClass()
     {
         EditingClass = new CourseClassDto
-        {
-            Id = 0,
-            Status = "Scheduled", // Trạng thái mặc định khi tạo mới
-            RegistrationStart = DateTime.Today,
-            RegistrationEnd = DateTime.Today.AddDays(7),
-            StartDate = DateTime.Today.AddDays(14),
-            EndDate = DateTime.Today.AddDays(90)
-        };
+            {
+                Id = 0,
+                Status = "Scheduled", // Trạng thái mặc định khi tạo mới
+                RegistrationStart = DateTime.Today,
+                RegistrationEnd = DateTime.Today.AddDays(7),
+                StartDate = DateTime.Today.AddDays(14),
+                EndDate = DateTime.Today.AddDays(90)
+            };
         ShowForm = true;
     }
 
@@ -513,18 +555,18 @@ else
     {
         // Tạo một bản sao để tránh sửa đổi trực tiếp dữ liệu trong bảng
         EditingClass = new CourseClassDto
-        {
-            Id = courseClass.Id,
-            Name = courseClass.Name,
-            CourseId = courseClass.CourseId,
-            CoachId = courseClass.CoachId,
-            Capacity = courseClass.Capacity,
-            RegistrationStart = courseClass.RegistrationStart,
-            RegistrationEnd = courseClass.RegistrationEnd,
-            StartDate = courseClass.StartDate,
-            EndDate = courseClass.EndDate,
-            Status = courseClass.Status
-        };
+            {
+                Id = courseClass.Id,
+                Name = courseClass.Name,
+                CourseId = courseClass.CourseId,
+                CoachId = courseClass.CoachId,
+                Capacity = courseClass.Capacity,
+                RegistrationStart = courseClass.RegistrationStart,
+                RegistrationEnd = courseClass.RegistrationEnd,
+                StartDate = courseClass.StartDate,
+                EndDate = courseClass.EndDate,
+                Status = courseClass.Status
+            };
         ShowForm = true;
     }
 
@@ -597,6 +639,9 @@ else
     {
         try
         {
+            // CHÚ Ý: Backend của bạn trong UpdateRegistrationStatus có ánh xạ chuỗi tiếng Việt sang tiếng Anh
+            // Đảm bảo rằng 'status' được gửi đi khớp với các 'Key' trong RegistrationStatusDisplayMap
+            // hoặc gửi trực tiếp các giá trị tiếng Anh ("Approved", "Cancelled", ...)
             var response = await Http.PutAsync($"api/CourseRegistrations/{registrationId}/status?status={status}", null);
             if (response.IsSuccessStatusCode)
             {
@@ -613,9 +658,99 @@ else
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Lỗi hệ thống khi cập nhật trạng thái đăng ký: {ex.Message}");
-            await JS.InvokeVoidAsync("alert", "Đã xảy ra lỗi hệ thống khi cập nhật trạng thái đăng ký.");
+            await JS.InvokeVoidAsync("alert", $"Đã xảy ra lỗi hệ thống khi cập nhật trạng thái đăng ký.");
         }
     }
+
+    // Phương thức MỚI: Duyệt tài khoản học viên từ bảng đăng ký
+    private async Task ApproveStudent(Guid studentId)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", "Bạn có chắc muốn duyệt tài khoản học viên này?");
+        if (!confirm) return;
+
+        try
+        {
+            // Gọi API UserManagementController.ApproveUser
+            var response = await Http.PutAsync($"api/UserManagement/approve/{studentId}", null);
+            if (response.IsSuccessStatusCode)
+            {
+                await JS.InvokeVoidAsync("alert", "Tài khoản học viên đã được duyệt thành công!");
+                await LoadData(); // Tải lại dữ liệu để cập nhật UI (cột "Học viên đã duyệt")
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                Console.Error.WriteLine($"Lỗi khi duyệt học viên: {errorContent}");
+                await JS.InvokeVoidAsync("alert", $"Lỗi khi duyệt học viên: {errorContent}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Lỗi hệ thống khi duyệt học viên: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", $"Đã xảy ra lỗi hệ thống khi duyệt học viên: {ex.Message}");
+        }
+    }
+
+    // Phương thức MỚI: Hủy duyệt tài khoản học viên từ bảng đăng ký
+    private async Task UnapproveStudent(Guid studentId)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", "Bạn có chắc muốn hủy duyệt tài khoản học viên này?");
+        if (!confirm) return;
+
+        try
+        {
+            // Gọi API UserManagementController.UnapproveUser
+            var response = await Http.PutAsync($"api/UserManagement/unapprove/{studentId}", null);
+            if (response.IsSuccessStatusCode)
+            {
+                await JS.InvokeVoidAsync("alert", "Tài khoản học viên đã được hủy duyệt thành công!");
+                await LoadData(); // Tải lại dữ liệu để cập nhật UI (cột "Học viên đã duyệt")
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                Console.Error.WriteLine($"Lỗi khi hủy duyệt học viên: {errorContent}");
+                await JS.InvokeVoidAsync("alert", $"Lỗi khi hủy duyệt học viên: {errorContent}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Lỗi hệ thống khi hủy duyệt học viên: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", $"Đã xảy ra lỗi hệ thống khi hủy duyệt học viên: {ex.Message}");
+        }
+    }
+
+    // Phương thức MỚI: Tạo lịch học cho một lớp (cho nút "Tạo lịch" mới)
+    private async Task GenerateClassSchedules(int classId)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", "Bạn có chắc muốn tạo lịch học cho lớp này? Thao tác này sẽ tạo các buổi học dựa trên cài đặt mẫu của lớp.");
+        if (!confirm) return;
+
+        try
+        {
+            // Gọi API ScheduleController.Generate
+            var response = await Http.PostAsync($"api/schedules/generate/{classId}", null);
+            if (response.IsSuccessStatusCode)
+            {
+                await JS.InvokeVoidAsync("alert", "Lịch học đã được tạo thành công!");
+                // Bạn có thể không cần LoadData() đầy đủ ở đây nếu bạn chỉ muốn cập nhật lịch cho modal
+                // Nhưng LoadData() sẽ đảm bảo mọi thứ được đồng bộ lại.
+                await LoadData();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                Console.Error.WriteLine($"Lỗi khi tạo lịch học: {errorContent}");
+                await JS.InvokeVoidAsync("alert", $"Lỗi khi tạo lịch học: {errorContent}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Lỗi hệ thống khi tạo lịch học: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", $"Đã xảy ra lỗi hệ thống khi tạo lịch học: {ex.Message}");
+        }
+    }
+
 
     // Phương thức để hiển thị modal lịch học và tải dữ liệu
     private async Task ShowClassSchedules(int classId, string className)
@@ -625,7 +760,8 @@ else
         ShowSchedulesModal = true;
         try
         {
-            SelectedClassSchedules = await Http.GetFromJsonAsync<List<ClassScheduleDto>>($"api/CourseClasses/{classId}/schedules") ?? new();
+            // Gọi API ScheduleController.GetClassSchedulesByClass
+            SelectedClassSchedules = await Http.GetFromJsonAsync<List<ClassScheduleDto>>($"api/schedules/by-class/{classId}") ?? new();
         }
         catch (HttpRequestException ex)
         {
