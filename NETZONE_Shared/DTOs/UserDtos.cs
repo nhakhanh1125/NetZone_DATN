@@ -15,6 +15,8 @@ namespace NETZONE_Shared.DTOs
         public string? PhoneNumber { get; set; }
         public string? Gender { get; set; }
         public DateTime? DateOfBirth { get; set; }
+        public bool IsApproved { get; set; }
+        public DateTime? ApprovedAt { get; set; }
         public string? RoleName { get; set; }
     }
 

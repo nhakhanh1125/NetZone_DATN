@@ -1,105 +1,156 @@
-﻿using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using NETZONE_BackEnd.Data;
-using NETZONE_Shared.Models;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Collections.Generic; // Thêm dòng này
+using System.Collections.Generic;
+using Microsoft.AspNetCore.Authorization; // Cần cho [Authorize]
+using NETZONE_BackEnd.Data; // Đảm bảo đúng namespace của DbContext
+using NETZONE_Shared.Models; // Đảm bảo đúng namespace của ApplicationUser, IdentityRole<Guid>
+using NETZONE_Shared.DTOs;
+
 
 namespace NETZONE_BackEnd.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin")] // Bảo vệ toàn bộ Controller, chỉ Admin mới có quyền truy cập
     public class UserManagementController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
-        private readonly RoleManager<IdentityRole<Guid>> _roleManager; // Cần RoleManager để quản lý vai trò
+        private readonly RoleManager<IdentityRole<Guid>> _roleManager;
 
         public UserManagementController(
             ApplicationDbContext context,
             UserManager<ApplicationUser> userManager,
-            RoleManager<IdentityRole<Guid>> roleManager) // Inject RoleManager vào đây
+            RoleManager<IdentityRole<Guid>> roleManager)
         {
             _context = context;
             _userManager = userManager;
-            _roleManager = roleManager; // Gán RoleManager
+            _roleManager = roleManager;
         }
 
-        // 🔍 Tìm kiếm người dùng theo vai trò + keyword
+        // --- GET: api/UserManagement/search ---
+        /// <summary>
+        /// Tìm kiếm người dùng theo từ khóa (FullName, Email) và/hoặc vai trò.
+        /// </summary>
+        /// <param name="keyword">Từ khóa tìm kiếm (tên đầy đủ hoặc email).</param>
+        /// <param name="roleName">Tên vai trò để lọc (ví dụ: "Student", "Coach", "Admin").</param>
+        /// <returns>Danh sách UserDto.</returns>
         [HttpGet("search")]
-        public async Task<IActionResult> SearchUsers([FromQuery] string? keyword, [FromQuery] string? roleName) // Thay đổi 'type' thành 'roleName'
+        public async Task<IActionResult> SearchUsers([FromQuery] string? keyword, [FromQuery] string? roleName)
         {
-            var query = _userManager.Users.AsQueryable(); // Bắt đầu từ _userManager.Users để dễ dàng lấy vai trò
+            // Bắt đầu từ IQueryable của UserManager để tận dụng các tính năng của Identity
+            var query = _userManager.Users.AsQueryable();
 
             if (!string.IsNullOrEmpty(keyword))
-                query = query.Where(u => u.FullName.Contains(keyword) || u.Email.Contains(keyword));
+            {
+                query = query.Where(u => u.FullName != null && u.FullName.Contains(keyword) ||
+                                         u.Email != null && u.Email.Contains(keyword));
+            }
 
-            var users = await query.ToListAsync(); // Lấy tất cả người dùng trước
+            var users = await query.ToListAsync(); // Thực thi truy vấn ban đầu
 
             var userDtos = new List<UserDto>();
             foreach (var user in users)
             {
                 var roles = await _userManager.GetRolesAsync(user); // Lấy vai trò của từng người dùng
-                string userRoleName = roles.FirstOrDefault(); // Lấy vai trò đầu tiên (giả sử mỗi người dùng chỉ có 1 vai trò chính)
+                string userRoleName = roles.FirstOrDefault() ?? string.Empty; // Lấy vai trò đầu tiên
 
-                // Chỉ thêm vào nếu roleName được chỉ định khớp hoặc không có roleName nào được chỉ định
-                if (string.IsNullOrEmpty(roleName) || userRoleName?.Equals(roleName, StringComparison.OrdinalIgnoreCase) == true)
+                // Chỉ thêm vào danh sách nếu roleName được chỉ định khớp hoặc không có roleName nào được chỉ định
+                if (string.IsNullOrEmpty(roleName) || userRoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase))
                 {
                     userDtos.Add(new UserDto
                     {
                         Id = user.Id,
-                        FullName = user.FullName,
-                        Email = user.Email,
-                        RoleName = userRoleName, // Gán tên vai trò vào DTO
-                        IsActive = user.IsActive
+                        FullName = user.FullName ?? string.Empty,
+                        Email = user.Email ?? string.Empty,
+                        PhoneNumber = user.PhoneNumber,
+                        Gender = user.Gender,
+                        Address = user.Address,
+                        City = user.City,
+                        Country = user.Country,
+                        DateOfBirth = user.DateOfBirth,
+                        RoleName = userRoleName,
+                        IsActive = user.IsActive,
+                        IsApproved = user.IsApproved, // Đảm bảo trả về trạng thái duyệt
+                        ApprovedAt = user.ApprovedAt // Đảm bảo trả về thời điểm duyệt
                     });
                 }
             }
-
-            // Nếu có từ khóa và vai trò cụ thể, chúng ta lọc lại
-            // Lý do lấy tất cả và lọc sau là để GetRolesAsync có thể thực hiện
-            // Kỹ thuật này có thể không tối ưu cho tập dữ liệu lớn.
-            // Nếu hiệu suất là vấn đề, bạn có thể cần một view/store procedure hoặc EF Core query phức tạp hơn để JOIN Roles.
-            if (!string.IsNullOrEmpty(keyword) || !string.IsNullOrEmpty(roleName))
-            {
-                // Không cần lọc lại ở đây nếu đã lọc trong vòng lặp.
-                // Tuy nhiên, việc lọc theo vai trò trong GetRolesAsync không phải là một phần của LINQ to Entities
-                // nên nó phải được thực hiện sau khi dữ liệu đã ở trong bộ nhớ.
-            }
-
-
             return Ok(userDtos);
         }
 
+        // --- GET: api/UserManagement/{id} ---
+        /// <summary>
+        /// Lấy thông tin chi tiết của một người dùng theo ID.
+        /// </summary>
+        /// <param name="id">ID của người dùng.</param>
+        /// <returns>UserDto của người dùng.</returns>
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetUserById(Guid id)
+        {
+            var user = await _userManager.FindByIdAsync(id.ToString());
+            if (user == null)
+            {
+                return NotFound("Không tìm thấy người dùng.");
+            }
 
-        // ➕ Thêm người dùng
+            var roles = await _userManager.GetRolesAsync(user);
+            string userRoleName = roles.FirstOrDefault() ?? string.Empty;
+
+            var userDto = new UserDto
+            {
+                Id = user.Id,
+                FullName = user.FullName ?? string.Empty,
+                Email = user.Email ?? string.Empty,
+                PhoneNumber = user.PhoneNumber,
+                Gender = user.Gender,
+                Address = user.Address,
+                City = user.City,
+                Country = user.Country,
+                DateOfBirth = user.DateOfBirth,
+                RoleName = userRoleName,
+                IsActive = user.IsActive,
+                IsApproved = user.IsApproved,
+                ApprovedAt = user.ApprovedAt
+            };
+            return Ok(userDto);
+        }
+
+
+        // --- POST: api/UserManagement/add ---
+        /// <summary>
+        /// Thêm người dùng mới (có vai trò).
+        /// </summary>
+        /// <param name="dto">Thông tin người dùng cần thêm.</param>
+        /// <returns>UserDto của người dùng đã thêm.</returns>
         [HttpPost("add")]
         public async Task<IActionResult> AddUser([FromBody] UserDto dto)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
             if (await _userManager.FindByEmailAsync(dto.Email) != null)
                 return BadRequest("Email đã tồn tại.");
 
             // Kiểm tra xem tên vai trò có hợp lệ không
             if (string.IsNullOrEmpty(dto.RoleName))
-            {
                 return BadRequest("Tên vai trò không được để trống.");
-            }
+
             if (!await _roleManager.RoleExistsAsync(dto.RoleName))
-            {
-                // Tùy chọn: Nếu vai trò không tồn tại, bạn có thể trả về lỗi hoặc tạo vai trò mới
-                // Trong ví dụ này, tôi sẽ trả về lỗi để đảm bảo vai trò phải được định nghĩa trước
                 return BadRequest($"Vai trò '{dto.RoleName}' không tồn tại.");
-            }
 
             var user = new ApplicationUser
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.NewGuid(), // Tạo ID mới cho user
                 FullName = dto.FullName,
                 Email = dto.Email,
-                UserName = dto.Email,
+                UserName = dto.Email, // UserName thường được đặt giống Email cho dễ quản lý
                 NormalizedEmail = dto.Email.ToUpper(),
                 NormalizedUserName = dto.Email.ToUpper(),
                 PhoneNumber = dto.PhoneNumber,
@@ -108,8 +159,8 @@ namespace NETZONE_BackEnd.API.Controllers
                 City = dto.City,
                 Country = dto.Country,
                 DateOfBirth = dto.DateOfBirth,
-                // Không gán UserType nữa
-                IsActive = true,
+                IsActive = true, // Mặc định là active khi thêm mới
+                IsApproved = false, // Mặc định chưa được duyệt khi thêm mới
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -117,70 +168,86 @@ namespace NETZONE_BackEnd.API.Controllers
             var result = await _userManager.CreateAsync(user, dto.Password);
 
             if (!result.Succeeded)
-            {
                 return BadRequest(result.Errors);
-            }
 
             // Gán vai trò
             await _userManager.AddToRoleAsync(user, dto.RoleName);
 
-            return Ok(new
+            // Trả về DTO với các thông tin đã cập nhật
+            return CreatedAtAction(nameof(GetUserById), new { id = user.Id }, new UserDto
             {
-                user.Id,
-                user.FullName,
-                user.Email,
-                RoleName = dto.RoleName, // Trả về tên vai trò đã gán
-                user.IsActive
+                Id = user.Id,
+                FullName = user.FullName ?? string.Empty,
+                Email = user.Email ?? string.Empty,
+                PhoneNumber = user.PhoneNumber,
+                Gender = user.Gender,
+                Address = user.Address,
+                City = user.City,
+                Country = user.Country,
+                DateOfBirth = user.DateOfBirth,
+                RoleName = dto.RoleName,
+                IsActive = user.IsActive,
+                IsApproved = user.IsApproved,
+                ApprovedAt = user.ApprovedAt
             });
         }
 
-
-        // ✏️ Sửa thông tin người dùng
+        // --- PUT: api/UserManagement/edit/{id} ---
+        /// <summary>
+        /// Cập nhật thông tin và vai trò của người dùng.
+        /// </summary>
+        /// <param name="id">ID của người dùng cần cập nhật.</param>
+        /// <param name="updatedDto">Thông tin người dùng đã cập nhật.</param>
+        /// <returns>HTTP 200 OK nếu thành công, hoặc BadRequest/NotFound.</returns>
         [HttpPut("edit/{id}")]
         public async Task<IActionResult> EditUser(Guid id, [FromBody] UserDto updatedDto)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
             var user = await _userManager.FindByIdAsync(id.ToString());
             if (user == null)
                 return NotFound(new { Message = "Không tìm thấy người dùng." });
 
-            // Kiểm tra xem tên vai trò mới có hợp lệ không
-            if (string.IsNullOrEmpty(updatedDto.RoleName))
+            // Kiểm tra trùng email (nếu email thay đổi)
+            if (user.Email != updatedDto.Email)
             {
-                return BadRequest("Tên vai trò không được để trống.");
-            }
-            if (!await _roleManager.RoleExistsAsync(updatedDto.RoleName))
-            {
-                return BadRequest($"Vai trò '{updatedDto.RoleName}' không tồn tại.");
+                var existingUserWithNewEmail = await _userManager.FindByEmailAsync(updatedDto.Email);
+                if (existingUserWithNewEmail != null && existingUserWithNewEmail.Id != user.Id)
+                    return BadRequest(new { message = "Email đã tồn tại cho người dùng khác." });
             }
 
-            // Lưu trữ email cũ để kiểm tra thay đổi
-            string oldEmail = user.Email;
+            // Kiểm tra vai trò mới
+            if (string.IsNullOrEmpty(updatedDto.RoleName))
+                return BadRequest("Tên vai trò không được để trống.");
+            if (!await _roleManager.RoleExistsAsync(updatedDto.RoleName))
+                return BadRequest($"Vai trò '{updatedDto.RoleName}' không tồn tại.");
 
             // Cập nhật thông tin người dùng
             user.FullName = updatedDto.FullName;
             user.Email = updatedDto.Email;
-            user.UserName = updatedDto.Email; // Cập nhật cả UserName nếu cần
+            user.UserName = updatedDto.Email; // Cập nhật UserName nếu email thay đổi
+            user.PhoneNumber = updatedDto.PhoneNumber;
             user.Gender = updatedDto.Gender;
             user.Address = updatedDto.Address;
             user.City = updatedDto.City;
             user.Country = updatedDto.Country;
             user.DateOfBirth = updatedDto.DateOfBirth;
-            user.PhoneNumber = updatedDto.PhoneNumber;
-            // Không cập nhật UserType nữa
+            // IsActive và IsApproved được cập nhật qua các endpoint riêng hoặc nếu bạn muốn cho phép cập nhật tại đây
 
-            // --- Cập nhật vai trò (Role) của người dùng ---
+            // Cập nhật vai trò
             var currentRoles = await _userManager.GetRolesAsync(user);
-            string newRoleName = updatedDto.RoleName; // Lấy tên vai trò mới từ DTO
+            string newRoleName = updatedDto.RoleName;
 
-            // Xóa các vai trò hiện tại không phải là vai trò mới
+            // Xóa vai trò cũ không khớp với vai trò mới
             var rolesToRemove = currentRoles.Where(r => !r.Equals(newRoleName, StringComparison.OrdinalIgnoreCase)).ToList();
             if (rolesToRemove.Any())
             {
                 var removeResult = await _userManager.RemoveFromRolesAsync(user, rolesToRemove);
                 if (!removeResult.Succeeded)
-                {
                     return BadRequest(removeResult.Errors);
-                }
             }
 
             // Thêm vai trò mới nếu người dùng chưa có
@@ -188,55 +255,155 @@ namespace NETZONE_BackEnd.API.Controllers
             {
                 var addResult = await _userManager.AddToRoleAsync(user, newRoleName);
                 if (!addResult.Succeeded)
-                {
                     return BadRequest(addResult.Errors);
-                }
             }
-            // --- Kết thúc cập nhật vai trò ---
 
-            // Cập nhật User trong UserManager (sẽ lưu các thay đổi về email, FullName, v.v.)
+            // Cập nhật user trong UserManager
             var updateResult = await _userManager.UpdateAsync(user);
 
-            if (updateResult.Succeeded)
-            {
-                // Nếu email thay đổi, UserManager thường xử lý NormalizedEmail/UserName.
-                // Nếu bạn có quy trình xác thực email sau khi thay đổi, hãy thêm vào đây.
-                // Ví dụ: user.EmailConfirmed = false; và gửi email xác nhận mới.
-                // Trong trường hợp quản trị viên cập nhật, thường tự động coi là xác nhận.
-                if (oldEmail != updatedDto.Email)
-                {
-                    user.EmailConfirmed = true; // Giả sử tự động xác nhận khi admin cập nhật
-                    await _userManager.UpdateAsync(user);
-                }
-                return Ok(new { Message = "Cập nhật người dùng thành công." });
-            }
-            else
-            {
+            if (!updateResult.Succeeded)
                 return BadRequest(updateResult.Errors);
-            }
+
+            return Ok(new { Message = "Cập nhật người dùng thành công." });
         }
 
-
-        // ❌ Cho nghỉ việc / khóa tài khoản
+        // --- PUT: api/UserManagement/deactivate/{id} ---
+        /// <summary>
+        /// Khóa/hủy kích hoạt tài khoản người dùng.
+        /// </summary>
+        /// <param name="id">ID của người dùng cần khóa.</param>
+        /// <returns>HTTP 200 OK nếu thành công.</returns>
         [HttpPut("deactivate/{id}")]
         public async Task<IActionResult> DeactivateUser(Guid id)
         {
-            var user = await _context.Users.FindAsync(id);
-            if (user == null) return NotFound();
+            var user = await _userManager.FindByIdAsync(id.ToString());
+            if (user == null)
+                return NotFound("Không tìm thấy người dùng.");
+
+            if (!user.IsActive)
+                return BadRequest("Người dùng đã bị khóa/hủy kích hoạt rồi.");
 
             user.IsActive = false;
-            user.TerminatedAt = DateTime.UtcNow;
+            user.TerminatedAt = DateTime.UtcNow; // Ghi lại thời điểm hủy kích hoạt
 
-            await _context.SaveChangesAsync();
-            return Ok(new { Message = "Người dùng đã được cho nghỉ việc." });
+            var result = await _userManager.UpdateAsync(user); // Dùng UserManager để lưu thay đổi
+
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            return Ok(new { Message = "Người dùng đã được hủy kích hoạt thành công." });
         }
 
-        // 📅 Xem lịch đặt sân của học viên
+        // --- PUT: api/UserManagement/activate/{id} ---
+        /// <summary>
+        /// Kích hoạt lại tài khoản người dùng.
+        /// </summary>
+        /// <param name="id">ID của người dùng cần kích hoạt.</param>
+        /// <returns>HTTP 200 OK nếu thành công.</returns>
+        [HttpPut("activate/{id}")]
+        public async Task<IActionResult> ActivateUser(Guid id)
+        {
+            var user = await _userManager.FindByIdAsync(id.ToString());
+            if (user == null)
+                return NotFound("Không tìm thấy người dùng.");
+
+            if (user.IsActive)
+                return BadRequest("Người dùng đã được kích hoạt rồi.");
+
+            user.IsActive = true;
+            user.TerminatedAt = null; // Xóa thời điểm hủy kích hoạt nếu có
+
+            var result = await _userManager.UpdateAsync(user);
+
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            return Ok(new { Message = "Người dùng đã được kích hoạt lại thành công." });
+        }
+
+        // --- PUT: api/UserManagement/approve/{id} ---
+        /// <summary>
+        /// Duyệt tài khoản của một người dùng (học viên, huấn luyện viên, v.v.).
+        /// </summary>
+        /// <param name="id">ID của người dùng cần duyệt.</param>
+        /// <returns>HTTP 204 No Content nếu thành công, hoặc lỗi nếu không tìm thấy/đã duyệt.</returns>
+        [HttpPut("approve/{id}")]
+        public async Task<IActionResult> ApproveUser(Guid id)
+        {
+            var user = await _userManager.FindByIdAsync(id.ToString());
+            if (user == null)
+            {
+                return NotFound("Không tìm thấy người dùng.");
+            }
+
+            if (user.IsApproved)
+            {
+                return BadRequest("Người dùng này đã được duyệt trước đó.");
+            }
+
+            user.IsApproved = true;
+            user.ApprovedAt = DateTime.UtcNow; // Ghi lại thời điểm duyệt
+
+            var result = await _userManager.UpdateAsync(user);
+
+            if (!result.Succeeded)
+            {
+                return BadRequest(result.Errors);
+            }
+
+            return NoContent(); // 204 No Content
+        }
+
+        // --- PUT: api/UserManagement/unapprove/{id} ---
+        /// <summary>
+        /// Hủy duyệt tài khoản của một người dùng.
+        /// </summary>
+        /// <param name="id">ID của người dùng cần hủy duyệt.</param>
+        /// <returns>HTTP 204 No Content nếu thành công, hoặc lỗi nếu không tìm thấy/chưa duyệt.</returns>
+        [HttpPut("unapprove/{id}")]
+        public async Task<IActionResult> UnapproveUser(Guid id)
+        {
+            var user = await _userManager.FindByIdAsync(id.ToString());
+            if (user == null)
+            {
+                return NotFound("Không tìm thấy người dùng.");
+            }
+
+            if (!user.IsApproved)
+            {
+                return BadRequest("Người dùng này chưa được duyệt.");
+            }
+
+            user.IsApproved = false;
+            user.ApprovedAt = null; // Xóa thời điểm duyệt
+
+            var result = await _userManager.UpdateAsync(user);
+
+            if (!result.Succeeded)
+            {
+                return BadRequest(result.Errors);
+            }
+
+            return NoContent();
+        }
+
+        // --- GET: api/UserManagement/booking-history/{userId} ---
+        /// <summary>
+        /// Xem lịch sử đặt sân của một người dùng.
+        /// </summary>
+        /// <param name="userId">ID của người dùng.</param>
+        /// <returns>Danh sách lịch sử đặt sân.</returns>
         [HttpGet("booking-history/{userId}")]
         public async Task<IActionResult> GetCourtBookingHistory(Guid userId)
         {
+            var userExists = await _userManager.FindByIdAsync(userId.ToString());
+            if (userExists == null)
+            {
+                return NotFound("Người dùng không tồn tại.");
+            }
+
             var bookings = await _context.CourtBookings
-                .Include(cb => cb.Court)
+                .Include(cb => cb.Court) // Đảm bảo Court được load để lấy tên
                 .Where(cb => cb.UserId == userId)
                 .OrderByDescending(cb => cb.BookingDate)
                 .Select(cb => new
@@ -245,10 +412,15 @@ namespace NETZONE_BackEnd.API.Controllers
                     cb.BookingDate,
                     cb.StartTime,
                     cb.EndTime,
-                    CourtName = cb.Court.Name,
+                    CourtName = cb.Court != null ? cb.Court.Name : "N/A", // Xử lý null
                     cb.Status
                 })
                 .ToListAsync();
+
+            if (!bookings.Any())
+            {
+                return NotFound("Người dùng này chưa có lịch sử đặt sân.");
+            }
 
             return Ok(bookings);
         }

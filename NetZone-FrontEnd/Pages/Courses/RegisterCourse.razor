@@ -1,0 +1,282 @@
+﻿@page "/register-course"
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager NavigationManager
+@using NETZONE_Shared.DTOs
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@attribute [Authorize(Roles = "Student")]
+
+<h2 class="mb-4 text-primary">Đăng ký Khóa học</h2>
+<p class="lead">Chào mừng bạn đến với trang đăng ký khóa học. Hãy chọn lớp học phù hợp với mình!</p>
+
+<div class="input-group mb-4 w-75 mx-auto">
+    <span class="input-group-text bg-primary text-white"><i class="oi oi-magnifying-glass"></i></span>
+    <input type="text" class="form-control form-control-lg" placeholder="Tìm kiếm lớp học theo tên, khóa học, HLV..."
+           @bind="SearchTerm" @bind:event="oninput" />
+</div>
+
+@if (isLoading)
+{
+    <div class="alert alert-info text-center" role="alert">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+        <em>Đang tải danh sách lớp học có sẵn để đăng ký...</em>
+    </div>
+}
+else
+{
+    @if (!FilteredCourseClasses.Any())
+    {
+        <div class="alert alert-warning text-center" role="alert">
+            <em>Không tìm thấy lớp học nào phù hợp để đăng ký.</em>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover shadow-sm">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Tên lớp</th>
+                        <th>Khóa học</th>
+                        <th>Huấn luyện viên</th>
+                        <th>Sức chứa</th>
+                        <th>Ngày bắt đầu lớp</th>
+                        <th>Ngày kết thúc lớp</th>
+                        <th>Thời gian đăng ký</th>
+                        <th class="text-center" style="width: 120px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var courseClass in PagedCourseClasses)
+                    {
+                        <tr>
+                            <td>@courseClass.Name</td>
+                            <td>@courseClass.CourseName</td>
+                            <td>@courseClass.CoachName</td>
+                            <td>@courseClass.Capacity</td>
+                            <td>@courseClass.StartDate.ToString("dd/MM/yyyy")</td>
+                            <td>@courseClass.EndDate.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @courseClass.RegistrationStart.ToString("dd/MM/yyyy") - @courseClass.RegistrationEnd.ToString("dd/MM/yyyy")
+                            </td>
+                            <td class="text-center">
+                                @if (IsRegistrationOpen(courseClass))
+                                {
+                                    <button class="btn btn-success btn-sm" @onclick="() => RegisterForCourse(courseClass.Id)"
+                                            disabled="@IsProcessingRegistration">
+                                        <i class="oi oi-check"></i> Đăng ký
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Hết hạn</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-center align-items-center mt-3">
+            <button class="btn btn-outline-primary me-2" @onclick="PreviousPage" disabled="@(!CanGoPrevious)">
+                <i class="oi oi-chevron-left"></i> Trước
+            </button>
+            <span class="badge bg-secondary fs-6 px-3 py-2">Trang @CurrentPage / @TotalPages</span>
+            <button class="btn btn-outline-primary ms-2" @onclick="NextPage" disabled="@(!CanGoNext)">
+                Sau <i class="oi oi-chevron-right"></i>
+            </button>
+        </div>
+    }
+}
+
+@code {
+    private List<CourseClassDto> AllCourseClasses = new();
+    private HashSet<int> MyRegisteredClassIds = new(); // Dùng HashSet để kiểm tra ID lớp học đã đăng ký
+    private string SearchTerm = string.Empty;
+    private bool isLoading = true;
+    private bool IsProcessingRegistration = false; // Ngăn người dùng click nhiều lần
+
+    // Phân trang
+    private int CurrentPage = 1;
+    private int PageSize = 10;
+
+    // Để lấy UserId của người dùng hiện tại
+    [CascadingParameter]
+    private Task<AuthenticationState> authenticationStateTask { get; set; }
+    private Guid currentStudentId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Lấy ID của người dùng hiện tại
+        var authState = await authenticationStateTask;
+        var user = authState.User;
+        if (user.Identity.IsAuthenticated)
+        {
+            var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (Guid.TryParse(userIdClaim, out var studentId))
+            {
+                currentStudentId = studentId;
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("alert", "Không tìm thấy ID người dùng. Vui lòng đăng nhập lại.");
+                NavigationManager.NavigateTo("/login"); // Chuyển hướng về trang đăng nhập
+                return;
+            }
+        }
+        else
+        {
+            // Người dùng chưa đăng nhập hoặc token không hợp lệ
+            NavigationManager.NavigateTo("/login");
+            return;
+        }
+
+        await LoadCourseClasses();
+    }
+
+    private async Task LoadCourseClasses()
+    {
+        isLoading = true;
+        try
+        {
+            // Lấy tất cả các lớp học
+            AllCourseClasses = await Http.GetFromJsonAsync<List<CourseClassDto>>("api/CourseClasses") ?? new();
+
+            // Lấy danh sách các đăng ký của người dùng hiện tại và chỉ lấy ClassId
+            // Endpoint này cần được bạn phát triển ở backend, ví dụ: api/CourseRegistrations/my-registrations
+            // hoặc bạn có thể lọc từ tất cả đăng ký nếu API /api/CourseRegistrations trả về ít dữ liệu
+            var allMyRegistrations = await Http.GetFromJsonAsync<List<CourseRegistrationDto>>("api/CourseRegistrations") ?? new();
+            MyRegisteredClassIds = allMyRegistrations
+                                        .Where(r => r.StudentId == currentStudentId && (r.Status == "Approved" || r.Status == "Pending"))
+                                        .Select(r => r.CourseClassId)
+                                        .ToHashSet(); // Dùng HashSet để kiểm tra nhanh hơn
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.Error.WriteLine($"Error loading course classes: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", $"Đã xảy ra lỗi khi tải danh sách lớp học: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private IEnumerable<CourseClassDto> FilteredCourseClasses => AllCourseClasses
+        .Where(c => !MyRegisteredClassIds.Contains(c.Id)) // Chỉ hiển thị các lớp chưa đăng ký
+        .Where(c => IsRegistrationOpen(c)) // Chỉ hiển thị các lớp đang mở đăng ký
+        .Where(c =>
+            string.IsNullOrWhiteSpace(SearchTerm) ||
+            (c.Name?.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (c.CourseName?.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (c.CoachName?.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) ?? false)
+        );
+
+    private IEnumerable<CourseClassDto> PagedCourseClasses => FilteredCourseClasses
+        .Skip((CurrentPage - 1) * PageSize)
+        .Take(PageSize);
+
+    private int TotalPages => (int)Math.Ceiling((double)FilteredCourseClasses.Count() / PageSize);
+    private bool CanGoPrevious => CurrentPage > 1;
+    private bool CanGoNext => CurrentPage < TotalPages;
+
+    private void NextPage()
+    {
+        if (CanGoNext) CurrentPage++;
+    }
+
+    private void PreviousPage()
+    {
+        if (CanGoPrevious) CurrentPage--;
+    }
+
+    // Kiểm tra xem thời gian đăng ký cho lớp học này có mở không
+    private bool IsRegistrationOpen(CourseClassDto courseClass)
+    {
+        // Sử dụng DateTime.UtcNow để đồng bộ với backend nếu backend cũng dùng UtcNow
+        DateTime now = DateTime.UtcNow;
+        return now >= courseClass.RegistrationStart && now <= courseClass.RegistrationEnd;
+    }
+
+    private async Task RegisterForCourse(int courseClassId)
+    {
+        IsProcessingRegistration = true;
+
+        // Bổ sung kiểm tra lại ID người dùng trước khi gửi yêu cầu
+        if (currentStudentId == Guid.Empty)
+        {
+            await JS.InvokeVoidAsync("alert", "Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.");
+            NavigationManager.NavigateTo("/login");
+            IsProcessingRegistration = false;
+            return;
+        }
+
+        try
+        {
+            var registration = new CourseRegistrationDto
+                {
+                    StudentId = currentStudentId,
+                    CourseClassId = courseClassId,
+                    Status = "Initial" // Backend sẽ ghi đè thành "Pending" hoặc "Approved"
+                };
+
+            var response = await Http.PostAsJsonAsync("api/CourseRegistrations", registration);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await JS.InvokeVoidAsync("alert", "Đăng ký lớp học thành công! Vui lòng chờ quản trị viên duyệt.");
+                await LoadCourseClasses(); // Tải lại dữ liệu để cập nhật danh sách
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                var errorMessage = $"Lỗi khi đăng ký lớp học: {response.StatusCode}";
+
+                // Cố gắng phân tích lỗi từ backend
+                try
+                {
+                    var errorObject = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, List<string>>>(errorContent);
+                    if (errorObject != null && errorObject.TryGetValue("message", out var messages) && messages.Any())
+                    {
+                        errorMessage = messages.First(); // Lấy thông báo lỗi đầu tiên từ backend
+                    }
+                    else if (errorObject != null && errorObject.Count > 0)
+                    {
+                        // Nếu không có "message" chung, lấy tất cả các lỗi validation
+                        errorMessage = string.Join("\n", errorObject.SelectMany(kv => kv.Value));
+                    }
+                    else
+                    {
+                        errorMessage = errorContent; // Trả về nội dung lỗi thô nếu không phân tích được
+                    }
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    // Nếu không phải JSON, trả về nội dung lỗi thô
+                    errorMessage = errorContent;
+                }
+                catch (Exception exInner)
+                {
+                    Console.Error.WriteLine($"Error parsing error response: {exInner.Message}");
+                    errorMessage = $"Đã xảy ra lỗi khi phân tích phản hồi lỗi: {exInner.Message}";
+                }
+
+                Console.Error.WriteLine($"Error registering for course: {errorContent}");
+                await JS.InvokeVoidAsync("alert", errorMessage);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"System error during registration: {ex.Message}");
+            await JS.InvokeVoidAsync("alert", $"Đã xảy ra lỗi hệ thống khi đăng ký lớp học: {ex.Message}");
+        }
+        finally
+        {
+            IsProcessingRegistration = false;
+            StateHasChanged();
+        }
+    }
+}
