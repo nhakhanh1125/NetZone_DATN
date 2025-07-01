@@ -1,0 +1,131 @@
+﻿@page "/admin/support-tickets"
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@using NETZONE_Shared.DTOs
+
+<h3>Quản Lý Yêu Cầu Hỗ Trợ</h3>
+
+<div class="row mb-3 align-items-center">
+    <div class="col-md-4">
+        <input class="form-control" placeholder="Tìm theo tiêu đề..." @bind="_searchTerm" @bind:event="oninput" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" @bind="_statusFilter">
+            <option value="Tất cả">Tất cả trạng thái</option> 
+            <option value="Mới">Mới</option>
+            <option value="Đã trả lời">Đã trả lời</option>
+            <option value="Đã đóng">Đã đóng</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" @bind="_sortBy">
+            <option value="mới nhất">Mới nhất</option>
+            <option value="cũ nhất">Cũ nhất</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-primary w-100" @onclick="ApplyFilter">Lọc</button>
+    </div>
+</div>
+
+@* THÊM CÁC TRẠNG THÁI HIỂN THỊ MỚI *@
+@if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="alert alert-danger">@_errorMessage</div>
+}
+else if (_tickets == null)
+{
+    <p><em>Đang tải...</em></p>
+}
+else if (!_tickets.Any())
+{
+    <p>Không tìm thấy yêu cầu hỗ trợ nào phù hợp.</p>
+}
+else
+{
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>Tiêu đề</th>
+                <th>Trạng thái</th>
+                <th>Ngày tạo</th>
+                <th>Phản hồi</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var ticket in _tickets)
+            {
+                <tr @onclick="() => NavigateToDetails(ticket.Id)" style="cursor: pointer;">
+                    <td>@ticket.Subject</td>
+                    <td>
+                        <span class="badge @GetStatusBadgeClass(ticket.Status)">
+                            @ticket.Status
+                        </span>
+                    </td>
+                    <td>@ticket.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@ticket.ResponseCount</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<SupportTicketListDto>? _tickets;
+    private string _searchTerm = "";
+    private string _statusFilter = "Tất cả";
+    private string _sortBy = "mới nhất";
+    private string? _errorMessage; // Biến để lưu thông báo lỗi
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTickets();
+    }
+
+    private async Task LoadTickets()
+    {
+        _errorMessage = null;   // Xóa lỗi cũ
+        _tickets = null;        // Đặt là null để hiển thị "Đang tải..."
+        StateHasChanged();      // Cập nhật giao diện ngay lập tức
+
+        try
+        {
+            var url = $"api/supporttickets/admin?searchTerm={_searchTerm}&status={_statusFilter}&sortBy={_sortBy}";
+            _tickets = await Http.GetFromJsonAsync<List<SupportTicketListDto>>(url);
+        }
+        catch (System.Net.Http.HttpRequestException ex)
+        {
+            // Bắt lỗi cụ thể khi gọi API (ví dụ: không có quyền, không tìm thấy)
+            _errorMessage = $"Lỗi tải dữ liệu (Mã lỗi: {ex.StatusCode}). Bạn có chắc mình đã đăng nhập với tài khoản Admin chưa?";
+            _tickets = new List<SupportTicketListDto>(); // Gán là list rỗng để ngừng hiển thị "Đang tải..."
+        }
+        catch (Exception ex)
+        {
+            // Bắt các lỗi chung khác
+            _errorMessage = $"Đã xảy ra lỗi không mong muốn: {ex.Message}";
+            _tickets = new List<SupportTicketListDto>();
+        }
+    }
+
+    private async Task ApplyFilter()
+    {
+        await LoadTickets();
+    }
+
+    private void NavigateToDetails(int ticketId)
+    {
+        // Bạn sẽ cần tạo trang chi tiết cho Admin sau này
+        NavigationManager.NavigateTo($"/admin/support-tickets/{ticketId}");
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Mới" => "bg-primary",
+            "Đã trả lời" => "bg-success",
+            "Đã đóng" => "bg-secondary",
+            _ => "bg-info"
+        };
+    }
+}

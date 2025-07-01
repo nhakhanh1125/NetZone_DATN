@@ -1,0 +1,136 @@
+﻿@page "/admin/support-tickets/{Id:int}"
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@using NETZONE_Shared.DTOs
+
+@if (_ticket == null && string.IsNullOrEmpty(_errorMessage))
+{
+    <p><em>Đang tải chi tiết yêu cầu...</em></p>
+}
+else if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="alert alert-danger">@_errorMessage</div>
+}
+else if (_ticket != null)
+{
+    <PageTitle>Chi tiết: @_ticket.Subject</PageTitle>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Yêu cầu #@_ticket.Id: @_ticket.Subject</h3>
+        <a href="/admin/support-tickets" class="btn btn-secondary">Quay lại danh sách</a>
+    </div>
+
+    <!-- Thông tin chi tiết của Ticket -->
+    <div class="card mb-4">
+        <div class="card-header">
+            Gửi bởi: <strong>@_ticket.RequesterName</strong> - Ngày: @_ticket.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+        </div>
+        <div class="card-body">
+            <h5 class="card-title">Nội dung yêu cầu:</h5>
+            <p style="white-space: pre-wrap;">@_ticket.Description</p>
+        </div>
+        <div class="card-footer">
+            Trạng thái: <span class="badge @GetStatusBadgeClass(_ticket.Status)">@_ticket.Status</span>
+        </div>
+    </div>
+
+    <!-- Lịch sử phản hồi -->
+    <h4>Lịch sử trao đổi</h4>
+    @if (!_ticket.Responses.Any())
+    {
+        <p class="text-muted">Chưa có phản hồi nào cho yêu cầu này.</p>
+    }
+    else
+    {
+        @foreach (var response in _ticket.Responses)
+        {
+            <div class="card mb-3 bg-light">
+                <div class="card-header">
+                    <strong>@response.ResponderName</strong> (Admin) đã trả lời vào lúc @response.RespondedAt.ToLocalTime().ToString("g")
+                </div>
+                <div class="card-body">
+                    <p>@response.Message</p>
+                </div>
+            </div>
+        }
+    }
+
+    <hr />
+
+    <!-- Form gửi phản hồi của Admin -->
+    <h4>Gửi Phản Hồi Mới</h4>
+    <EditForm Model="_newResponse" OnValidSubmit="HandleResponseSubmit">
+        <DataAnnotationsValidator />
+        <div class="card">
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Nội dung phản hồi:</label>
+                    <InputTextArea class="form-control" @bind-Value="_newResponse.Message" rows="5" />
+                    <ValidationMessage For="@(() => _newResponse.Message)" />
+                </div>
+                <button type="submit" class="btn btn-primary">Gửi Phản Hồi</button>
+            </div>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private SupportTicketDetailsDto? _ticket;
+    private SupportResponseCreateDto _newResponse = new();
+    private string? _errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadTicketDetails();
+    }
+
+    private async Task LoadTicketDetails()
+    {
+        _errorMessage = null;
+        try
+        {
+            _ticket = await Http.GetFromJsonAsync<SupportTicketDetailsDto>($"api/supporttickets/{Id}");
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Không thể tải chi tiết yêu cầu: {ex.Message}";
+            Console.WriteLine(_errorMessage);
+        }
+    }
+
+    private async Task HandleResponseSubmit()
+    {
+        _errorMessage = null;
+        try
+        {
+            var response = await Http.PostAsJsonAsync($"api/supporttickets/{Id}/responses", _newResponse);
+            if (response.IsSuccessStatusCode)
+            {
+                _newResponse.Message = ""; // Xóa nội dung trong ô nhập liệu
+                await LoadTicketDetails(); // Tải lại toàn bộ ticket để cập nhật danh sách phản hồi và trạng thái
+            }
+            else
+            {
+                _errorMessage = "Gửi phản hồi thất bại. Vui lòng thử lại.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Lỗi khi gửi phản hồi: {ex.Message}";
+        }
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Mới" => "bg-primary",
+            "Đã trả lời" => "bg-success",
+            "Đã đóng" => "bg-secondary",
+            _ => "bg-info"
+        };
+    }
+}

@@ -51,6 +51,33 @@ Học Viên
         </nav>
     </div>
 
+    <div class="nav-item px-3">
+        <NavLink class="nav-link" href="courses">
+            <span class="oi oi-list-rich" aria-hidden="true"></span> Khóa Học
+        </NavLink>
+    </div>
+    <div class="nav-item px-3">
+        <NavLink class="nav-link" href="my-courses">
+            <span class="oi oi-book" aria-hidden="true"></span> Khóa Học Của Tôi
+        </NavLink>
+    </div>
+
+    <div class="nav-item px-3">
+        <NavLink class="nav-link" href="my-notifications">
+            <span class="oi oi-bell" aria-hidden="true"></span> Hộp Thư Đến
+        </NavLink>
+    </div>
+    <div class="nav-item px-3">
+        <NavLink class="nav-link" href="support/create">
+            <span class="oi oi-plus" aria-hidden="true"></span> Gửi Yêu Cầu Hỗ Trợ
+        </NavLink>
+    </div>
+    <div class="nav-item px-3">
+        <NavLink class="nav-link" href="support/mytickets">
+            <span class="oi oi-envelope-closed" aria-hidden="true"></span> Yêu Cầu Của Tôi
+        </NavLink>
+    </div>
+
 </AuthorizeView>
 
 <AuthorizeView Roles="Coach">
@@ -59,6 +86,8 @@ Học Viên
 HLV
 
 ///// *@
+
+    <Authorized>
     <div class="top-row ps-3 navbar navbar-dark">
         <div class="container-fluid">
             <a class="navbar-brand" href="">Chức Năng Của HLV</a>
@@ -80,6 +109,13 @@ HLV
         </nav>
     </div>
 
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="coach/my-classes">
+                <span class="oi oi-briefcase" aria-hidden="true"></span> Các Lớp Của Tôi
+            </NavLink>
+        </div>
+    </Authorized>
     </AuthorizeView>
 
 <AuthorizeView Roles="Admin">
@@ -134,6 +170,16 @@ HLV
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="usermanagement">
                     <span class="oi oi-list-rich" aria-hidden="true"></span> Quản lý Người dùng
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="admin/support-tickets">
+                    <span class="oi oi-wrench" aria-hidden="true"></span> Quản Lý Hỗ Trợ
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="admin/reviews">
+                    <span class="oi oi-star" aria-hidden="true"></span> Quản Lý Đánh Giá
                 </NavLink>
             </div>
         </nav>

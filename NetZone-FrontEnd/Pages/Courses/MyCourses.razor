@@ -1,0 +1,75 @@
+﻿@page "/my-courses"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@using NETZONE_Shared.DTOs
+
+<PageTitle>Các Khóa Học Của Tôi</PageTitle>
+<h3>Các Khóa Học Của Tôi</h3>
+
+@if (_isLoading)
+{
+    <p><em>Đang tải danh sách...</em></p>
+}
+else if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="alert alert-danger">@_errorMessage</div>
+}
+else if (_myCourses == null || !_myCourses.Any())
+{
+    <p>Bạn chưa đăng ký khóa học nào. Hãy khám phá <a href="/courses">các khóa học</a> của chúng tôi!</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Tên Khóa Học</th>
+                <th>Lớp Đã Đăng Ký</th>
+                <th>Ngày Đăng Ký</th>
+                <th>Trạng thái</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var course in _myCourses)
+            {
+                <tr @onclick="() => GoToCourse(course.CourseId)" style="cursor: pointer;">
+                    <td>@course.CourseName</td>
+                    <td>@course.ClassName</td>
+                    <td>@course.RegistrationDate.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                    <td><span class="badge bg-success">@course.RegistrationStatus</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<MyCourseDto>? _myCourses;
+    private bool _isLoading = true;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _myCourses = await Http.GetFromJsonAsync<List<MyCourseDto>>("api/courses/my-courses");
+        }
+        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            _errorMessage = "Không thể tải dữ liệu. Vui lòng đăng nhập và thử lại.";
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Đã xảy ra lỗi không mong muốn: {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void GoToCourse(int courseId)
+    {
+        Navigation.NavigateTo($"/courses/{courseId}");
+    }
+}

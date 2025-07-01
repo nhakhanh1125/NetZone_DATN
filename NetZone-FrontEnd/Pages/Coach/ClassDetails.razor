@@ -1,0 +1,108 @@
+﻿@page "/coach/class-details/{ClassId:int}"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@using NETZONE_Shared.DTOs
+@using System.Globalization
+
+@if (_classDetails == null)
+{
+    <p><em>Đang tải chi tiết lớp học...</em></p>
+}
+else
+{
+    <PageTitle>Chi tiết: @_classDetails.ClassName</PageTitle>
+    <h3>@_classDetails.ClassName <span class="badge bg-info">@_classDetails.Status</span></h3>
+    <p class="text-muted">Khóa học: @_classDetails.CourseName</p>
+
+    <div class="row">
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-header">Lịch Dạy</div>
+                <div class="card-body" style="max-height: 450px; overflow-y: auto;">
+                    @if (_groupedSchedules == null || !_groupedSchedules.Any())
+                    {
+                        <p class="text-muted">Chưa có lịch dạy nào được tạo.</p>
+                    }
+                    else
+                    {
+                        @foreach (var dayGroup in _groupedSchedules.OrderBy(g => g.Key))
+                        {
+                            <div class="mb-3">
+                                <h5>@dayGroup.Key.ToString("dddd, dd/MM/yyyy", new CultureInfo("vi-VN"))</h5>
+                                <ul class="list-group">
+                                    @foreach (var schedule in dayGroup.OrderBy(s => s.StartTime))
+                                    {
+                                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                                            <span>
+                                                <i class="oi oi-clock me-2"></i>
+                                                @schedule.StartTime.ToString(@"hh\:mm") - @schedule.EndTime.ToString(@"hh\:mm")
+                                            </span>
+                                            <button class="btn btn-sm btn-outline-primary" @onclick="() => GoToAttendancePage(schedule.ScheduleId)">
+                                                Điểm danh
+                                            </button>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header">Danh Sách Học Viên (@_classDetails.StudentCount)</div>
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tên Học Viên</th>
+                            <th>Tình hình điểm danh</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (_classDetails.Students != null)
+                        {
+                            @foreach (var student in _classDetails.Students)
+                            {
+                                <tr>
+                                    <td>@student.StudentName</td>
+                                    <td>@student.AttendanceCount / @student.TotalSessions buổi</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int ClassId { get; set; }
+
+    private CoachClassDetailsDto? _classDetails;
+    private ILookup<DateTime, CoachScheduleDto>? _groupedSchedules;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            _classDetails = await Http.GetFromJsonAsync<CoachClassDetailsDto>($"api/coach/my-classes/{ClassId}");
+            if (_classDetails?.Schedules != null)
+            {
+                // Nhóm các lịch dạy theo ngày để hiển thị
+                _groupedSchedules = _classDetails.Schedules.ToLookup(s => s.ScheduleDate.Date);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải chi tiết lớp học: {ex.Message}");
+        }
+    }
+
+    private void GoToAttendancePage(int scheduleId)
+    {
+        Navigation.NavigateTo($"/coach/attendance/{scheduleId}");
+    }
+}

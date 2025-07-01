@@ -1,0 +1,112 @@
+﻿@page "/courses/{CourseId:int}/review"
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+
+<h3>Viết đánh giá cho khóa học</h3>
+
+@if (courseName != null)
+{
+    <h4>Khóa học: @courseName</h4>
+}
+
+@if (isSubmitting)
+{
+    <p><em>Đang gửi đánh giá...</em></p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+else if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success">@successMessage</div>
+}
+else
+{
+    <EditForm Model="@reviewModel" OnValidSubmit="HandleSubmitReview">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="form-group mb-3">
+            <label>Xếp hạng:</label>
+            <div>
+                @for (int i = 1; i <= 5; i++)
+                {
+                    int star = i;
+                    <span @onclick="() => reviewModel.Rating = star" style="cursor:pointer; font-size: 2em; color: @(star <= reviewModel.Rating ? "gold" : "lightgray");">★</span>
+                }
+            </div>
+            <InputNumber @bind-Value="reviewModel.Rating" style="display:none;" />
+        </div>
+
+        <div class="form-group mb-3">
+            <label>Bình luận của bạn:</label>
+            <InputTextArea @bind-Value="reviewModel.Comment" class="form-control" rows="5" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Gửi đánh giá</button>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int CourseId { get; set; }
+
+    private CourseReviewCreateDto reviewModel = new();
+    private string? courseName;
+    private bool isSubmitting = false;
+    private string? errorMessage;
+    private string? successMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        reviewModel.CourseId = CourseId;
+        // Lấy tên khóa học để hiển thị
+        try
+        {
+            var course = await Http.GetFromJsonAsync<CourseDto>($"api/Courses/{CourseId}");
+            if (course != null)
+            {
+                courseName = course.Name;
+            }
+        }
+        catch (Exception)
+        {
+            errorMessage = "Không thể tải thông tin khóa học.";
+        }
+    }
+
+    private async Task HandleSubmitReview()
+    {
+        isSubmitting = true;
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            // API endpoint này đã tồn tại trong CourseAndClassController.cs của bạn
+            var response = await Http.PostAsJsonAsync("api/courses/PostReview", reviewModel);
+
+            if (response.IsSuccessStatusCode)
+            {
+                successMessage = "Gửi đánh giá thành công! Cảm ơn bạn.";
+                // Tùy chọn: Chuyển hướng người dùng sau khi thành công
+                // await Task.Delay(2000);
+                // NavigationManager.NavigateTo($"/courses/details/{CourseId}");
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                errorMessage = $"Lỗi: {errorContent}";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Đã xảy ra lỗi khi gửi đánh giá: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

@@ -1,0 +1,53 @@
+﻿@page "/coach/my-classes"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@using NETZONE_Shared.DTOs
+
+<PageTitle>Các Lớp Của Tôi</PageTitle>
+<h3>Các Lớp Học Được Phân Công</h3>
+
+@if (_classes == null)
+{
+    <p><em>Đang tải danh sách lớp...</em></p>
+}
+else if (!_classes.Any())
+{
+    <p>Bạn chưa được phân công dạy lớp nào.</p>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var cls in _classes)
+        {
+            <a @onclick="() => ViewClassDetails(cls.ClassId)" class="list-group-item list-group-item-action" style="cursor:pointer;">
+                <div class="d-flex w-100 justify-content-between">
+                    <h5 class="mb-1">@cls.ClassName</h5>
+                    <small>Trạng thái: @cls.Status</small>
+                </div>
+                <p class="mb-1">Thuộc khóa học: @cls.CourseName</p>
+                <small>Sỉ số: @cls.StudentCount học viên</small>
+            </a>
+        }
+    </div>
+}
+
+@code {
+    private List<CoachClassDto>? _classes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _classes = await Http.GetFromJsonAsync<List<CoachClassDto>>("api/coach/my-classes");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải các lớp học của HLV: {ex.Message}");
+        }
+    }
+
+    private void ViewClassDetails(int classId)
+    {
+        Navigation.NavigateTo($"/coach/class-details/{classId}");
+    }
+}
