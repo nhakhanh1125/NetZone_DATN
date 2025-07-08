@@ -1,22 +1,23 @@
 ﻿@page "/classes/{ClassId:int}/patterns"
 @using NETZONE_Shared.DTOs
+@using System.Net.Http.Json
 @inject HttpClient Http
 @inject IJSRuntime JSRuntime
 
-<h3>Patterns for Class @ClassId</h3>
+<h3>Mẫu lịch cho Lớp @ClassId</h3>
 
 @if (isLoading)
 {
-    <p><em>Loading patterns...</em></p>
+    <p><em>Đang tải dữ liệu...</em></p>
 }
 else
 {
-    <!-- Form để thêm Pattern mới -->
+    <!-- Form thêm mẫu lịch mới -->
     <div class="mb-3 p-3 border rounded">
-        <h4>Add New Pattern</h4>
+        <h4>Thêm Mẫu Lịch Mới</h4>
         <div class="d-flex align-items-end gap-2">
             <div>
-                <label class="form-label">Day of Week:</label>
+                <label class="form-label">Ngày trong Tuần:</label>
                 <select class="form-select" @bind="newPatternModel.DayOfWeek">
                     @foreach (var d in Enum.GetValues<DayOfWeek>())
                     {
@@ -25,14 +26,14 @@ else
                 </select>
             </div>
             <div>
-                <label class="form-label">Start:</label>
+                <label class="form-label">Giờ Bắt Đầu:</label>
                 <input type="time" class="form-control" @bind="StartTimeValue" />
             </div>
             <div>
-                <label class="form-label">End:</label>
+                <label class="form-label">Giờ Kết Thúc:</label>
                 <input type="time" class="form-control" @bind="EndTimeValue" />
             </div>
-            <button class="btn btn-primary" @onclick="AddPattern">Add</button>
+            <button class="btn btn-primary" @onclick="AddPattern">Thêm</button>
         </div>
         @if (!string.IsNullOrEmpty(errorMessage))
         {
@@ -40,10 +41,15 @@ else
         }
     </div>
 
-    <!-- Bảng hiển thị các Pattern hiện có -->
+    <!-- Bảng hiển thị các mẫu lịch hiện có -->
     <table class="table mt-4">
-        <thead>
-            <tr><th>Day</th><th>Start</th><th>End</th><th></th></tr>
+        <thead class="table-light">
+            <tr>
+                <th>Ngày trong Tuần</th>
+                <th>Giờ Bắt Đầu</th>
+                <th>Giờ Kết Thúc</th>
+                <th></th>
+            </tr>
         </thead>
         <tbody>
             @foreach (var p in patterns)
@@ -53,33 +59,63 @@ else
                     <td>@p.StartTime.ToString(@"hh\:mm")</td>
                     <td>@p.EndTime.ToString(@"hh\:mm")</td>
                     <td>
-                        <button class="btn btn-danger btn-sm" @onclick="() => DeletePattern(p.Id)">❌</button>
+                        <button class="btn btn-danger btn-sm" @onclick="() => DeletePattern(p.Id)">Xóa</button>
                     </td>
                 </tr>
             }
         </tbody>
     </table>
+
+    <!-- Chọn sân và tạo lịch học -->
+    <div class="mt-4 mb-3 p-3 border rounded">
+        <h4>Chọn Sân và Tạo Lịch Học</h4>
+        <div class="d-flex align-items-center gap-2">
+            <div>
+                <label class="form-label">Chọn Sân:</label>
+                <select class="form-select w-auto" @bind="selectedCourtId">
+                    <option value="0">-- Chọn sân --</option>
+                    @foreach (var c in courts)
+                    {
+                        <option value="@c.Id">@c.Name (@c.Location) - @c.Price.ToString("C")</option>
+                    }
+                </select>
+            </div>
+            <button class="btn btn-success" @onclick="Generate">Tạo Lịch</button>
+        </div>
+
+        @if (result != null)
+        {
+            <div class="alert alert-success mt-2">
+                @result.Message
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger mt-2">@errorMessage</div>
+        }
+    </div>
 }
 
 @code {
     [Parameter] public int ClassId { get; set; }
 
-    private List<RecurrencePatternDto> patterns = new();
-
-    // Model này chỉ dùng cho form tạo mới
-    private CreateRecurrencePatternDto newPatternModel = new();
-
     private bool isLoading = true;
     private string? errorMessage;
 
-    // Các thuộc tính trung gian để bind với input type="time"
-    // Giờ chúng sẽ làm việc với 'newPatternModel'
+    private List<RecurrencePatternDto> patterns = new();
+    private CreateRecurrencePatternDto newPatternModel = new();
+
+    private List<CourtDto> courts = new();
+    private int selectedCourtId;
+
+    private GenerateResultDto? result;
+
+    // Để bind với <input type="time">
     private DateTime StartTimeValue
     {
         get => DateTime.Today + newPatternModel.StartTime;
         set => newPatternModel.StartTime = value.TimeOfDay;
     }
-
     private DateTime EndTimeValue
     {
         get => DateTime.Today + newPatternModel.EndTime;
@@ -90,11 +126,11 @@ else
     {
         newPatternModel.CourseClassId = ClassId;
         await LoadPatterns();
+        await LoadCourts();
     }
 
     private async Task LoadPatterns()
     {
-        isLoading = true;
         try
         {
             patterns = await Http.GetFromJsonAsync<List<RecurrencePatternDto>>($"api/patterns/{ClassId}")
@@ -102,7 +138,7 @@ else
         }
         catch (Exception ex)
         {
-            errorMessage = $"Error loading patterns: {ex.Message}";
+            errorMessage = $"Lỗi tải mẫu lịch: {ex.Message}";
         }
         finally
         {
@@ -110,56 +146,106 @@ else
         }
     }
 
-    private async Task AddPattern()
+    private async Task LoadCourts()
     {
-        errorMessage = null; // Xóa lỗi cũ
         try
         {
-            // Gửi đúng DTO cho việc tạo mới
-            var response = await Http.PostAsJsonAsync("api/patterns", newPatternModel);
+            courts = await Http.GetFromJsonAsync<List<CourtDto>>("api/courts")
+                     ?? new List<CourtDto>();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Lỗi tải danh sách sân: {ex.Message}";
+        }
+    }
 
-            if (response.IsSuccessStatusCode)
+    private async Task AddPattern()
+    {
+        errorMessage = null;
+        try
+        {
+            var resp = await Http.PostAsJsonAsync("api/patterns", newPatternModel);
+            if (resp.IsSuccessStatusCode)
             {
-                var created = await response.Content.ReadFromJsonAsync<RecurrencePatternDto>();
+                var created = await resp.Content.ReadFromJsonAsync<RecurrencePatternDto>();
                 if (created != null) patterns.Add(created);
-
-                // Reset form sau khi thêm thành công
                 newPatternModel = new() { CourseClassId = ClassId };
             }
             else
             {
-                // Hiển thị lỗi từ API trả về
-                errorMessage = await response.Content.ReadAsStringAsync();
+                errorMessage = await resp.Content.ReadAsStringAsync();
             }
         }
         catch (Exception ex)
         {
-            errorMessage = $"An unexpected error occurred: {ex.Message}";
+            errorMessage = $"Lỗi không mong đợi: {ex.Message}";
         }
     }
 
     private async Task DeletePattern(int id)
     {
-        // Thêm bước xác nhận trước khi xóa
-        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this pattern?");
-        if (!confirmed) return;
+        var ok = await JSRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc muốn xóa mẫu này?");
+        if (!ok) return;
 
         errorMessage = null;
         try
         {
-            var response = await Http.DeleteAsync($"api/patterns/{id}");
-            if (response.IsSuccessStatusCode)
-            {
+            var resp = await Http.DeleteAsync($"api/patterns/{id}");
+            if (resp.IsSuccessStatusCode)
                 patterns.RemoveAll(p => p.Id == id);
+            else
+                errorMessage = $"Lỗi xóa mẫu: {await resp.Content.ReadAsStringAsync()}";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Lỗi không mong đợi: {ex.Message}";
+        }
+    }
+
+    private async Task Generate()
+    {
+        // Reset
+        errorMessage = null;
+        result = null;
+
+        if (selectedCourtId == 0)
+        {
+            errorMessage = "Vui lòng chọn sân trước khi tạo lịch.";
+            return;
+        }
+
+        try
+        {
+            var url = $"api/schedules/generate/{ClassId}?courtId={selectedCourtId}";
+            var resp = await Http.PostAsJsonAsync<object>(url, null);
+            if (resp.IsSuccessStatusCode)
+            {
+                result = await resp.Content.ReadFromJsonAsync<GenerateResultDto>();
             }
             else
             {
-                errorMessage = $"Error deleting pattern: {await response.Content.ReadAsStringAsync()}";
+                errorMessage = $"Lỗi tạo lịch: {await resp.Content.ReadAsStringAsync()}";
             }
         }
         catch (Exception ex)
         {
-            errorMessage = $"An unexpected error occurred: {ex.Message}";
+            errorMessage = $"Lỗi không mong đợi: {ex.Message}";
         }
+    }
+
+    // DTO cho Court
+    public class CourtDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public string Location { get; set; } = "";
+        public decimal Price { get; set; }
+    }
+
+    // DTO nhận kết quả Generate
+    public class GenerateResultDto
+    {
+        public string Message { get; set; } = "";
+        public int GeneratedCount { get; set; }
     }
 }

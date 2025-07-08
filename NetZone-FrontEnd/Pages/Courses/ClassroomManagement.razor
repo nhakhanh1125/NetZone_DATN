@@ -1,4 +1,4 @@
-﻿@page "/management"
+﻿@page "/Courses/ClassroomManagement"
 @inject HttpClient Http
 @inject IJSRuntime JS
 @using NETZONE_Shared.Models
@@ -7,6 +7,7 @@
 @using NETZONE_Shared.DTOs
 @using System.Net.Http.Json
 @using Microsoft.AspNetCore.Authorization
+@inject NavigationManager Navigation
 
 
 @attribute [Authorize(Roles = "Admin")]
@@ -61,7 +62,7 @@ else
                             <td>@courseClass.CourseName</td>
                             <td>@courseClass.Status</td>
                             <td class="text-center">
-                                <button class="btn btn-sm btn-info me-1" @onclick="() => ShowClassSchedules(courseClass.Id, courseClass.Name)"
+                                <button class="btn btn-sm btn-info me-1" @onclick="() => ShowSchedules(courseClass.Id, courseClass.Name)"
                                         title="Xem lịch học">
                                     <i class="oi oi-calendar"></i> Xem lịch
                                 </button>
@@ -175,47 +176,53 @@ else
 }
 
 @* Phần hiển thị lịch học (Modal) (không thay đổi) *@
-@if (ShowSchedulesModal)
+@if (showSchedules)
 {
-    <div class="modal fade show d-block" tabindex="-1" role="dialog" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            @* modal-xl để rộng hơn *@
             <div class="modal-content">
                 <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title">Lịch học của lớp: <strong>@SelectedClassName</strong></h5>
-                    <button type="button" class="btn-close btn-close-white" @onclick="CloseSchedulesModal"></button>
+                    <h5 class="modal-title">Lịch học lớp <strong>@selectedClassName</strong></h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="Close"></button>
                 </div>
                 <div class="modal-body">
-                    @if (ClassSchedulesLoading)
+                    @if (loading)
                     {
-                        <div class="alert alert-info text-center" role="alert">
-                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                            <em> Đang tải lịch học...</em>
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status"></div>
                         </div>
                     }
-                    else if (!SelectedClassSchedules.Any())
+                    else if (!schedules.Any())
                     {
-                        <div class="alert alert-warning text-center" role="alert">
-                            <em>Chưa có tiết học nào cho lớp này.</em>
-                        </div>
+                        <p class="text-center"><em>Chưa có lịch học.</em></p>
                     }
                     else
                     {
                         <div class="table-responsive">
-                            <table class="table table-bordered table-striped">
+                            @* cuộn ngang nếu cần *@
+                            <table class="table table-hover align-middle">
                                 <thead class="table-light">
-                                    <tr>
-                                        <th>Ngày</th>
-                                        <th>Thời gian</th>
-                                        <th>Huấn luyện viên</th>
+                                    <tr class="fw-bold">
+                                        <th class="p-2">Ngày</th>
+                                        <th class="p-2">Giờ</th>
+                                        <th class="p-2">HLV</th>
+                                        <th class="p-2">Sân</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach (var schedule in SelectedClassSchedules)
+                                    @foreach (var s in schedules)
                                     {
                                         <tr>
-                                            <td>@schedule.ScheduleDate.ToShortDateString()</td>
-                                            <td>@schedule.StartTime.ToString(@"hh\:mm") - @schedule.EndTime.ToString(@"hh\:mm")</td>
-                                            <td>@schedule.CoachName</td>
+                                            <td class="p-2">@s.ScheduleDate.ToString("dd/MM/yyyy")</td>
+                                            <td class="p-2">
+                                                @s.StartTime.ToString(@"hh\:mm")
+                                                <span class="mx-1">–</span>
+                                                @s.EndTime.ToString(@"hh\:mm")
+                                            </td>
+                                            <td class="p-2">@s.CoachName</td>
+                                            <td class="p-2">@s.CourtName (<small>@s.CourtLocation</small>)</td>
                                         </tr>
                                     }
                                 </tbody>
@@ -224,14 +231,13 @@ else
                     }
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="CloseSchedulesModal">
-                        <i class="oi oi-x"></i> Đóng
-                    </button>
+                    <button class="btn btn-secondary" @onclick="Close">Đóng</button>
                 </div>
             </div>
         </div>
     </div>
 }
+
 
 <hr class="my-5 border-success" />
 
@@ -721,66 +727,40 @@ else
     }
 
     // Phương thức MỚI: Tạo lịch học cho một lớp (cho nút "Tạo lịch" mới)
-    private async Task GenerateClassSchedules(int classId)
+    private void GenerateClassSchedules(int classId)
     {
-        var confirm = await JS.InvokeAsync<bool>("confirm", "Bạn có chắc muốn tạo lịch học cho lớp này? Thao tác này sẽ tạo các buổi học dựa trên cài đặt mẫu của lớp.");
-        if (!confirm) return;
-
-        try
-        {
-            // Gọi API ScheduleController.Generate
-            var response = await Http.PostAsync($"api/schedules/generate/{classId}", null);
-            if (response.IsSuccessStatusCode)
-            {
-                await JS.InvokeVoidAsync("alert", "Lịch học đã được tạo thành công!");
-                // Bạn có thể không cần LoadData() đầy đủ ở đây nếu bạn chỉ muốn cập nhật lịch cho modal
-                // Nhưng LoadData() sẽ đảm bảo mọi thứ được đồng bộ lại.
-                await LoadData();
-            }
-            else
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                Console.Error.WriteLine($"Lỗi khi tạo lịch học: {errorContent}");
-                await JS.InvokeVoidAsync("alert", $"Lỗi khi tạo lịch học: {errorContent}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Lỗi hệ thống khi tạo lịch học: {ex.Message}");
-            await JS.InvokeVoidAsync("alert", $"Đã xảy ra lỗi hệ thống khi tạo lịch học: {ex.Message}");
-        }
+        Navigation.NavigateTo($"/classes/{classId}/patterns"); // Note the '$' for string interpolation
     }
 
-
-    // Phương thức để hiển thị modal lịch học và tải dữ liệu
-    private async Task ShowClassSchedules(int classId, string className)
-    {
-        SelectedClassName = className;
-        ClassSchedulesLoading = true;
-        ShowSchedulesModal = true;
-        try
-        {
-            // Gọi API ScheduleController.GetClassSchedulesByClass
-            SelectedClassSchedules = await Http.GetFromJsonAsync<List<ClassScheduleDto>>($"api/schedules/by-class/{classId}") ?? new();
-        }
-        catch (HttpRequestException ex)
-        {
-            Console.Error.WriteLine($"Lỗi khi tải lịch học: {ex.Message}");
-            SelectedClassSchedules = new(); // Đảm bảo danh sách trống nếu có lỗi
-            await JS.InvokeVoidAsync("alert", $"Lỗi khi tải lịch học: {ex.Message}. Vui lòng thử lại.");
-        }
-        finally
-        {
-            ClassSchedulesLoading = false;
-            StateHasChanged();
-        }
-    }
 
     // Phương thức để đóng modal lịch học
-    private void CloseSchedulesModal()
+    bool loading, showSchedules;
+    string selectedClassName = "";
+    List<ClassScheduleDto> schedules = new();
+
+    async Task ShowSchedules(int classId, string className)
     {
-        ShowSchedulesModal = false;
-        SelectedClassSchedules = new(); // Xóa dữ liệu cũ
-        SelectedClassName = string.Empty;
+        showSchedules = true;
+        loading = true;
+        selectedClassName = className;
+        schedules = await Http.GetFromJsonAsync<List<ClassScheduleDto>>($"api/schedules/by-class/{classId}")
+                     ?? new();
+        loading = false;
+    }
+
+    void Close()
+    {
+        showSchedules = false;
+        schedules.Clear();
     }
 }
+<style>
+    .modal-content {
+        font-size: 1rem; /* tăng chung font */
+    }
+
+    .table td, .table th {
+        padding: 0.75rem; /* tăng cell padding */
+    }
+
+</style>

@@ -12,8 +12,8 @@ using NETZONE_BackEnd.Data;
 namespace NETZONE_BackEnd.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250625012550_Initial")]
-    partial class Initial
+    [Migration("20250708080345_int")]
+    partial class @int
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -130,7 +130,12 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<Guid>("RoleId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ApplicationUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("ApplicationUserId");
 
                     b.HasIndex("RoleId");
 
@@ -197,6 +202,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<string>("Address")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("AvatarUrl")
                         .HasColumnType("nvarchar(max)");
 
@@ -232,6 +240,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsApproved")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
 
@@ -258,9 +269,6 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
-                    b.Property<string>("Role")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
@@ -276,9 +284,6 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
-
-                    b.Property<int>("UserType")
-                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -437,6 +442,12 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<int>("CourseClassId")
                         .HasColumnType("int");
 
+                    b.Property<int>("CourtBookingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CourtId")
+                        .HasColumnType("int");
+
                     b.Property<int>("PatternId")
                         .HasColumnType("int");
 
@@ -448,6 +459,10 @@ namespace NETZONE_BackEnd.Migrations
                     b.HasIndex("CoachId");
 
                     b.HasIndex("CourseClassId");
+
+                    b.HasIndex("CourtBookingId");
+
+                    b.HasIndex("CourtId");
 
                     b.HasIndex("PatternId");
 
@@ -1268,6 +1283,10 @@ namespace NETZONE_BackEnd.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
                 {
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", null)
+                        .WithMany("UserRoles")
+                        .HasForeignKey("ApplicationUserId");
+
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
@@ -1405,15 +1424,31 @@ namespace NETZONE_BackEnd.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("NETZONE_Shared.Models.CourtBooking", "CourtBooking")
+                        .WithMany()
+                        .HasForeignKey("CourtBookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NETZONE_Shared.Models.Court", "Court")
+                        .WithMany()
+                        .HasForeignKey("CourtId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("NETZONE_Shared.Models.RecurrencePattern", "Pattern")
                         .WithMany()
                         .HasForeignKey("PatternId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Coach");
 
                     b.Navigation("CourseClass");
+
+                    b.Navigation("Court");
+
+                    b.Navigation("CourtBooking");
 
                     b.Navigation("Pattern");
                 });
@@ -1784,6 +1819,8 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Transactions");
 
                     b.Navigation("UserNotifications");
+
+                    b.Navigation("UserRoles");
                 });
 
             modelBuilder.Entity("NETZONE_Shared.Models.Challenge", b =>

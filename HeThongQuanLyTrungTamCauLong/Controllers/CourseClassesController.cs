@@ -43,7 +43,7 @@ namespace NETZONE_BackEnd.API.Controllers
                     EndTime = cs.Pattern.EndTime,
                     CoachId = cs.CoachId,
                     CoachName = cs.Coach != null ? cs.Coach.FullName : "N/A",
-                    Location = cs.Location
+             
                 })
                 .OrderBy(cs => cs.ScheduleDate)
                 .ThenBy(cs => cs.StartTime)

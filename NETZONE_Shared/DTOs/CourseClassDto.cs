@@ -22,7 +22,8 @@ namespace NETZONE_Shared.DTOs
         // Các thuộc tính Coach và Location
         public Guid? CoachId { get; set; }
         public string? CoachName { get; set; }
-        public string? Location { get; set; }
+        public string CourtName { get; set; } = "";
+        public string CourtLocation { get; set; } = "";
     }
 
 

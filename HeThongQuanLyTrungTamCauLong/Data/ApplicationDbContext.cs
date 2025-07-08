@@ -1,4 +1,4 @@
-﻿
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using NETZONE_Shared.Models;
@@ -7,7 +7,7 @@ using System.Reflection.Emit;
 
 namespace NETZONE_BackEnd.Data
 {
-    public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetCore.Identity.IdentityRole<Guid>, Guid>
+    public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
@@ -23,7 +23,6 @@ namespace NETZONE_BackEnd.Data
         public DbSet<Certificate> Certificates { get; set; }
         public DbSet<ClassSchedule> ClassSchedules { get; set; }
         public DbSet<Attendance> Attendances { get; set; }
-        //public DbSet<LessonComment> LessonComments { get; set; }
 
         public DbSet<Court> Courts { get; set; }
         public DbSet<CourtBooking> CourtBookings { get; set; }
@@ -59,97 +58,101 @@ namespace NETZONE_BackEnd.Data
         {
             base.OnModelCreating(builder);
 
-            Console.WriteLine("Starting OnModelCreating...");
-
-            // Rename Identity tables
+            // Identity table names
             builder.Entity<ApplicationUser>().ToTable("AspNetUsers");
-            builder.Entity<Microsoft.AspNetCore.Identity.IdentityRole<Guid>>().ToTable("AspNetRoles");
+            builder.Entity<IdentityRole<Guid>>().ToTable("AspNetRoles");
 
-            // Certificate relations: disable cascade to avoid multiple cascade paths
+            // Certificate relationships
             builder.Entity<Certificate>()
                 .HasOne(c => c.Course)
-                .WithMany(cu => cu.Certificates)   // sử dụng navigation ngược
+                .WithMany(cu => cu.Certificates)
                 .HasForeignKey(c => c.CourseId)
                 .OnDelete(DeleteBehavior.Restrict);
+
             builder.Entity<Certificate>()
                 .HasOne(c => c.User)
                 .WithMany()
                 .HasForeignKey(c => c.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
+
             builder.Entity<Certificate>()
                 .HasOne(c => c.CourseClass)
                 .WithMany()
                 .HasForeignKey(c => c.CourseClassId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Attendance
             builder.Entity<Attendance>()
-        .HasOne(a => a.ClassSchedule)
-        .WithMany(cs => cs.Attendances)
-        .HasForeignKey(a => a.ClassScheduleId)
-        .OnDelete(DeleteBehavior.Restrict);
+                .HasOne(a => a.ClassSchedule)
+                .WithMany(cs => cs.Attendances)
+                .HasForeignKey(a => a.ClassScheduleId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-            // Nếu bạn có các FK khác gây cascade paths
-            // ví dụ ClassSchedule → RecurrencePattern, bạn cũng nên disable:
-      
-            // ClassSchedule relations
+            // ClassSchedule
             builder.Entity<ClassSchedule>()
                 .HasOne(cs => cs.CourseClass)
                 .WithMany(cc => cc.Schedules)
                 .HasForeignKey(cs => cs.CourseClassId)
                 .OnDelete(DeleteBehavior.Restrict);
+
             builder.Entity<ClassSchedule>()
                 .HasOne(cs => cs.Coach)
                 .WithMany()
                 .HasForeignKey(cs => cs.CoachId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // CourseRegistration relations: disable cascade on both sides to avoid cycles
+            // CourseRegistration
             builder.Entity<CourseRegistration>()
                 .HasOne(cr => cr.Student)
                 .WithMany(u => u.CourseRegistrations)
                 .HasForeignKey(cr => cr.StudentId)
                 .OnDelete(DeleteBehavior.Restrict);
+
             builder.Entity<CourseRegistration>()
                 .HasOne(cr => cr.CourseClass)
                 .WithMany(cc => cc.Registrations)
                 .HasForeignKey(cr => cr.CourseClassId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Challenge relationships
+            // Challenge
             builder.Entity<Challenge>()
                 .HasOne(c => c.Challenger)
                 .WithMany(u => u.ChallengesAsChallenger)
                 .HasForeignKey(c => c.ChallengerId)
                 .OnDelete(DeleteBehavior.Restrict);
+
             builder.Entity<Challenge>()
                 .HasOne(c => c.Challenged)
                 .WithMany(u => u.ChallengesAsChallenged)
                 .HasForeignKey(c => c.ChallengedId)
                 .OnDelete(DeleteBehavior.Restrict);
+
             builder.Entity<Challenge>()
                 .HasOne(c => c.Result)
                 .WithOne(r => r.Challenge)
                 .HasForeignKey<ChallengeResult>(r => r.ChallengeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Pairing relationships
+            // Pairing
             builder.Entity<Pairing>()
                 .HasOne(p => p.Player1)
                 .WithMany(u => u.PairingsAsPlayer1)
                 .HasForeignKey(p => p.Player1Id)
                 .OnDelete(DeleteBehavior.Restrict);
+
             builder.Entity<Pairing>()
                 .HasOne(p => p.Player2)
                 .WithMany(u => u.PairingsAsPlayer2)
                 .HasForeignKey(p => p.Player2Id)
                 .OnDelete(DeleteBehavior.Restrict);
+
             builder.Entity<Pairing>()
                 .HasOne(p => p.MatchResult)
                 .WithOne(m => m.Pairing)
                 .HasForeignKey<TournamentMatchResult>(m => m.PairingId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Additional configurations
+            // UserNotification
             builder.Entity<UserNotification>()
                 .HasKey(un => un.Id);
 
@@ -165,6 +168,7 @@ namespace NETZONE_BackEnd.Data
                 .HasForeignKey(un => un.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // SupportResponse
             builder.Entity<SupportResponse>()
                 .HasOne(sr => sr.Ticket)
                 .WithMany(st => st.Responses)
@@ -176,8 +180,19 @@ namespace NETZONE_BackEnd.Data
                 .WithMany()
                 .HasForeignKey(sr => sr.ResponderId)
                 .OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<ClassSchedule>()
+    .HasOne(cs => cs.Court)
+    .WithMany()
+    .HasForeignKey(cs => cs.CourtId)
+    .OnDelete(DeleteBehavior.Restrict);
 
-            Console.WriteLine("Completed OnModelCreating.");
+            builder.Entity<ClassSchedule>()
+    .HasOne(cs => cs.Pattern)
+    .WithMany()
+    .HasForeignKey(cs => cs.PatternId)
+    .OnDelete(DeleteBehavior.Restrict);
+
+      
         }
     }
 }

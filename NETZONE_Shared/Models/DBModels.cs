@@ -245,17 +245,20 @@ public class CourseCategory
         public DateTime ScheduleDate { get; set; }
 
         public int PatternId { get; set; }
-        public RecurrencePattern Pattern { get; set; } // Đảm bảo tên này khớp với model RecurrencePattern của bạn
+        public RecurrencePattern Pattern { get; set; }
 
         public Guid CoachId { get; set; }
         public ApplicationUser Coach { get; set; }
 
-        // --- BỔ SUNG DÒNG NÀY ---
-        public string? Location { get; set; }
-        // ------------------------
+        // ← new: reference to the Court
+        public int CourtId { get; set; }
+        public Court Court { get; set; }
+
+        // ← optional: link back to the booking record
+        public int CourtBookingId { get; set; }
+        public CourtBooking CourtBooking { get; set; }
 
         public ICollection<Attendance> Attendances { get; set; }
-        // public ICollection<LessonComment> LessonComments { get; set; } // Nếu bạn muốn dùng
     }
 
     public class Attendance
@@ -272,23 +275,23 @@ public class CourseCategory
         public bool IsPresent { get; set; }
     }
 
-    //public class LessonComment
-    //{
-    //    [Key]
-    //    public int Id { get; set; }               // Khóa chính của bảng LessonComment
+    public class LessonComment
+    {
+        [Key]
+        public int Id { get; set; }               // Khóa chính của bảng LessonComment
 
-    //    // Tham chiếu đến ClassSchedule
-    //    public int ClassScheduleId { get; set; }
-    //    public ClassSchedule ClassSchedule { get; set; }
+        // Tham chiếu đến ClassSchedule
+        public int ClassScheduleId { get; set; }
+        public ClassSchedule ClassSchedule { get; set; }
 
-    //    // Người viết nhận xét (liên kết đến ApplicationUser)
-    //    public Guid AuthorId { get; set; }
-    //    public ApplicationUser Author { get; set; }
+        // Người viết nhận xét (liên kết đến ApplicationUser)
+        public Guid AuthorId { get; set; }
+        public ApplicationUser Author { get; set; }
 
-    //    // Nội dung nhận xét và thời điểm tạo
-    //    public string Content { get; set; }
-    //    public DateTime CreatedAt { get; set; }
-    //}
+        // Nội dung nhận xét và thời điểm tạo
+        public string Content { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
     #endregion
 
 

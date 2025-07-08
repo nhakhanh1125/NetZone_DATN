@@ -439,8 +439,11 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<int>("CourseClassId")
                         .HasColumnType("int");
 
-                    b.Property<string>("Location")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("CourtBookingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CourtId")
+                        .HasColumnType("int");
 
                     b.Property<int>("PatternId")
                         .HasColumnType("int");
@@ -453,6 +456,10 @@ namespace NETZONE_BackEnd.Migrations
                     b.HasIndex("CoachId");
 
                     b.HasIndex("CourseClassId");
+
+                    b.HasIndex("CourtBookingId");
+
+                    b.HasIndex("CourtId");
 
                     b.HasIndex("PatternId");
 
@@ -1414,15 +1421,31 @@ namespace NETZONE_BackEnd.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("NETZONE_Shared.Models.CourtBooking", "CourtBooking")
+                        .WithMany()
+                        .HasForeignKey("CourtBookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NETZONE_Shared.Models.Court", "Court")
+                        .WithMany()
+                        .HasForeignKey("CourtId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("NETZONE_Shared.Models.RecurrencePattern", "Pattern")
                         .WithMany()
                         .HasForeignKey("PatternId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Coach");
 
                     b.Navigation("CourseClass");
+
+                    b.Navigation("Court");
+
+                    b.Navigation("CourtBooking");
 
                     b.Navigation("Pattern");
                 });

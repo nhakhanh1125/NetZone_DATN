@@ -1,4 +1,4 @@
-using Blazored.LocalStorage;
+﻿using Blazored.LocalStorage;
 
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -10,10 +10,22 @@ builder.RootComponents.Add<App>("#app");
 builder.Services.AddScoped<ICourtService, CourtService>();
 
 builder.Services.AddScoped<IMembershipService, MembershipService>();
+builder.Services.AddScoped<AuthHeaderHandler>();
 
+// Cấu hình HttpClient để sử dụng handler này
+builder.Services.AddScoped(sp =>
+{
+    // Lấy AuthHeaderHandler đã được đăng ký
+    var authHeaderHandler = sp.GetRequiredService<AuthHeaderHandler>();
 
+    // Gán handler cho HttpClient
+    authHeaderHandler.InnerHandler = new HttpClientHandler();
 
-builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:7168") });
+    return new HttpClient(authHeaderHandler)
+    {
+        BaseAddress = new Uri("https://localhost:7168")
+    };
+});
 builder.Services.AddBlazoredLocalStorage();
 
 builder.Services.AddScoped<CustomAuthStateProvider>();

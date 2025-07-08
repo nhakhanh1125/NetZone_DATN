@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace NETZONE_BackEnd.Migrations
 {
     /// <inheritdoc />
-    public partial class Initial : Migration
+    public partial class @int : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -140,7 +140,6 @@ namespace NETZONE_BackEnd.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    UserType = table.Column<int>(type: "int", nullable: false),
                     FullName = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     AvatarUrl = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     DateOfBirth = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -148,8 +147,9 @@ namespace NETZONE_BackEnd.Migrations
                     Address = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     City = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Country = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Role = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    IsApproved = table.Column<bool>(type: "bit", nullable: false),
+                    ApprovedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     TerminatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     TerminationReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -269,7 +269,8 @@ namespace NETZONE_BackEnd.Migrations
                 columns: table => new
                 {
                     UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    RoleId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    RoleId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ApplicationUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -280,6 +281,11 @@ namespace NETZONE_BackEnd.Migrations
                         principalTable: "AspNetRoles",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_AspNetUserRoles_AspNetUsers_ApplicationUserId",
+                        column: x => x.ApplicationUserId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_AspNetUserRoles_AspNetUsers_UserId",
                         column: x => x.UserId,
@@ -920,7 +926,9 @@ namespace NETZONE_BackEnd.Migrations
                     CourseClassId = table.Column<int>(type: "int", nullable: false),
                     ScheduleDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     PatternId = table.Column<int>(type: "int", nullable: false),
-                    CoachId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    CoachId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CourtId = table.Column<int>(type: "int", nullable: false),
+                    CourtBookingId = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -938,11 +946,23 @@ namespace NETZONE_BackEnd.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
+                        name: "FK_ClassSchedules_CourtBookings_CourtBookingId",
+                        column: x => x.CourtBookingId,
+                        principalTable: "CourtBookings",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ClassSchedules_Courts_CourtId",
+                        column: x => x.CourtId,
+                        principalTable: "Courts",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
                         name: "FK_ClassSchedules_RecurrencePatterns_PatternId",
                         column: x => x.PatternId,
                         principalTable: "RecurrencePatterns",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -998,6 +1018,11 @@ namespace NETZONE_BackEnd.Migrations
                 name: "IX_AspNetUserLogins_UserId",
                 table: "AspNetUserLogins",
                 column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AspNetUserRoles_ApplicationUserId",
+                table: "AspNetUserRoles",
+                column: "ApplicationUserId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_AspNetUserRoles_RoleId",
@@ -1076,6 +1101,16 @@ namespace NETZONE_BackEnd.Migrations
                 name: "IX_ClassSchedules_CourseClassId",
                 table: "ClassSchedules",
                 column: "CourseClassId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ClassSchedules_CourtBookingId",
+                table: "ClassSchedules",
+                column: "CourtBookingId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ClassSchedules_CourtId",
+                table: "ClassSchedules",
+                column: "CourtId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ClassSchedules_PatternId",
@@ -1291,9 +1326,6 @@ namespace NETZONE_BackEnd.Migrations
                 name: "CourseReviews");
 
             migrationBuilder.DropTable(
-                name: "CourtBookings");
-
-            migrationBuilder.DropTable(
                 name: "Feedbacks");
 
             migrationBuilder.DropTable(
@@ -1333,12 +1365,6 @@ namespace NETZONE_BackEnd.Migrations
                 name: "Challenges");
 
             migrationBuilder.DropTable(
-                name: "Courts");
-
-            migrationBuilder.DropTable(
-                name: "RecurringBookingPackages");
-
-            migrationBuilder.DropTable(
                 name: "Payments");
 
             migrationBuilder.DropTable(
@@ -1351,10 +1377,19 @@ namespace NETZONE_BackEnd.Migrations
                 name: "Notifications");
 
             migrationBuilder.DropTable(
+                name: "CourtBookings");
+
+            migrationBuilder.DropTable(
                 name: "RecurrencePatterns");
 
             migrationBuilder.DropTable(
                 name: "Tournaments");
+
+            migrationBuilder.DropTable(
+                name: "Courts");
+
+            migrationBuilder.DropTable(
+                name: "RecurringBookingPackages");
 
             migrationBuilder.DropTable(
                 name: "CourseClasses");
