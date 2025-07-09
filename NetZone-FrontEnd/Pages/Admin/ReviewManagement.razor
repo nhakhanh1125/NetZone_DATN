@@ -1,0 +1,53 @@
+﻿@page "/admin/reviews"
+@inject HttpClient Http
+
+<h3>Quản lý Đánh giá Khóa học</h3>
+
+@if (reviews == null)
+{
+    <p><em>Đang tải danh sách đánh giá...</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Học viên</th>
+                <th>Khóa học</th>
+                <th>Xếp hạng</th>
+                <th>Bình luận</th>
+                <th>Ngày gửi</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var review in reviews)
+            {
+                <tr>
+                    <td>@review.StudentName</td>
+                    <td>@review.CourseName</td>
+                    <td>@review.Rating ★</td>
+                    <td>@review.Comment</td>
+                    <td>@review.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<CourseReviewAdminDto>? reviews;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // API này đã tồn tại trong CourseAndClassController.cs
+            reviews = await Http.GetFromJsonAsync<List<CourseReviewAdminDto>>("api/courses/admin");
+        }
+        catch (Exception ex)
+        {
+            // Xử lý lỗi (ví dụ: hiển thị thông báo)
+            Console.WriteLine($"Error fetching reviews: {ex.Message}");
+        }
+    }
+}

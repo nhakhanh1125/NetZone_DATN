@@ -127,7 +127,12 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<Guid>("RoleId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ApplicationUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("ApplicationUserId");
 
                     b.HasIndex("RoleId");
 
@@ -194,6 +199,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<string>("Address")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("AvatarUrl")
                         .HasColumnType("nvarchar(max)");
 
@@ -229,6 +237,9 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsApproved")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
 
@@ -255,9 +266,6 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
-                    b.Property<string>("Role")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
@@ -273,9 +281,6 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
-
-                    b.Property<int>("UserType")
-                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -434,20 +439,29 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<int>("CourseClassId")
                         .HasColumnType("int");
 
-                    b.Property<TimeSpan>("EndTime")
-                        .HasColumnType("time");
+                    b.Property<int>("CourtBookingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CourtId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PatternId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("ScheduleDate")
                         .HasColumnType("datetime2");
-
-                    b.Property<TimeSpan>("StartTime")
-                        .HasColumnType("time");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CoachId");
 
                     b.HasIndex("CourseClassId");
+
+                    b.HasIndex("CourtBookingId");
+
+                    b.HasIndex("CourtId");
+
+                    b.HasIndex("PatternId");
 
                     b.ToTable("ClassSchedules");
                 });
@@ -751,36 +765,6 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("LeaderBoards");
                 });
 
-            modelBuilder.Entity("NETZONE_Shared.Models.LessonComment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("ClassScheduleId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Content")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AuthorId");
-
-                    b.HasIndex("ClassScheduleId");
-
-                    b.ToTable("LessonComments");
-                });
-
             modelBuilder.Entity("NETZONE_Shared.Models.MembershipBenefit", b =>
                 {
                     b.Property<int>("Id")
@@ -933,6 +917,33 @@ namespace NETZONE_BackEnd.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Payments");
+                });
+
+            modelBuilder.Entity("NETZONE_Shared.Models.RecurrencePattern", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CourseClassId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("int");
+
+                    b.Property<TimeSpan>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan>("StartTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseClassId");
+
+                    b.ToTable("RecurrencePatterns");
                 });
 
             modelBuilder.Entity("NETZONE_Shared.Models.RecurringBookingPackage", b =>
@@ -1269,6 +1280,10 @@ namespace NETZONE_BackEnd.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
                 {
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", null)
+                        .WithMany("UserRoles")
+                        .HasForeignKey("ApplicationUserId");
+
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
@@ -1314,7 +1329,7 @@ namespace NETZONE_BackEnd.Migrations
                     b.HasOne("NETZONE_Shared.Models.ClassSchedule", "ClassSchedule")
                         .WithMany("Attendances")
                         .HasForeignKey("ClassScheduleId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Student")
@@ -1406,9 +1421,33 @@ namespace NETZONE_BackEnd.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("NETZONE_Shared.Models.CourtBooking", "CourtBooking")
+                        .WithMany()
+                        .HasForeignKey("CourtBookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NETZONE_Shared.Models.Court", "Court")
+                        .WithMany()
+                        .HasForeignKey("CourtId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NETZONE_Shared.Models.RecurrencePattern", "Pattern")
+                        .WithMany()
+                        .HasForeignKey("PatternId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Coach");
 
                     b.Navigation("CourseClass");
+
+                    b.Navigation("Court");
+
+                    b.Navigation("CourtBooking");
+
+                    b.Navigation("Pattern");
                 });
 
             modelBuilder.Entity("NETZONE_Shared.Models.Course", b =>
@@ -1526,25 +1565,6 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("NETZONE_Shared.Models.LessonComment", b =>
-                {
-                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Author")
-                        .WithMany()
-                        .HasForeignKey("AuthorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("NETZONE_Shared.Models.ClassSchedule", "ClassSchedule")
-                        .WithMany("LessonComments")
-                        .HasForeignKey("ClassScheduleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Author");
-
-                    b.Navigation("ClassSchedule");
-                });
-
             modelBuilder.Entity("NETZONE_Shared.Models.MembershipBenefit", b =>
                 {
                     b.HasOne("NETZONE_Shared.Models.MembershipPackage", "MembershipPackage")
@@ -1603,6 +1623,17 @@ namespace NETZONE_BackEnd.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NETZONE_Shared.Models.RecurrencePattern", b =>
+                {
+                    b.HasOne("NETZONE_Shared.Models.CourseClass", "CourseClass")
+                        .WithMany("Patterns")
+                        .HasForeignKey("CourseClassId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CourseClass");
                 });
 
             modelBuilder.Entity("NETZONE_Shared.Models.RecurringBookingPackage", b =>
@@ -1785,6 +1816,8 @@ namespace NETZONE_BackEnd.Migrations
                     b.Navigation("Transactions");
 
                     b.Navigation("UserNotifications");
+
+                    b.Navigation("UserRoles");
                 });
 
             modelBuilder.Entity("NETZONE_Shared.Models.Challenge", b =>
@@ -1796,8 +1829,6 @@ namespace NETZONE_BackEnd.Migrations
             modelBuilder.Entity("NETZONE_Shared.Models.ClassSchedule", b =>
                 {
                     b.Navigation("Attendances");
-
-                    b.Navigation("LessonComments");
                 });
 
             modelBuilder.Entity("NETZONE_Shared.Models.Course", b =>
@@ -1816,6 +1847,8 @@ namespace NETZONE_BackEnd.Migrations
 
             modelBuilder.Entity("NETZONE_Shared.Models.CourseClass", b =>
                 {
+                    b.Navigation("Patterns");
+
                     b.Navigation("Registrations");
 
                     b.Navigation("Schedules");

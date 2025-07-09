@@ -1,0 +1,227 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Claims; // Cần thiết để lấy User ID từ token
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using NETZONE_BackEnd.Data; // Đảm bảo đúng namespace của ApplicationDbContext
+using NETZONE_Shared.DTOs; // Đảm bảo đúng namespace của ClassScheduleDto
+using NETZONE_Shared.Models; // Đảm bảo đúng namespace của ClassSchedule, CourseClass, Course, ApplicationUser, Pattern, Attendance, CourseRegistration
+
+namespace NETZONE_BackEnd.Controllers
+{
+    [ApiController]
+    [Route("api/schedules")] // Route chung cho các API về lịch trình
+    public class ScheduleController : ControllerBase
+    {
+        private readonly ApplicationDbContext _context;
+
+        public ScheduleController(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        // POST: api/schedules/generate/{classId}
+        /// <summary>
+        /// Tạo các lịch học (ClassSchedule) dựa trên mẫu (Pattern) của một lớp học.
+        /// </summary>
+        /// <param name="classId">ID của lớp học.</param>
+        /// <returns>Số lượng lịch học được tạo.</returns>
+        [HttpPost("generate/{classId}")]
+        public async Task<IActionResult> Generate(int classId, [FromQuery] int courtId)
+        {
+            var cls = await _context.CourseClasses
+                                    .Include(c => c.Patterns)
+                                    .FirstOrDefaultAsync(c => c.Id == classId);
+            if (cls == null) return NotFound();
+
+            // … your conflict checks …
+
+            var court = await _context.Courts.FindAsync(courtId);
+
+            var schedules = new List<ClassSchedule>();
+            var current = cls.StartDate.Date;
+            var end = cls.EndDate.Date;
+
+            while (current <= end)
+            {
+                foreach (var pat in cls.Patterns.Where(p => p.DayOfWeek == current.DayOfWeek))
+                {
+                    bool conflict = await _context.CourtBookings.AnyAsync(b =>
+                        b.CourtId == courtId &&
+                        b.BookingDate == current &&
+                        b.StartTime < pat.EndTime &&
+                        b.EndTime > pat.StartTime &&
+                        b.Status != BookingStatus.Cancelled);
+
+                    if (conflict)
+                        return BadRequest($"Conflict on {current:yyyy-MM-dd} {pat.StartTime}–{pat.EndTime}");
+
+                    // create the booking
+                    var booking = new CourtBooking
+                    {
+                        CourtId = courtId,
+                        UserId = cls.CoachId,
+                        BookingDate = current,
+                        StartTime = pat.StartTime,
+                        EndTime = pat.EndTime,
+                        Status = BookingStatus.Confirmed,
+                        Price = court.Price
+                    };
+
+                    // create the schedule and hook up the booking
+                    var sch = new ClassSchedule
+                    {
+                        CourseClassId = classId,
+                        ScheduleDate = current,
+                        PatternId = pat.Id,
+                        CoachId = cls.CoachId,
+                        CourtId = courtId,
+                        CourtBooking = booking      // ← navigation link
+                    };
+
+                    schedules.Add(sch);
+                }
+                current = current.AddDays(1);
+            }
+
+            _context.ClassSchedules.AddRange(schedules);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { count = schedules.Count });
+        }
+
+        // GET: api/schedules/by-class/{classId}
+        /// <summary>
+        /// Lấy danh sách lịch học của một lớp học cụ thể.
+        /// </summary>
+        /// <param name="classId">ID của lớp học.</param>
+        /// <returns>Danh sách ClassScheduleDto.</returns>
+        // Trong ScheduleController.cs, phương thức GetClassSchedulesByClass
+        [HttpGet("by-class/{classId}")]
+        [Authorize(Roles = "Admin,Coach,Student")]
+        public async Task<ActionResult<IEnumerable<ClassScheduleDto>>> GetClassSchedulesByClass(int classId)
+        {
+            var list = await _context.ClassSchedules
+                .Where(cs => cs.CourseClassId == classId)
+                .Include(cs => cs.Pattern)
+                .Include(cs => cs.Court)
+                .Include(cs => cs.Coach)
+                .OrderBy(cs => cs.ScheduleDate).ThenBy(cs => cs.Pattern.StartTime)
+                .Select(cs => new ClassScheduleDto
+                {
+                    Id = cs.Id,
+                    CourseClassId = cs.CourseClassId,
+                    CourseClassName = cs.CourseClass.Name,
+                    CourseName = cs.CourseClass.Course!.Name,
+                    CoachId = cs.CoachId,
+                    CoachName = cs.Coach.FullName,
+                    ScheduleDate = cs.ScheduleDate,
+                    StartTime = cs.Pattern.StartTime,
+                    EndTime = cs.Pattern.EndTime,
+                    CourtName = cs.Court.Name,         // ←
+                    CourtLocation = cs.Court.Location      // ←
+                })
+                .ToListAsync();
+
+            if (!list.Any())
+                return Ok(Array.Empty<ClassScheduleDto>());
+
+            return Ok(list);
+        }
+
+
+        // GET: api/schedules/for-attendance/{scheduleId}
+        /// <summary>
+        /// Lấy danh sách học viên và trạng thái điểm danh cho một buổi học cụ thể.
+        /// </summary>
+        /// <param name="scheduleId">ID của buổi học.</param>
+        /// <returns>Danh sách học viên và trạng thái điểm danh.</returns>
+        [HttpGet("for-attendance/{scheduleId}")]
+        [Authorize(Roles = "Admin,Coach")] // Chỉ Admin hoặc Coach mới được điểm danh
+        public async Task<IActionResult> GetForAttendance(int scheduleId)
+        {
+            var sched = await _context.ClassSchedules
+                .Include(s => s.CourseClass)
+                    .ThenInclude(cc => cc.Registrations.Where(cr => cr.Status == "Approved")) // Chỉ lấy đăng ký đã duyệt
+                        .ThenInclude(r => r.Student)
+                .Include(s => s.Attendances)
+                .FirstOrDefaultAsync(s => s.Id == scheduleId);
+
+            if (sched == null) return NotFound("Không tìm thấy buổi học.");
+
+            // Ánh xạ sang một DTO ẩn danh cho mục đích này.
+            var attendanceDto = sched.CourseClass.Registrations
+                .Select(r => new
+                {
+                    ScheduleId = scheduleId,
+                    StudentId = r.StudentId,
+                    FullName = r.Student.FullName,
+                    IsPresent = sched.Attendances
+                                    .FirstOrDefault(a => a.ClassScheduleId == sched.Id && a.StudentId == r.StudentId) // Kiểm tra ClassScheduleId và StudentId
+                                    ?.IsPresent ?? false
+                })
+                .ToList(); // ToList() để thực thi truy vấn
+
+            if (!attendanceDto.Any())
+            {
+                // Có thể không có học viên nào được duyệt cho lớp này
+                return Ok(new List<object>());
+            }
+
+            return Ok(attendanceDto);
+        }
+
+        // GET: api/schedules/my-schedules
+        /// <summary>
+        /// Lấy lịch học của học viên hiện tại dựa trên các đăng ký lớp học đã được duyệt.
+        /// </summary>
+        /// <returns>Danh sách ClassScheduleDto.</returns>
+        [HttpGet("my-schedules")]
+        [Authorize(Roles = "Student")] // Chỉ học viên mới được lấy lịch học của mình
+        public async Task<ActionResult<IEnumerable<ClassScheduleDto>>> GetMySchedules()
+        {
+            // Lấy ID người dùng từ JWT token (được cung cấp tự động bởi [Authorize])
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var studentId))
+            {
+                return Unauthorized("ID người dùng không hợp lệ trong token hoặc token bị thiếu.");
+            }
+
+            // Lấy tất cả các ClassSchedule cho các CourseClass mà học viên đã đăng ký và đăng ký đó được "Approved"
+            var mySchedules = await _context.ClassSchedules
+                .Include(cs => cs.CourseClass)
+                    .ThenInclude(cc => cc.Course)
+                .Include(cs => cs.Coach) // Include Coach để lấy FullName
+                .Include(cs => cs.Pattern) // Cần Pattern để lấy StartTime, EndTime
+                .Where(cs => cs.CourseClass.Registrations.Any(cr =>
+                    cr.StudentId == studentId &&
+                    cr.Status == "Approved")) // CHỈ LẤY LỊCH HỌC TỪ CÁC ĐĂNG KÝ ĐÃ ĐƯỢC DUYỆT
+                .Select(cs => new ClassScheduleDto
+                {
+                    Id = cs.Id,
+                    CourseClassId = cs.CourseClassId,
+                    CourseClassName = cs.CourseClass.Name,
+                    CourseName = cs.CourseClass.Course != null ? cs.CourseClass.Course.Name : "N/A", // Xử lý null
+                    CoachId = cs.CoachId,
+                    CoachName = cs.Coach != null ? cs.Coach.FullName : "N/A", // Xử lý null
+                    ScheduleDate = cs.ScheduleDate,
+                    StartTime = cs.Pattern.StartTime, // Lấy từ Pattern
+                    EndTime = cs.Pattern.EndTime,     // Lấy từ Pattern
+              
+                })
+                .OrderBy(cs => cs.ScheduleDate) // Sắp xếp theo ngày để dễ xem
+                .ThenBy(cs => cs.StartTime)      // Sắp xếp theo thời gian bắt đầu
+                .ToListAsync();
+
+            if (!mySchedules.Any())
+            {
+                return NotFound("Không tìm thấy lịch học nào cho bạn (có thể chưa đăng ký hoặc đăng ký chưa được duyệt).");
+            }
+
+            return Ok(mySchedules);
+        }
+    }
+}

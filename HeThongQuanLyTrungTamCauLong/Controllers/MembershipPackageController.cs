@@ -1,9 +1,10 @@
 ﻿using NETZONE_BackEnd.Data;
-using NETZONE_Shared.DTOs;
+using NETZONE_Shared.DTO;
 using NETZONE_Shared.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Linq; // <-- RẤT QUAN TRỌNG: Đảm bảo dòng này có để sử dụng các phương thức LINQ như .Where()
+using System.Linq;
+using NETZONE_Shared.DTOs;
 
 // Sửa đổi Route từ "[controller]" thành "membershippackages"
 [Route("api/membershippackages")]

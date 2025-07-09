@@ -13,6 +13,7 @@ namespace NETZONE_Shared.DTOs
         public int CategoryId { get; set; }
         public bool IsActive { get; set; }
         public string Level { get; set; }
+        public string? CategoryName { get; set; }
     }
 
     // DTOs/CreateCourseDto.cs

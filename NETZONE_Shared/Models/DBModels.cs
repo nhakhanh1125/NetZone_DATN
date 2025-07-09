@@ -7,28 +7,24 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace NETZONE_Shared.Models
 {
     #region Quản lý tài khoản
-    public enum UserType
-    {
-        Customer = 0,
-        Coach = 1,
-        Staff = 2
-    }
-
+   
     public class UserDto
     {
         public Guid Id { get; set; }
         public string FullName { get; set; }
         public string Email { get; set; }
-        public string Password { get; set; }
-        public string Gender { get; set; }
-        public string PhoneNumber { get; set; }
-        public string Address { get; set; }
+        public string Password { get; set; } // Chỉ dùng khi thêm mới
+        public string RoleName { get; set; } 
+
+        public string? PhoneNumber { get; set; }
+        public string? Gender { get; set; }
+        public string? Address { get; set; }
         public string? City { get; set; }
         public string? Country { get; set; }
-        public bool IsActive { get; set; } // ✅ dùng thuộc tính này
-
-        public UserType UserType { get; set; }
         public DateTime? DateOfBirth { get; set; }
+        public bool IsActive { get; set; }
+        public bool IsApproved { get; set; } // Trạng thái duyệt
+        public DateTime? ApprovedAt { get; set; } // Thời điểm duyệt
     }
 
 
@@ -36,8 +32,7 @@ namespace NETZONE_Shared.Models
     // Bảng ApplicationUser: quản lý tài khoản người dùng, kế thừa IdentityUser để thêm thuộc tính tùy chỉnh
     public class ApplicationUser : IdentityUser<Guid>
     {
-        public UserType UserType { get; set; }
-
+      
         public string? FullName { get; set; }
         public string? AvatarUrl { get; set; }
         public DateTime? DateOfBirth { get; set; }
@@ -45,13 +40,15 @@ namespace NETZONE_Shared.Models
         public string? Address { get; set; }
         public string? City { get; set; }
         public string? Country { get; set; }
-        public string? Role { get; set; }
         public bool IsActive { get; set; } = true;
+        public bool IsApproved { get; set; } = false;
+       
+        public DateTime? ApprovedAt { get; set; } // Thời điểm duyệt
         public DateTime? TerminatedAt { get; set; } // Ngày nghỉ việc (nếu có)
         public string? TerminationReason { get; set; } // Lý do nghỉ việc
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
+        public ICollection<IdentityUserRole<Guid>> UserRoles { get; set; } = new List<IdentityUserRole<Guid>>();
         // Dạy các lớp học
         public ICollection<CourseClass>? TeachingClasses { get; set; }
 
@@ -168,6 +165,7 @@ namespace NETZONE_Shared.Models
         public ICollection<ClassSchedule>? Schedules { get; set; }
         // Navigation: danh sách học viên đăng ký
         public ICollection<CourseRegistration>? Registrations { get; set; }
+        public ICollection<RecurrencePattern> Patterns { get; set; } = new List<RecurrencePattern>();
     }
     #endregion
 
@@ -241,45 +239,59 @@ namespace NETZONE_Shared.Models
     #endregion
 
     #region ClassSchedule, Attendance, LessonComment entities
-    public class ClassSchedule
+    // RecurrencePattern.cs
+    public class RecurrencePattern
     {
         [Key]
-        public int Id { get; set; }               // Khóa chính của bảng ClassSchedule
+        public int Id { get; set; }
 
-        // Tham chiếu đến CourseClass
+        // Khóa ngoại về lớp
         public int CourseClassId { get; set; }
         public CourseClass CourseClass { get; set; }
 
-        // Ngày tổ chức buổi học
-        public DateTime ScheduleDate { get; set; }
-        // Thời gian bắt đầu và kết thúc buổi học
+        public DayOfWeek DayOfWeek { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
+    }
 
-        // Giảng viên buổi học (liên kết đến ApplicationUser)
+    // ClassSchedule.cs
+    public class ClassSchedule
+    {
+        [Key] public int Id { get; set; }
+
+        public int CourseClassId { get; set; }
+        public CourseClass CourseClass { get; set; }
+
+        public DateTime ScheduleDate { get; set; }
+
+        public int PatternId { get; set; }
+        public RecurrencePattern Pattern { get; set; }
+
         public Guid CoachId { get; set; }
         public ApplicationUser Coach { get; set; }
 
-        // Navigation: danh sách điểm danh cho buổi học
-        public ICollection<Attendance>? Attendances { get; set; }
-        // Navigation: danh sách nhận xét buổi học
-        public ICollection<LessonComment>? LessonComments { get; set; }
+        // ← new: reference to the Court
+        public int CourtId { get; set; }
+        public Court Court { get; set; }
+
+        // ← optional: link back to the booking record
+        public int CourtBookingId { get; set; }
+        public CourtBooking CourtBooking { get; set; }
+
+        public ICollection<Attendance> Attendances { get; set; }
     }
 
     public class Attendance
     {
         [Key]
-        public int Id { get; set; }               // Khóa chính của bảng Attendance
+        public int Id { get; set; }
 
-        // Tham chiếu đến ClassSchedule
         public int ClassScheduleId { get; set; }
         public ClassSchedule ClassSchedule { get; set; }
 
-        // Học viên điểm danh (liên kết đến ApplicationUser)
         public Guid StudentId { get; set; }
         public ApplicationUser Student { get; set; }
 
-        // true = có mặt, false = vắng
         public bool IsPresent { get; set; }
     }
 

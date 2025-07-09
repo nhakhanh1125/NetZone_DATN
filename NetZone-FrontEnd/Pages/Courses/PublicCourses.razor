@@ -1,0 +1,70 @@
+﻿@page "/courses"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@using NETZONE_Shared.DTOs
+
+<PageTitle>Danh Sách Khóa Học</PageTitle>
+<h3>Tất Cả Khóa Học</h3>
+
+@if (_courses == null)
+{
+    <p><em>Đang tải danh sách khóa học...</em></p>
+}
+else if (!_courses.Any())
+{
+    <p>Hiện chưa có khóa học nào được mở.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var course in _courses)
+        {
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 shadow-sm course-card" @onclick="() => ViewDetails(course.Id)">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary">@course.Name</h5>
+                        <h6 class="card-subtitle mb-2 text-muted">@course.CategoryName</h6>
+                        <p class="card-text">@course.Description</p>
+                    </div>
+                    <div class="card-footer bg-light">
+                        <strong>Cấp độ:</strong> @course.Level | <strong>Giá:</strong> @course.Price.ToString("N0") VNĐ
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<style>
+    .course-card {
+        cursor: pointer;
+        transition: transform .2s ease-in-out, box-shadow .2s ease-in-out;
+    }
+
+        .course-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 .5rem 1rem rgba(0,0,0,.15) !important;
+        }
+</style>
+
+@code {
+    private List<CourseListDto>? _courses;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Gọi đến API công khai mà chúng ta đã thiết kế
+            _courses = await Http.GetFromJsonAsync<List<CourseListDto>>("api/courses/public");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải danh sách khóa học: {ex.Message}");
+        }
+    }
+
+    private void ViewDetails(int courseId)
+    {
+        Navigation.NavigateTo($"/courses/{courseId}");
+    }
+}

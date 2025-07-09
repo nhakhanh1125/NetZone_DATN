@@ -1,0 +1,44 @@
+﻿@page "/support/create"
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@using NETZONE_Shared.DTOs
+
+<PageTitle>Gửi Yêu Cầu Hỗ Trợ</PageTitle>
+<h3>Gửi Yêu Cầu Hỗ Trợ</h3>
+<p>Nếu bạn có bất kỳ thắc mắc hay vấn đề nào, vui lòng gửi cho chúng tôi.</p>
+
+<EditForm Model="_ticketModel" OnValidSubmit="HandleSubmit">
+    <DataAnnotationsValidator />
+    <div class="card">
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Tiêu đề:</label>
+                <InputText class="form-control" @bind-Value="_ticketModel.Subject" />
+                <ValidationMessage For="@(() => _ticketModel.Subject)" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Nội dung chi tiết:</label>
+                <InputTextArea class="form-control" @bind-Value="_ticketModel.Description" rows="8" />
+                <ValidationMessage For="@(() => _ticketModel.Description)" />
+            </div>
+            <button type="submit" class="btn btn-primary">Gửi Yêu Cầu</button>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    private SupportTicketCreateDto _ticketModel = new();
+
+    private async Task HandleSubmit()
+    {
+        var response = await Http.PostAsJsonAsync("api/supporttickets", _ticketModel);
+        if (response.IsSuccessStatusCode)
+        {
+            NavigationManager.NavigateTo("/support/mytickets"); // Chuyển đến trang xem ticket của tôi
+        }
+        else
+        {
+            // Xử lý lỗi
+        }
+    }
+}

@@ -1,0 +1,68 @@
+﻿@page "/courses/details/{CourseId:int}"
+@inject HttpClient Http
+
+@if (course == null)
+{
+    <p><em>Đang tải thông tin khóa học...</em></p>
+}
+else
+{
+    <h1>@course.Name</h1>
+    <p>@course.Description</p>
+    <p><strong>Giá:</strong> @course.Price.ToString("C")</p>
+    <p><strong>Trình độ:</strong> @course.Level</p>
+
+    <AuthorizeView>
+        <Authorized>
+            <a href="/courses/@CourseId/review" class="btn btn-info mb-4">Viết đánh giá</a>
+        </Authorized>
+    </AuthorizeView>
+
+    <hr />
+
+    <h3>Đánh giá từ học viên</h3>
+    @if (reviews == null)
+    {
+        <p><em>Đang tải đánh giá...</em></p>
+    }
+    else if (!reviews.Any())
+    {
+        <p>Chưa có đánh giá nào cho khóa học này.</p>
+    }
+    else
+    {
+        @foreach (var review in reviews)
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">@review.StudentName</h5>
+                    <h6 class="card-subtitle mb-2 text-muted">
+                        @for (int i = 1; i <= 5; i++)
+                        {
+                            <span style="color: @(i <= review.Rating ? "gold" : "lightgray");">★</span>
+                        }
+                    </h6>
+                    <p class="card-text">@review.Comment</p>
+                    <footer class="blockquote-footer">Đăng vào <cite title="Source Title">@review.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</cite></footer>
+                </div>
+            </div>
+        }
+    }
+}
+
+@code {
+    [Parameter]
+    public int CourseId { get; set; }
+
+    private CourseDetailsDto? course;
+    private List<CourseReviewAdminDto>? reviews; // Dùng lại DTO của Admin
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Lấy chi tiết khóa học
+        course = await Http.GetFromJsonAsync<CourseDetailsDto>($"api/courses/public/{CourseId}");
+
+        // Lấy danh sách đánh giá cho khóa học này (sử dụng API mới tạo ở Bước 1)
+        reviews = await Http.GetFromJsonAsync<List<CourseReviewAdminDto>>($"api/courses/{CourseId}/reviews");
+    }
+}

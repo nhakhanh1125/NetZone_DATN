@@ -1,11 +1,24 @@
-.page {
-    position: relative;
+﻿/* MainLayout.razor.css */
+
+.app-container {
+    /* Các kiểu dáng chung cho toàn bộ ứng dụng nếu cần */
+    min-height: 100vh; /* Đảm bảo container chiếm toàn bộ chiều cao khung nhìn */
     display: flex;
     flex-direction: column;
 }
 
+/* Kiểu dáng cho bố cục ĐÃ XÁC THỰC (có sidebar) */
+.page {
+    position: relative;
+    display: flex;
+    flex-direction: column; /* Mặc định là cột cho màn hình nhỏ */
+    flex: 1; /* Đảm bảo nó chiếm không gian còn lại */
+}
+
 main {
-    flex: 1;
+    flex: 1; /* Đảm bảo nội dung chính chiếm không gian còn lại */
+    display: flex;
+    flex-direction: column;
 }
 
 .sidebar {
@@ -21,34 +34,76 @@ main {
     align-items: center;
 }
 
-    .top-row ::deep a, .top-row ::deep .btn-link {
+    .top-row ::deep a, .top-row ::deep.btn-link {
         white-space: nowrap;
         margin-left: 1.5rem;
         text-decoration: none;
     }
 
-    .top-row ::deep a:hover, .top-row ::deep .btn-link:hover {
-        text-decoration: underline;
+        .top-row ::deep a:hover, .top-row ::deep.btn-link:hover {
+            text-decoration: underline;
+        }
+
+        .top-row ::deep a:first-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+/* Kiểu dáng cho bố cục CHƯA XÁC THỰC (chỉ có banner trên cùng) */
+.public-layout {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    /* Thêm các kiểu dáng cụ thể cho bố cục công khai nếu cần */
+}
+
+.top-banner {
+    background-color: #e0f7fa; /* Màu nền nhẹ nhàng cho banner */
+    padding: 20px;
+    text-align: center;
+    border-bottom: 1px solid #b2ebf2;
+    margin-bottom: 20px; /* Khoảng cách với nội dung bên dưới */
+}
+
+    .top-banner h1 {
+        color: #00796b;
+        margin-bottom: 10px;
     }
 
-    .top-row ::deep a:first-child {
-        overflow: hidden;
-        text-overflow: ellipsis;
+    .top-banner p {
+        color: #424242;
+        margin-bottom: 15px;
     }
 
+    .top-banner.btn {
+        margin: 0 10px;
+    }
+
+
+/* Media queries cho responsive design */
 @media (max-width: 640.98px) {
     .top-row {
         justify-content: space-between;
     }
 
-    .top-row ::deep a, .top-row ::deep .btn-link {
-        margin-left: 0;
+        .top-row ::deep a, .top-row ::deep.btn-link {
+            margin-left: 0;
+        }
+
+    /* Đảm bảo sidebar không hiển thị ở chế độ di động cho bố cục đã xác thực */
+    .page.sidebar {
+        display: none; /* Ẩn sidebar trên màn hình nhỏ */
+    }
+
+    /* Điều chỉnh main để chiếm toàn bộ chiều rộng khi sidebar ẩn */
+    .page main {
+        width: 100%;
     }
 }
 
 @media (min-width: 641px) {
     .page {
-        flex-direction: row;
+        flex-direction: row; /* Chuyển sang hàng ngang cho màn hình lớn (sidebar + main) */
     }
 
     .sidebar {
@@ -64,16 +119,17 @@ main {
         z-index: 1;
     }
 
-    .top-row.auth ::deep a:first-child {
-        flex: 1;
-        text-align: right;
-        width: 0;
-    }
+        .top-row.auth ::deep a:first-child {
+            flex: 1;
+            text-align: right;
+            width: 0;
+        }
 
     .top-row, article {
         padding-left: 2rem !important;
         padding-right: 1.5rem !important;
     }
+
     .user-dropdown-container {
         position: relative;
         display: inline-block;
@@ -109,5 +165,4 @@ main {
             .user-menu a:hover {
                 background-color: #f2f2f2;
             }
-
 }

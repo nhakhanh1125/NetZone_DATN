@@ -1,0 +1,78 @@
+﻿@page "/support/mytickets"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@using NETZONE_Shared.DTOs
+
+<PageTitle>Yêu Cầu Của Tôi</PageTitle>
+
+<h3>Yêu Cầu Hỗ Trợ Của Tôi</h3>
+
+@if (_tickets == null)
+{
+    <p><em>Đang tải danh sách...</em></p>
+}
+else if (!_tickets.Any())
+{
+    <p>Bạn chưa gửi yêu cầu hỗ trợ nào.</p>
+}
+else
+{
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Tiêu đề</th>
+                <th>Trạng thái</th>
+                <th>Ngày gửi</th>
+                <th>Số phản hồi</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var ticket in _tickets)
+            {
+                <tr @onclick="() => ViewTicketDetails(ticket.Id)" style="cursor: pointer;">
+                    <td>@ticket.Subject</td>
+                    <td>
+                        <span class="badge @GetStatusBadgeClass(ticket.Status)">
+                            @ticket.Status
+                        </span>
+                    </td>
+                    <td>@ticket.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@ticket.ResponseCount</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<SupportTicketListDto>? _tickets;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _tickets = await Http.GetFromJsonAsync<List<SupportTicketListDto>>("api/supporttickets/mytickets");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải ticket: {ex.Message}");
+            // Có thể hiển thị thông báo lỗi cho người dùng ở đây
+        }
+    }
+
+    private void ViewTicketDetails(int ticketId)
+    {
+        Navigation.NavigateTo($"/support/tickets/{ticketId}");
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Mới" => "bg-primary",
+            "Đã trả lời" => "bg-success",
+            "Đã đóng" => "bg-secondary",
+            _ => "bg-info"
+        };
+    }
+}

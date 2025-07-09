@@ -1,0 +1,75 @@
+﻿@page "/support/tickets/{Id:int}"
+@inject HttpClient Http
+@using NETZONE_Shared.DTOs
+
+@if (_ticket == null)
+{
+    <p><em>Đang tải chi tiết yêu cầu...</em></p>
+}
+else
+{
+    <PageTitle>Chi tiết: @_ticket.Subject</PageTitle>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <h3>@_ticket.Subject</h3>
+                <span class="badge @GetStatusBadgeClass(_ticket.Status)">@_ticket.Status</span>
+            </div>
+            <small class="text-muted">Gửi bởi: @_ticket.RequesterName vào lúc @_ticket.CreatedAt.ToLocalTime().ToString("g")</small>
+        </div>
+        <div class="card-body">
+            <p><strong>Nội dung yêu cầu:</strong></p>
+            <p style="white-space: pre-wrap;">@_ticket.Description</p>
+        </div>
+    </div>
+
+    <hr />
+
+    <h4>Lịch sử trao đổi</h4>
+
+    @foreach (var response in _ticket.Responses)
+    {
+        <div class="card mb-3">
+            <div class="card-header bg-light">
+                <strong>@response.ResponderName</strong> (Admin) đã trả lời vào lúc @response.RespondedAt.ToLocalTime().ToString("g")
+            </div>
+            <div class="card-body">
+                <p>@response.Message</p>
+            </div>
+        </div>
+    }
+
+    @* Tại đây bạn có thể thêm ô để người dùng nhập phản hồi mới nếu cần *@
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private SupportTicketDetailsDto? _ticket;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            _ticket = await Http.GetFromJsonAsync<SupportTicketDetailsDto>($"api/supporttickets/{Id}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải chi tiết ticket: {ex.Message}");
+            // Xử lý lỗi, ví dụ chuyển hướng về trang danh sách
+        }
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Mới" => "bg-primary",
+            "Đã trả lời" => "bg-success",
+            "Đã đóng" => "bg-secondary",
+            _ => "bg-info"
+        };
+    }
+}
