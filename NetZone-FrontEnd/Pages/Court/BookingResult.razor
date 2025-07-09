@@ -1,0 +1,38 @@
+﻿@page "/booking-result"
+@inject NavigationManager NavigationManager
+
+<PageTitle>Kết quả đặt sân</PageTitle>
+
+@if (status == "success")
+{
+    <div class="alert alert-success">
+        <h4>Đặt sân thành công!</h4>
+        <p>Cảm ơn bạn đã đặt sân. Thông tin chi tiết đã được gửi đến email của bạn.</p>
+        <p>Mã đơn hàng của bạn là: <strong>@orderCode</strong></p>
+    </div>
+}
+else if (status == "cancelled")
+{
+    <div class="alert alert-warning">
+        <h4>Giao dịch đã bị hủy.</h4>
+        <p>Bạn đã hủy giao dịch thanh toán. Đặt sân của bạn chưa được xác nhận.</p>
+        <p>Mã đơn hàng của bạn là: <strong>@orderCode</strong></p>
+    </div>
+}
+else
+{
+    <div class="alert alert-danger">
+        <h4>Có lỗi xảy ra.</h4>
+        <p>Trạng thái giao dịch không xác định. Vui lòng liên hệ bộ phận hỗ trợ.</p>
+    </div>
+}
+
+<button class="btn btn-primary" @onclick='() => NavigationManager.NavigateTo("/court-schedule")'>Quay lại lịch đặt sân</button>
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? status { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? orderCode { get; set; }
+}

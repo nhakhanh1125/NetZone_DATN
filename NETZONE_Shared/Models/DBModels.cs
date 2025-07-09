@@ -96,12 +96,15 @@ namespace NETZONE_Shared.Models
     {
         Pending,
         Confirmed,
-        Cancelled
+        Cancelled,
+        Expired,
+        Locked
     }
 
-#endregion
-#region CourseClass entity
-public class CourseCategory
+
+    #endregion
+    #region CourseClass entity
+    public class CourseCategory
     {
         [Key]
         public int Id { get; set; }
@@ -196,24 +199,41 @@ public class CourseCategory
     public class Certificate
     {
         [Key]
-        public int Id { get; set; }               // Khóa chính
+        public int Id { get; set; }
 
-        public Guid UserId { get; set; }          // Học viên nhận chứng chỉ
-        public ApplicationUser User { get; set; }
+        public Guid UserId { get; set; } // Học viên nhận chứng chỉ
+        public ApplicationUser User { get; set; } // Navigation property
 
-        public int CourseId { get; set; }         // Khóa học đã hoàn thành
-        public Course Course { get; set; }
-        public int? CourseClassId { get; set; }      // Nếu muốn nhớ lớp học cụ thể (tùy chọn)
-        public CourseClass? CourseClass { get; set; }
+        public int CourseId { get; set; } // Khóa học đã hoàn thành
+        public Course Course { get; set; } // Navigation property
+
+        public int? CourseClassId { get; set; } // Nếu muốn nhớ lớp học cụ thể (tùy chọn)
+        public CourseClass? CourseClass { get; set; } // Navigation property
+
+        // >> THUỘC TÍNH MỚI CHO CHỨC NĂNG TẠO CHỨNG CHỈ <<
+        [Required]
+        [StringLength(200)]
+        public string Title { get; set; } // Tiêu đề/Danh hiệu của chứng chỉ (ví dụ: "Chứng chỉ Hoàn thành", "Chứng chỉ Xuất sắc")
+
+        [Required]
+        [StringLength(50)]
+        public string AcademicYear { get; set; } // Niên khóa hoặc thời gian hoàn thành (ví dụ: "2023-2024", "Khóa 1/2024")
+
+        [StringLength(100)]
+        public string? IssuedBy { get; set; } = "Trung Tâm Cầu Lông [Tên Trung Tâm]"; // Người/Tổ chức cấp chứng chỉ (có thể có giá trị mặc định)
 
 
-        public DateTime IssuedDate { get; set; }  // Ngày cấp chứng chỉ
+        public DateTime IssuedDate { get; set; } // Ngày cấp chứng chỉ
 
-        public string CertificateCode { get; set; } // Mã chứng chỉ để tra cứu
+        [Required]
+        [StringLength(50)]
+        public string CertificateCode { get; set; } // Mã chứng chỉ để tra cứu (ví dụ: auto-generated)
 
-        public string? FileUrl { get; set; }      // Link file chứng chỉ bản mềm (nếu có)
+        public string? FileUrl { get; set; } // Link file chứng chỉ bản mềm (nếu có, sau khi tạo PDF/hình ảnh)
 
-        public string Status { get; set; }        // Trạng thái chứng chỉ (Issued, Revoked, ...)
+        [Required]
+        [StringLength(50)]
+        public string Status { get; set; } // Trạng thái chứng chỉ (ví dụ: "Issued", "Revoked", "Pending")
     }
 
     #endregion
@@ -310,20 +330,46 @@ public class CourseCategory
         
     }
 
+  
     // Bảng CourtBooking: đặt sân đơn lẻ
     public class CourtBooking
     {
         [Key]
         public int Id { get; set; }
+
         public int CourtId { get; set; }
+        [ForeignKey("CourtId")]
         public Court Court { get; set; }
+
         public Guid UserId { get; set; }
+        [ForeignKey("UserId")]
         public ApplicationUser User { get; set; }
+
         public DateTime BookingDate { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
-        public BookingStatus Status { get; set; } = BookingStatus.Pending;
+
+        // Các thuộc tính giá và thời gian
+        [Column(TypeName = "decimal(18, 2)")]
+        public decimal OriginalPrice { get; set; }
+
+        [Column(TypeName = "decimal(18, 2)")]
         public decimal Price { get; set; }
+
+        public DateTime BookingTime { get; set; } = DateTime.UtcNow;
+
+        [Required]
+        public BookingStatus Status { get; set; }
+
+        // CÁC TRƯỜNG CẦN THÊM CHO TÍCH HỢP PAYOS
+        public string? PayosPaymentId { get; set; }
+        public string? PayosPaymentLink { get; set; }
+        public string? PayosOrderStatus { get; set; }
+        public string? PayosTransactionId { get; set; }
+        public DateTime? PayosPaidAt { get; set; }
+        public string? PayosWebhookStatus { get; set; }
+    
+
         // Tham chiếu gói đặt sân định kỳ (nếu có)
         public int? RecurringPackageId { get; set; }
         public RecurringBookingPackage? RecurringPackage { get; set; }

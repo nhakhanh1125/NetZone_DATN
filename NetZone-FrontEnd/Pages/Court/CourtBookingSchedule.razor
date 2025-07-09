@@ -1,0 +1,340 @@
+﻿@page "/court-schedul"
+@using System.Globalization
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@using NETZONE_Shared.Models 
+@using NETZONE_Shared.DTOs.UI_UX_Court
+
+<PageTitle>Lịch đặt sân</PageTitle>
+
+<div class="schedule-container">
+    <div class="header">
+        <h3 class="title">Đặt lịch ngày trực quan</h3>
+        <div class="date-picker">
+            <label for="scheduleDate">Chọn ngày:</label>
+            @* *@
+            <input type="date" id="scheduleDate" @bind="SelectedDate" @bind:after="LoadSchedule" />
+        </div>
+    </div>
+
+    @if (dailySchedule == null)
+    {
+        <p>Đang tải lịch đặt sân...</p>
+    }
+    else
+    {
+        <div class="court-schedule-grid">
+            <div class="grid-header">
+                <div class="court-label-cell">Sân / Giờ</div>
+                @foreach (var time in TimeHeaders)
+                {
+                    <div class="time-header-cell">@time</div>
+                }
+            </div>
+            @foreach (var courtSchedule in dailySchedule.Courts)
+            {
+                <div class="grid-row">
+                    <div class="court-label-cell">@courtSchedule.CourtName</div>
+                    @foreach (var slot in courtSchedule.Schedule)
+                    {
+                        <div class="schedule-cell @GetSlotCssClass(slot.Status)"
+                             title="@GetSlotTitle(courtSchedule.CourtName, slot)">
+                            @* Có thể hiển thị nội dung ngắn gọn trong ô nếu muốn *@
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="legend">
+            <h4>Chú thích:</h4>
+            <div class="legend-item">
+                <span class="legend-color empty-slot"></span> Trống
+            </div>
+            <div class="legend-item">
+                <span class="legend-color booked-slot"></span> Đã đặt
+            </div>
+            <div class="legend-item">
+                <span class="legend-color locked-slot"></span> Khóa
+            </div>
+            <div class="legend-item">
+                <a href="#">Sự kiện & bảng giá</a>
+            </div>
+        </div>
+
+        <div class="note-section">
+            <p>Lưu ý: Nếu bạn cần đặt lịch cố định vui lòng liên hệ: <strong>0972176328</strong> để được hỗ trợ.</p>
+        </div>
+
+        <div class="footer-actions">
+            <button class="btn btn-primary" @onclick="GoToNextStep">Tiếp theo</button>
+        </div>
+    }
+</div>
+
+@code {
+    private DailyCourtScheduleDto? dailySchedule;
+    private DateTime SelectedDate { get; set; } = DateTime.Today; // Mặc định là ngày hiện tại
+
+    private List<string> TimeHeaders = new List<string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        GenerateTimeHeaders();
+        await LoadSchedule(); // Tải lịch ban đầu khi component khởi tạo
+    }
+
+    private async Task LoadSchedule()
+    {
+        try
+        {
+            // Format ngày tháng theo yyyy-MM-dd để truyền lên API
+            var formattedDate = SelectedDate.ToString("yyyy-MM-dd");
+            dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>($"api/Courts/schedule?date={formattedDate}");
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine($"Error loading schedule: {ex.Message}");
+            // Xử lý lỗi, ví dụ hiển thị thông báo cho người dùng
+        }
+    }
+
+    private void GenerateTimeHeaders()
+    {
+        TimeHeaders.Clear();
+        for (int hour = 6; hour < 24; hour++) // Từ 6:00 đến 23:30 (hiển thị đầu mỗi slot)
+        {
+            TimeHeaders.Add($"{hour:D2}:00");
+            TimeHeaders.Add($"{hour:D2}:30");
+        }
+        // Nếu bạn muốn hiển thị 24:00 là điểm cuối cùng của cột thời gian
+        // TimeHeaders.Add("24:00");
+    }
+
+    private string GetSlotCssClass(string status)
+    {
+        return status switch
+        {
+            "Empty" => "empty-slot",
+            "Booked" => "booked-slot",
+            "Locked" => "locked-slot",
+            _ => "default-slot", // Fallback CSS class
+        };
+    }
+
+    private string GetSlotTitle(string courtName, TimeSlotStatus slot)
+    {
+        var startTime = slot.StartTime.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+        var endTime = slot.EndTime.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+        var title = $"{courtName} - {startTime} - {endTime}\nTrạng thái: {GetDisplayStatus(slot.Status)}";
+
+        if (slot.Status == "Booked" && !string.IsNullOrEmpty(slot.CustomerName))
+        {
+            title += $"\nKhách hàng: {slot.CustomerName}";
+        }
+        return title;
+    }
+
+    private string GetDisplayStatus(string status)
+    {
+        return status switch
+        {
+            "Empty" => "Trống",
+            "Booked" => "Đã đặt",
+            "Locked" => "Khóa",
+            _ => status,
+        };
+    }
+
+    private void GoToNextStep()
+    {
+        // Điều hướng đến trang tiếp theo hoặc mở modal đặt sân
+        // Ví dụ: NavigationManager.NavigateTo("/booking-confirmation");
+        Console.WriteLine("Nút 'Tiếp theo' được click.");
+    }
+}
+
+<style>
+    /* schedule-container */
+    .schedule-container {
+        padding: 20px;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        max-width: 1200px;
+        margin: 20px auto;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .schedule-container .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .schedule-container .title {
+        color: #343a40;
+        margin: 0;
+    }
+
+    .schedule-container .date-picker label {
+        margin-right: 10px;
+        color: #555;
+    }
+
+    .schedule-container .date-picker input[type="date"] {
+        padding: 8px 12px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+
+    /* Grid Layout */
+    .court-schedule-grid {
+        display: grid;
+        /* 1 cột cho tên sân + số cột cho thời gian (18 giờ * 2 slot/giờ = 36 slots) */
+        grid-template-columns: 120px repeat(36, 1fr);
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        overflow-x: auto; /* Cho phép cuộn ngang nếu nhiều cột */
+        white-space: nowrap; /* Ngăn chặn wrap */
+        background-color: #fff;
+    }
+
+    .grid-header, .grid-row {
+        display: contents; /* Giúp các div con trực tiếp nằm trong grid layout của cha */
+    }
+
+    .court-label-cell, .time-header-cell, .schedule-cell {
+        padding: 8px 5px;
+        text-align: center;
+        border-right: 1px solid #e9ecef;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        height: 40px; /* Chiều cao cố định cho các ô */
+        box-sizing: border-box; /* Đảm bảo padding không làm tăng kích thước */
+    }
+
+    .grid-header .time-header-cell,
+    .grid-header .court-label-cell {
+        background-color: #e2e6ea;
+        font-weight: bold;
+        color: #495057;
+        position: sticky;
+        top: 0; /* Sticky header for horizontal scrolling */
+        z-index: 10;
+    }
+
+    .grid-row .court-label-cell {
+        background-color: #f1f3f5;
+        font-weight: bold;
+        color: #495057;
+        position: sticky;
+        left: 0; /* Sticky first column for vertical scrolling */
+        z-index: 5;
+    }
+
+    /* Cell Status Colors */
+    .schedule-cell {
+        background-color: #f0f0f0; /* Default neutral background */
+        cursor: pointer;
+        transition: background-color 0.2s ease-in-out;
+    }
+
+    .schedule-cell:hover {
+        filter: brightness(0.95);
+    }
+
+    .empty-slot {
+        background-color: #ffffff; /* Trắng - Trống */
+    }
+
+    .booked-slot {
+        background-color: #dc3545; /* Đỏ - Đã đặt */
+        color: white;
+    }
+
+    .locked-slot {
+        background-color: #e9ecef; /* Xám nhạt - Khóa */
+        color: #6c757d;
+    }
+
+    /* Legend */
+    .legend {
+        margin-top: 20px;
+        background-color: #ffffff;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .legend h4 {
+        margin-top: 0;
+        color: #343a40;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .legend-color {
+        width: 20px;
+        height: 20px;
+        border: 1px solid #ccc;
+        margin-right: 10px;
+        border-radius: 3px;
+    }
+
+    .legend-item a {
+        color: #007bff;
+        text-decoration: none;
+    }
+
+    .legend-item a:hover {
+        text-decoration: underline;
+    }
+
+    /* Note Section */
+    .note-section {
+        margin-top: 20px;
+        padding: 15px;
+        background-color: #e9f7fe;
+        border-left: 5px solid #007bff;
+        border-radius: 8px;
+        color: #333;
+    }
+
+    .note-section strong {
+        color: #0056b3;
+    }
+
+    /* Footer Actions */
+    .footer-actions {
+        margin-top: 20px;
+        text-align: right;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 1rem;
+    }
+
+    .btn-primary {
+        background-color: #007bff;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background-color: #0056b3;
+    }
+</style>
