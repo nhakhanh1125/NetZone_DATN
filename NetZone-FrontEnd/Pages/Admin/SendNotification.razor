@@ -1,0 +1,81 @@
+﻿@page "/admin/send-notification"
+@attribute [Authorize(Roles = "Admin")]
+
+@using NetZone_FrontEnd.Services
+@using NETZONE_Shared.DTOs
+@inject INotificationService NotificationService
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Gửi Thông Báo</PageTitle>
+
+<h3>Gửi Thông Báo Mới</h3>
+<p>Soạn và gửi thông báo đến người dùng trong hệ thống.</p>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <EditForm Model="@notificationModel" OnValidSubmit="HandleSendNotification">
+            <DataAnnotationsValidator />
+
+            <div class="mb-3">
+                <label for="targetRole" class="form-label">Gửi đến:</label>
+                <InputSelect id="targetRole" class="form-select" @bind-Value="notificationModel.TargetRole">
+                    <option value="All">Tất cả người dùng</option>
+                    <option value="Student">Chỉ Học viên</option>
+                    <option value="Coach">Chỉ Huấn luyện viên</option>
+                    <option value="Employee">Chỉ Nhân viên</option>
+                </InputSelect>
+            </div>
+
+            <div class="mb-3">
+                <label for="title" class="form-label">Tiêu đề:</label>
+                <InputText id="title" class="form-control" @bind-Value="notificationModel.Title" />
+                <ValidationMessage For="@(() => notificationModel.Title)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="message" class="form-label">Nội dung:</label>
+                <InputTextArea id="message" class="form-control" @bind-Value="notificationModel.Message" rows="5" />
+                <ValidationMessage For="@(() => notificationModel.Message)" />
+            </div>
+
+            <button type="submit" class="btn btn-primary" disabled="@isSending">
+                @if (isSending)
+                {
+                    <span class="spinner-border spinner-border-sm"></span>
+                    <span> Đang gửi...</span>
+                }
+                else
+                {
+                    <span class="oi oi-bullhorn"></span>
+                    <span>Gửi Thông Báo</span>
+                }
+            </button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private NotificationCreateDto notificationModel = new() { TargetRole = "All" };
+    private bool isSending = false;
+
+    private async Task HandleSendNotification()
+    {
+        isSending = true;
+
+        var response = await NotificationService.SendNotificationAsync(notificationModel);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var result = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+            await JSRuntime.InvokeVoidAsync("alert", result?["message"] ?? "Gửi thông báo thành công!");
+            notificationModel = new() { TargetRole = "All" }; // Reset form
+        }
+        else
+        {
+            var error = await response.Content.ReadAsStringAsync();
+            await JSRuntime.InvokeVoidAsync("alert", $"Gửi thất bại: {error}");
+        }
+
+        isSending = false;
+    }
+}

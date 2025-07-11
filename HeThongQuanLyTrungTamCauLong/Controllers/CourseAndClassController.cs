@@ -206,39 +206,6 @@ public class CoursesController : ControllerBase
         return Ok(courseDetails);
     }
 
-    // POST: api/courses/register-class - Học viên đăng ký vào một lớp
-    [HttpPost("register-class")]
-    [Authorize]
-    public async Task<IActionResult> RegisterForClass([FromBody] int classId)
-    {
-        var studentIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(studentIdString, out var studentId))
-        {
-            return Unauthorized("User ID không hợp lệ.");
-        }
-
-        var courseClass = await _db.CourseClasses.Include(cc => cc.Registrations).FirstOrDefaultAsync(cc => cc.Id == classId);
-        if (courseClass == null) return NotFound("Không tìm thấy lớp học.");
-
-        if (courseClass.Registrations!.Count >= courseClass.Capacity) return BadRequest("Lớp đã đủ sỉ số.");
-
-        var alreadyRegistered = await _db.CourseRegistrations.AnyAsync(r => r.StudentId == studentId && r.CourseClass.CourseId == courseClass.CourseId);
-        if (alreadyRegistered) return BadRequest("Bạn đã đăng ký khóa học này rồi.");
-
-        var registration = new CourseRegistration
-        {
-            StudentId = studentId,
-            CourseClassId = classId,
-            RegisteredAt = DateTime.UtcNow,
-            Status = "Approved"
-        };
-
-        _db.CourseRegistrations.Add(registration);
-        await _db.SaveChangesAsync();
-
-        return Ok(new { message = "Đăng ký lớp học thành công!" });
-    }
-
     // GET: api/courses/my-courses - Lấy các khóa học đã đăng ký của user
     [HttpGet("my-courses")]
     [Authorize] // Yêu cầu phải đăng nhập

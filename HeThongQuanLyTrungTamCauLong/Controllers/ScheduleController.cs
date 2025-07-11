@@ -192,6 +192,7 @@ namespace NETZONE_BackEnd.Controllers
                     .ThenInclude(cc => cc.Course)
                 .Include(cs => cs.Coach) // Include Coach để lấy FullName
                 .Include(cs => cs.Pattern) // Cần Pattern để lấy StartTime, EndTime
+                .Include(cs => cs.Attendances)
                 .Where(cs => cs.CourseClass.Registrations.Any(cr =>
                     cr.StudentId == studentId &&
                     cr.Status == "Approved")) // CHỈ LẤY LỊCH HỌC TỪ CÁC ĐĂNG KÝ ĐÃ ĐƯỢC DUYỆT
@@ -206,7 +207,11 @@ namespace NETZONE_BackEnd.Controllers
                     ScheduleDate = cs.ScheduleDate,
                     StartTime = cs.Pattern.StartTime, // Lấy từ Pattern
                     EndTime = cs.Pattern.EndTime,     // Lấy từ Pattern
-                    Location = cs.Location            // Ánh xạ Location nếu có trong ClassSchedule entity
+                    Location = cs.Location,            // Ánh xạ Location nếu có trong ClassSchedule entity
+                    CurrentUserIsPresent = cs.Attendances  // logic để lấy trạng thái điểm danh của học viên hiện tại
+                                             .Where(a => a.StudentId == studentId)
+                                             .Select(a => (bool?)a.IsPresent)
+                                             .FirstOrDefault()
                 })
                 .OrderBy(cs => cs.ScheduleDate) // Sắp xếp theo ngày để dễ xem
                 .ThenBy(cs => cs.StartTime)      // Sắp xếp theo thời gian bắt đầu

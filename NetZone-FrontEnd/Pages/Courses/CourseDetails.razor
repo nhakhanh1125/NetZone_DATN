@@ -1,52 +1,89 @@
-﻿@page "/courses/details/{CourseId:int}"
+﻿@page "/course-details/{CourseId:int}"
+@attribute [Authorize]
+
+@* Đảm bảo đã inject service và khai báo using *@
+@using NetZone_FrontEnd.Services
+@inject ICourseService CourseService
+
 @inject HttpClient Http
+@inject IJSRuntime JSRuntime
+@using NETZONE_Shared.DTOs
 
-@if (course == null)
+<PageTitle>Chi tiết Khóa học</PageTitle>
+
+@if (isLoading)
 {
-    <p><em>Đang tải thông tin khóa học...</em></p>
+    <div class="text-center mt-5">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Đang tải chi tiết khóa học...</p>
+    </div>
 }
-else
+else if (!string.IsNullOrEmpty(errorMessage))
 {
-    <h1>@course.Name</h1>
-    <p>@course.Description</p>
-    <p><strong>Giá:</strong> @course.Price.ToString("C")</p>
-    <p><strong>Trình độ:</strong> @course.Level</p>
+    <div class="alert alert-danger">@errorMessage</div>
+}
+else if (courseDetails != null)
+{
+    @* ... Phần hiển thị thông tin khóa học giữ nguyên ... *@
+    <div class="card shadow-lg mb-4">
+        <div class="card-header bg-primary text-white">
+            <h3>@courseDetails.Name</h3>
+        </div>
+        <div class="card-body">
+            <p><strong>Mô tả:</strong> @courseDetails.Description</p>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Trình độ:</strong> <span class="badge bg-info">@courseDetails.Level</span></p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Giá:</strong> <span class="fw-bold text-danger fs-5">@courseDetails.Price.ToString("N0") VNĐ</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <AuthorizeView>
-        <Authorized>
-            <a href="/courses/@CourseId/review" class="btn btn-info mb-4">Viết đánh giá</a>
-        </Authorized>
-    </AuthorizeView>
+    <h4>Các lớp học đang mở đăng ký</h4>
 
-    <hr />
-
-    <h3>Đánh giá từ học viên</h3>
-    @if (reviews == null)
+    @if (!courseDetails.Classes.Any())
     {
-        <p><em>Đang tải đánh giá...</em></p>
-    }
-    else if (!reviews.Any())
-    {
-        <p>Chưa có đánh giá nào cho khóa học này.</p>
+        <div class="alert alert-warning">Khóa học này hiện chưa có lớp nào đang mở đăng ký.</div>
     }
     else
     {
-        @foreach (var review in reviews)
-        {
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5 class="card-title">@review.StudentName</h5>
-                    <h6 class="card-subtitle mb-2 text-muted">
-                        @for (int i = 1; i <= 5; i++)
-                        {
-                            <span style="color: @(i <= review.Rating ? "gold" : "lightgray");">★</span>
-                        }
-                    </h6>
-                    <p class="card-text">@review.Comment</p>
-                    <footer class="blockquote-footer">Đăng vào <cite title="Source Title">@review.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</cite></footer>
+        <div class="list-group">
+            @foreach (var cls in courseDetails.Classes)
+            {
+                <div class="list-group-item list-group-item-action">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h5 class="mb-1">@cls.Name</h5>
+                        <small>Sĩ số: @cls.RegisteredCount / @cls.Capacity</small>
+                    </div>
+                    <p class="mb-1">HLV: @cls.CoachName</p>
+
+                    <AuthorizeView Roles="Student">
+                        <Authorized>
+                            <button class="btn btn-success btn-sm mt-2" @onclick="() => RegisterForClass(cls.Id)" disabled="@(cls.RegisteredCount >= cls.Capacity || isSubmitting)">
+                                @if (isSubmitting)
+                                {
+                                    <span class="spinner-border spinner-border-sm"></span>
+                                    <span> Đang xử lý...</span>
+                                }
+                                else if (cls.RegisteredCount >= cls.Capacity)
+                                {
+                                    <span>Đã đủ học viên</span>
+                                }
+                                else
+                                {
+                                    <span>Đăng ký lớp này</span>
+                                }
+                            </button>
+                        </Authorized>
+                    </AuthorizeView>
                 </div>
-            </div>
-        }
+            }
+        </div>
     }
 }
 
@@ -54,15 +91,69 @@ else
     [Parameter]
     public int CourseId { get; set; }
 
-    private CourseDetailsDto? course;
-    private List<CourseReviewAdminDto>? reviews; // Dùng lại DTO của Admin
+    private CourseDetailsDto? courseDetails;
+    private bool isSubmitting = false;
+    private bool isLoading = true;
+    private string? errorMessage;
 
     protected override async Task OnInitializedAsync()
     {
-        // Lấy chi tiết khóa học
-        course = await Http.GetFromJsonAsync<CourseDetailsDto>($"api/courses/public/{CourseId}");
+        await LoadCourseDetails();
+    }
 
-        // Lấy danh sách đánh giá cho khóa học này (sử dụng API mới tạo ở Bước 1)
-        reviews = await Http.GetFromJsonAsync<List<CourseReviewAdminDto>>($"api/courses/{CourseId}/reviews");
+    private async Task LoadCourseDetails()
+    {
+        isLoading = true;
+        errorMessage = null;
+        try
+        {
+            courseDetails = await Http.GetFromJsonAsync<CourseDetailsDto>($"api/courses/public/{CourseId}");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Không thể tải dữ liệu chi tiết khóa học.";
+            Console.WriteLine($"Lỗi khi tải chi tiết khóa học: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    // --- HÀM ĐÃ ĐƯỢC SỬA LẠI ĐỂ GỌI ĐÚNG API ---
+    private async Task RegisterForClass(int classId)
+    {
+        isSubmitting = true;
+
+        try
+        {
+            // 1. Tạo DTO để gửi đi. StudentId sẽ được gán trong service.
+            var registrationDto = new CourseRegistrationDto { CourseClassId = classId };
+
+            // 2. Gọi đến CourseService, service này sẽ gọi API "POST api/courseregistrations"
+            //    API này đã có logic đúng để gán trạng thái là "Pending".
+            var response = await CourseService.RegisterForClass(registrationDto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Đăng ký thành công! Vui lòng chờ quản trị viên duyệt.");
+                // Tải lại dữ liệu để cập nhật sĩ số
+                await LoadCourseDetails();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                await JSRuntime.InvokeVoidAsync("alert", $"Đăng ký thất bại: {errorContent}");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Đã xảy ra lỗi hệ thống: {ex.Message}");
+        }
+        finally
+        {
+            isSubmitting = false;
+            StateHasChanged();
+        }
     }
 }

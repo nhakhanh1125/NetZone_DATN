@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity; // Cần cho IdentityUserRole
 using System; // Cần cho Guid
+using System.Security.Claims;
 
 namespace NETZONE_BackEnd.API.Controllers
 {
@@ -65,6 +66,8 @@ namespace NETZONE_BackEnd.API.Controllers
             var courseClasses = await _context.CourseClasses
                 .Include(cc => cc.Course)
                 .Include(cc => cc.Coach)
+                .Include(cc => cc.Registrations)
+                .Include(cc => cc.Patterns)
                 .Select(cc => new CourseClassDto
                 {
                     Id = cc.Id,
@@ -74,6 +77,8 @@ namespace NETZONE_BackEnd.API.Controllers
                     CourseId = cc.CourseId,
                     CourseName = cc.Course != null ? cc.Course.Name : "N/A",
                     Capacity = cc.Capacity,
+                    RegisteredCount = cc.Registrations.Count(r => r.Status == "Approved"),
+                    CourseDurationMonths = cc.Course.DurationMonths,
                     RegistrationStart = cc.RegistrationStart,
                     RegistrationEnd = cc.RegistrationEnd,
                     StartDate = cc.StartDate,
@@ -271,6 +276,56 @@ namespace NETZONE_BackEnd.API.Controllers
             await _context.SaveChangesAsync();
 
             return NoContent();
+        }
+
+        [HttpGet("available-for-registration")]
+        [Authorize(Roles = "Student")]
+        public async Task<ActionResult<IEnumerable<CourseClassDto>>> GetAvailableClassesForRegistration()
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var studentId))
+            {
+                return Unauthorized("User ID không hợp lệ.");
+            }
+
+            // 1. Lấy danh sách ID các lớp mà học viên đã đăng ký (đang chờ hoặc đã duyệt)
+            var registeredClassIdList = await _context.CourseRegistrations
+                 .Where(r => r.StudentId == studentId && (r.Status == "Approved" || r.Status == "Pending"))
+                 .Select(r => r.CourseClassId)
+                 .ToListAsync(); // Dùng ToListAsync() để tương thích tốt hơn
+            var registeredClassIds = new HashSet<int>(registeredClassIdList);
+
+            var now = DateTime.UtcNow;
+
+            // 2. Lấy các lớp học thỏa mãn điều kiện:
+            //    - Chưa nằm trong danh sách đã đăng ký
+            //    - Còn trong thời gian cho phép đăng ký
+            var availableClasses = await _context.CourseClasses
+                .Include(cc => cc.Course)
+                .Include(cc => cc.Coach)
+                .Include(cc => cc.Registrations)
+                .Where(cc => !registeredClassIds.Contains(cc.Id) &&
+                               now >= cc.RegistrationStart &&
+                               now <= cc.RegistrationEnd)
+                .Select(cc => new CourseClassDto
+                {
+                    Id = cc.Id,
+                    Name = cc.Name,
+                    CoachId = cc.CoachId,
+                    CoachName = cc.Coach.FullName,
+                    CourseId = cc.CourseId,
+                    CourseName = cc.Course.Name,
+                    Capacity = cc.Capacity,
+                    RegisteredCount = cc.Registrations.Count(r => r.Status == "Approved"), // Đếm số lượng đã duyệt
+                    RegistrationStart = cc.RegistrationStart,
+                    RegistrationEnd = cc.RegistrationEnd,
+                    StartDate = cc.StartDate,
+                    EndDate = cc.EndDate,
+                    Status = cc.Status
+                })
+                .ToListAsync();
+
+            return Ok(availableClasses);
         }
 
         private bool CourseClassExists(int id)

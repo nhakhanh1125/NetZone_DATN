@@ -102,3 +102,10 @@ code {
     color: #c02d76;
 }
 
+.bg-success-light {
+    background-color: rgba(25, 135, 84, 0.1);
+}
+
+.bg-danger-light {
+    background-color: rgba(220, 53, 69, 0.1);
+}

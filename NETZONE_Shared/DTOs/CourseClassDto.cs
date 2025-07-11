@@ -23,6 +23,9 @@ namespace NETZONE_Shared.DTOs
         public Guid? CoachId { get; set; }
         public string? CoachName { get; set; }
         public string? Location { get; set; }
+
+        // true = có mặt, false = vắng mặt, null = chưa điểm danh
+        public bool? CurrentUserIsPresent { get; set; }
     }
 
 
@@ -36,6 +39,8 @@ namespace NETZONE_Shared.DTOs
         public int CourseId { get; set; }
         public string? CourseName { get; set; }
         public int Capacity { get; set; }
+        public int RegisteredCount { get; set; }
+        public int CourseDurationMonths { get; set; } // Thời hạn của khóa học (tính bằng tháng)
         public DateTime RegistrationStart { get; set; }
         public DateTime RegistrationEnd { get; set; }
         public DateTime StartDate { get; set; }

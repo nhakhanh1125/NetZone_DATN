@@ -10,8 +10,14 @@ builder.RootComponents.Add<App>("#app");
 builder.Services.AddScoped<ICourtService, CourtService>();
 
 builder.Services.AddScoped<IMembershipService, MembershipService>();
+builder.Services.AddScoped<IScheduleService, ScheduleService>();
+builder.Services.AddScoped<ICoachService, CoachService>();
+builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+builder.Services.AddScoped<IUserManagementService, UserManagementService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
-
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICourseService, CourseService>();
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:7168") });
 builder.Services.AddBlazoredLocalStorage();

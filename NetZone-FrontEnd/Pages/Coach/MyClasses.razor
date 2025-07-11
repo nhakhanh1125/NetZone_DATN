@@ -1,53 +1,53 @@
 ﻿@page "/coach/my-classes"
-@inject HttpClient Http
-@inject NavigationManager Navigation
+@attribute [Authorize(Roles = "Coach")]
+
+@using NetZone_FrontEnd.Services
 @using NETZONE_Shared.DTOs
+@inject ICoachService CoachService
+@inject NavigationManager NavigationManager
 
-<PageTitle>Các Lớp Của Tôi</PageTitle>
-<h3>Các Lớp Học Được Phân Công</h3>
+<PageTitle>Lớp học của tôi</PageTitle>
 
-@if (_classes == null)
+<h3><span class="oi oi-list-rich me-2"></span>Các lớp học của tôi</h3>
+
+@if (classes == null)
 {
-    <p><em>Đang tải danh sách lớp...</em></p>
-}
-else if (!_classes.Any())
-{
-    <p>Bạn chưa được phân công dạy lớp nào.</p>
+    <p><em>Đang tải danh sách lớp học...</em></p>
 }
 else
 {
-    <div class="list-group">
-        @foreach (var cls in _classes)
+    <div class="row">
+        @foreach (var cls in classes)
         {
-            <a @onclick="() => ViewClassDetails(cls.ClassId)" class="list-group-item list-group-item-action" style="cursor:pointer;">
-                <div class="d-flex w-100 justify-content-between">
-                    <h5 class="mb-1">@cls.ClassName</h5>
-                    <small>Trạng thái: @cls.Status</small>
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header">@cls.CourseName</div>
+                    <div class="card-body">
+                        <h5 class="card-title">@cls.ClassName</h5>
+                        <p class="card-text">
+                            Số học viên: @cls.StudentCount <br />
+                            Trạng thái: @cls.Status
+                        </p>
+                        <button class="btn btn-primary" @onclick="() => ViewClassDetails(cls.ClassId)">
+                            Xem chi tiết & Điểm danh
+                        </button>
+                    </div>
                 </div>
-                <p class="mb-1">Thuộc khóa học: @cls.CourseName</p>
-                <small>Sỉ số: @cls.StudentCount học viên</small>
-            </a>
+            </div>
         }
     </div>
 }
 
 @code {
-    private List<CoachClassDto>? _classes;
+    private List<CoachClassDto>? classes;
 
     protected override async Task OnInitializedAsync()
     {
-        try
-        {
-            _classes = await Http.GetFromJsonAsync<List<CoachClassDto>>("api/coach/my-classes");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Lỗi khi tải các lớp học của HLV: {ex.Message}");
-        }
+        classes = await CoachService.GetMyClassesAsync();
     }
 
     private void ViewClassDetails(int classId)
     {
-        Navigation.NavigateTo($"/coach/class-details/{classId}");
+        NavigationManager.NavigateTo($"/coach/class-details/{classId}");
     }
 }
