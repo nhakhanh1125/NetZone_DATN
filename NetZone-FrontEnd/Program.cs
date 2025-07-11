@@ -8,10 +8,12 @@ using NetZone_FrontEnd.Services;
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.Services.AddScoped<ICourtService, CourtService>();
+builder.Services.AddScoped<ICourseService, CourseService>();
 
 builder.Services.AddScoped<IMembershipService, MembershipService>();
 builder.Services.AddScoped<AuthHeaderHandler>();
 
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();
 builder.Services.AddScoped<ICoachService, CoachService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();

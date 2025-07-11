@@ -4,7 +4,6 @@ using NETZONE_BackEnd.Data;
 using NETZONE_BackEnd.Configuration;
 using NETZONE_BackEnd.Services; 
 using NETZONE_Shared.DTOs.PayOS;
-using NETZONE_Shared.DTOs.Certificate;
 using NETZONE_Shared.DTOs.Feedback;
 using NETZONE_Shared.Models;
 using NETZONE_Shared.DTOs;

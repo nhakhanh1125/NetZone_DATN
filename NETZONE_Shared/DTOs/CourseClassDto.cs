@@ -26,6 +26,8 @@ namespace NETZONE_Shared.DTOs
 
         // true = có mặt, false = vắng mặt, null = chưa điểm danh
         public bool? CurrentUserIsPresent { get; set; }
+        public string? CourtName { get; set; }
+        public string? CourtLocation { get; set; }
     }
 
 
@@ -45,8 +47,8 @@ namespace NETZONE_Shared.DTOs
         public DateTime RegistrationEnd { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
-        public string? Status { get; set; } 
-
+        public string? Status { get; set; }
+        public string? ScheduleSummary { get; set; }
         public List<ClassScheduleDto>? Schedules { get; set; }
     }
 

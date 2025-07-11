@@ -10,7 +10,12 @@
 
 @if (isLoading)
 {
-    <p><em>Đang tải thông tin lớp học...</em></p>
+    <div class="text-center mt-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Đang tải thông tin lớp học...</p>
+    </div>
 }
 else if (courseClass == null)
 {
@@ -32,7 +37,7 @@ else
         <div class="card-body">
             <div class="mb-3 p-3 border rounded bg-light">
                 <h5>Thêm Mẫu Mới</h5>
-                <div class="d-flex align-items-end gap-2">
+                <div class="d-flex align-items-end gap-2 flex-wrap">
                     <div>
                         <label class="form-label">Thứ trong tuần:</label>
                         <select class="form-select" @bind="newPatternModel.DayOfWeek">
@@ -81,21 +86,41 @@ else
     <!-- Phần 2: Tạo Lịch Hàng Loạt -->
     <div class="card shadow-sm mb-4">
         <div class="card-header">
-            <h4><span class="oi oi-flash me-2"></span>2. Tạo Lịch Học Hàng Loạt</h4>
+            <h4><span class="oi oi-flash me-2"></span>2. Chọn Sân và Tạo Lịch</h4>
         </div>
         <div class="card-body">
-            <button class="btn btn-success" @onclick="GenerateSchedules" disabled="@(!patterns.Any() || isGenerating)">
-                @if (isGenerating)
-                {
-                    <span class="spinner-border spinner-border-sm"></span>
-                    <span> Đang tạo...</span>
-                }
-                else
-                {
-                    <span>Tạo Lịch Học</span>
-                }
-            </button>
-            <small class="d-block mt-2 text-muted">Hệ thống sẽ tạo các buổi học dựa trên các mẫu bạn đã cài đặt ở trên.</small>
+            <div class="d-flex align-items-center gap-2">
+                <div>
+                    <label class="form-label">Chọn Sân:</label>
+                    <select class="form-select w-auto" @bind="selectedCourtId">
+                        <option value="0">-- Chọn sân --</option>
+                        @foreach (var c in courts)
+                        {
+                            <option value="@c.Id">@c.Name (@c.Location)</option>
+                        }
+                    </select>
+                </div>
+                <button class="btn btn-success" @onclick="GenerateSchedules" disabled="@(!patterns.Any() || isGenerating)">
+                    @if (isGenerating)
+                    {
+                        <span class="spinner-border spinner-border-sm"></span>
+                        <span> Đang tạo...</span>
+                    }
+                    else
+                    {
+                        <span>Tạo Lịch Học</span>
+                    }
+                </button>
+            </div>
+            <small class="d-block mt-2 text-muted">Hệ thống sẽ tạo các buổi học dựa trên các mẫu và sân bạn đã chọn.</small>
+            @if (generateResult != null)
+            {
+                <div class="alert alert-success mt-2">@generateResult.Message</div>
+            }
+            @if (!string.IsNullOrEmpty(generateErrorMessage))
+            {
+                <div class="alert alert-danger mt-2">@generateErrorMessage</div>
+            }
         </div>
     </div>
 
@@ -117,7 +142,7 @@ else
             {
                 <div class="table-responsive">
                     <table class="table table-striped">
-                        <thead><tr><th>Ngày học</th><th>Thứ</th><th>Thời gian</th></tr></thead>
+                        <thead><tr><th>Ngày học</th><th>Thứ</th><th>Thời gian</th><th>Sân</th></tr></thead>
                         <tbody>
                             @foreach (var s in schedules.OrderBy(s => s.ScheduleDate).ThenBy(s => s.StartTime))
                             {
@@ -125,6 +150,7 @@ else
                                     <td>@s.ScheduleDate.ToString("dd/MM/yyyy")</td>
                                     <td>@s.ScheduleDate.ToString("dddd", new System.Globalization.CultureInfo("vi-VN"))</td>
                                     <td>@s.StartTime.ToString(@"hh\:mm") - @s.EndTime.ToString(@"hh\:mm")</td>
+                                    <td>@s.CourtName</td>
                                 </tr>
                             }
                         </tbody>
@@ -138,19 +164,37 @@ else
 @code {
     [Parameter] public int ClassId { get; set; }
 
-    // Dữ liệu
+    // --- DTOs (Nên chuyển ra project Shared) ---
+    public class CourtDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public string Location { get; set; } = "";
+        public decimal Price { get; set; }
+    }
+    public class GenerateResultDto
+    {
+        public string? Message { get; set; }
+        public int Count { get; set; }
+    }
+
+    // --- Data ---
     private CourseClassDto? courseClass;
     private List<RecurrencePatternDto> patterns = new();
     private List<ClassScheduleDto> schedules = new();
+    private List<CourtDto> courts = new();
     private CreateRecurrencePatternDto newPatternModel = new();
 
-    // Trạng thái
+    // --- State ---
     private bool isLoading = true;
     private bool isScheduleLoading = true;
     private bool isGenerating = false;
     private string? patternErrorMessage;
+    private string? generateErrorMessage;
+    private int selectedCourtId;
+    private GenerateResultDto? generateResult;
 
-    // Binding cho input time
+    // --- Time input binding ---
     private DateTime StartTimeValue { get => DateTime.Today + newPatternModel.StartTime; set => newPatternModel.StartTime = value.TimeOfDay; }
     private DateTime EndTimeValue { get => DateTime.Today + newPatternModel.EndTime; set => newPatternModel.EndTime = value.TimeOfDay; }
 
@@ -163,39 +207,55 @@ else
     private async Task LoadAllData()
     {
         isLoading = true;
-        isScheduleLoading = true;
         try
         {
-            // Tải thông tin lớp học (quan trọng nhất)
-            courseClass = await Http.GetFromJsonAsync<CourseClassDto>($"api/courseclasses/{ClassId}");
+            // Tải thông tin lớp học và sân (quan trọng nhất)
+            var classTask = Http.GetFromJsonAsync<CourseClassDto>($"api/courseclasses/{ClassId}");
+            var courtsTask = Http.GetFromJsonAsync<List<CourtDto>>("api/courts");
+            await Task.WhenAll(classTask, courtsTask);
 
-            // Tải các mẫu lịch, xử lý nếu không tìm thấy
-            try
-            {
-                patterns = await Http.GetFromJsonAsync<List<RecurrencePatternDto>>($"api/patterns/{ClassId}") ?? new();
-            }
-            catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
-            {
-                patterns = new List<RecurrencePatternDto>(); // Coi như danh sách rỗng
-            }
+            courseClass = classTask.Result;
+            courts = courtsTask.Result ?? new();
 
-            // Tải các buổi học đã tạo, xử lý nếu không tìm thấy
-            try
-            {
-                schedules = await Http.GetFromJsonAsync<List<ClassScheduleDto>>($"api/schedules/by-class/{ClassId}") ?? new();
-            }
-            catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
-            {
-                schedules = new List<ClassScheduleDto>(); // Coi như danh sách rỗng
-            }
+            // Tải các dữ liệu phụ, xử lý nếu không tìm thấy
+            await LoadPatterns();
+            await LoadSchedules();
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", $"Lỗi nghiêm trọng khi tải dữ liệu lớp học: {ex.Message}");
+            await JSRuntime.InvokeVoidAsync("alert", $"Lỗi nghiêm trọng khi tải dữ liệu: {ex.Message}");
         }
         finally
         {
             isLoading = false;
+        }
+    }
+
+    private async Task LoadPatterns()
+    {
+        try
+        {
+            patterns = await Http.GetFromJsonAsync<List<RecurrencePatternDto>>($"api/patterns/{ClassId}") ?? new();
+        }
+        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            patterns = new List<RecurrencePatternDto>(); // Coi như danh sách rỗng
+        }
+    }
+
+    private async Task LoadSchedules()
+    {
+        isScheduleLoading = true;
+        try
+        {
+            schedules = await Http.GetFromJsonAsync<List<ClassScheduleDto>>($"api/schedules/by-class/{ClassId}") ?? new();
+        }
+        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            schedules = new List<ClassScheduleDto>(); // Coi như danh sách rỗng
+        }
+        finally
+        {
             isScheduleLoading = false;
         }
     }
@@ -206,8 +266,8 @@ else
         var response = await Http.PostAsJsonAsync("api/patterns", newPatternModel);
         if (response.IsSuccessStatusCode)
         {
-            await LoadAllData(); // Tải lại để cập nhật
-            newPatternModel = new() { CourseClassId = ClassId }; // Reset form
+            await LoadPatterns(); // Chỉ cần tải lại patterns
+            newPatternModel = new() { CourseClassId = ClassId };
         }
         else
         {
@@ -233,19 +293,29 @@ else
 
     private async Task GenerateSchedules()
     {
+        generateErrorMessage = null;
+        generateResult = null;
         isGenerating = true;
-        var response = await Http.PostAsJsonAsync<object>($"api/schedules/generate/{ClassId}", null);
+
+        if (selectedCourtId == 0)
+        {
+            generateErrorMessage = "Vui lòng chọn sân trước khi tạo lịch.";
+            isGenerating = false;
+            return;
+        }
+
+        var url = $"api/schedules/generate/{ClassId}?courtId={selectedCourtId}";
+        var response = await Http.PostAsJsonAsync<object>(url, null);
+
         if (response.IsSuccessStatusCode)
         {
-            var json = await response.Content.ReadFromJsonAsync<JsonElement>();
-            var generatedCount = json.GetProperty("generatedCount").GetInt32();
-            await JSRuntime.InvokeVoidAsync("alert", $"Thành công! Đã tạo {generatedCount} buổi học.");
-            await LoadAllData(); // Tải lại toàn bộ dữ liệu
+            var resultData = await response.Content.ReadFromJsonAsync<GenerateResultDto>();
+            generateResult = new GenerateResultDto { Message = $"Thành công! Đã tạo {resultData?.Count} buổi học." };
+            await LoadSchedules(); // Chỉ cần tải lại schedules
         }
         else
         {
-            var error = await response.Content.ReadAsStringAsync();
-            await JSRuntime.InvokeVoidAsync("alert", $"Tạo lịch thất bại: {error}");
+            generateErrorMessage = $"Lỗi tạo lịch: {await response.Content.ReadAsStringAsync()}";
         }
         isGenerating = false;
     }

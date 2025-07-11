@@ -101,35 +101,42 @@ namespace NETZONE_BackEnd.Controllers
         /// <returns>Danh sách ClassScheduleDto.</returns>
         // Trong ScheduleController.cs, phương thức GetClassSchedulesByClass
         [HttpGet("by-class/{classId}")]
-        [Authorize(Roles = "Admin,Coach,Student")]
+        [Authorize(Roles = "Admin,Coach,Student")] // Cho phép Admin, Coach, Student xem
         public async Task<ActionResult<IEnumerable<ClassScheduleDto>>> GetClassSchedulesByClass(int classId)
         {
-            var list = await _context.ClassSchedules
-                .Where(cs => cs.CourseClassId == classId)
-                .Include(cs => cs.Pattern)
-                .Include(cs => cs.Court)
-                .Include(cs => cs.Coach)
-                .OrderBy(cs => cs.ScheduleDate).ThenBy(cs => cs.Pattern.StartTime)
-                .Select(cs => new ClassScheduleDto
-                {
-                    Id = cs.Id,
-                    CourseClassId = cs.CourseClassId,
-                    CourseClassName = cs.CourseClass.Name,
-                    CourseName = cs.CourseClass.Course!.Name,
-                    CoachId = cs.CoachId,
-                    CoachName = cs.Coach.FullName,
-                    ScheduleDate = cs.ScheduleDate,
-                    StartTime = cs.Pattern.StartTime,
-                    EndTime = cs.Pattern.EndTime,
-                    CourtName = cs.Court.Name,         // ←
-                    CourtLocation = cs.Court.Location      // ←
-                })
-                .ToListAsync();
+            var schedules = await _context.ClassSchedules
+                  .Where(cs => cs.CourseClassId == classId)
+                  .Include(cs => cs.CourseClass)
+                      .ThenInclude(cc => cc.Course)
+                  .Include(cs => cs.Coach) // Cần include Coach để lấy FullName
+                  .Include(cs => cs.Pattern) // Cần Pattern để lấy StartTime, EndTime
+                  .Select(cs => new ClassScheduleDto
+                  {
+                      Id = cs.Id,
+                      CourseClassId = cs.CourseClassId,
+                      CourseClassName = cs.CourseClass.Name,
+                      CourseName = cs.CourseClass.Course != null ? cs.CourseClass.Course.Name : "N/A",
+                      CoachId = cs.CoachId,
+                      CoachName = cs.Coach != null ? cs.Coach.FullName : "N/A",
+                      ScheduleDate = cs.ScheduleDate,
 
-            if (!list.Any())
-                return Ok(Array.Empty<ClassScheduleDto>());
+                      // StartTime và EndTime đã được ánh xạ vào ClassScheduleDto
+                      StartTime = cs.Pattern.StartTime,
+                      EndTime = cs.Pattern.EndTime,
 
-            return Ok(list);
+                      //Location = cs.Location // Ánh xạ Location nếu có trong ClassSchedule entity
+                  })
+                  .OrderBy(cs => cs.ScheduleDate)
+                  // SỬA DÒNG NÀY: Sắp xếp theo thuộc tính StartTime CỦA ClassScheduleDto
+                  .ThenBy(cs => cs.StartTime) // <-- CHÍNH XÁC LÀ cs.StartTime (của DTO)
+                  .ToListAsync();
+
+            if (!schedules.Any())
+            {
+                return NotFound("Không tìm thấy lịch học nào cho lớp này.");
+            }
+
+            return Ok(schedules);
         }
 
 
@@ -211,7 +218,7 @@ namespace NETZONE_BackEnd.Controllers
                     ScheduleDate = cs.ScheduleDate,
                     StartTime = cs.Pattern.StartTime, // Lấy từ Pattern
                     EndTime = cs.Pattern.EndTime,     // Lấy từ Pattern
-                    Location = cs.Location,            // Ánh xạ Location nếu có trong ClassSchedule entity
+                    //Location = cs.Location,            // Ánh xạ Location nếu có trong ClassSchedule entity
                     CurrentUserIsPresent = cs.Attendances  // logic để lấy trạng thái điểm danh của học viên hiện tại
                                              .Where(a => a.StudentId == studentId)
                                              .Select(a => (bool?)a.IsPresent)
