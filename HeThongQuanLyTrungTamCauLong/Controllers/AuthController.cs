@@ -1,14 +1,16 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using NETZONE_BackEnd.Data;
+using NETZONE_Shared.Models;
+using Newtonsoft.Json;
+using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using NETZONE_Shared.Models;
-using Newtonsoft.Json;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
-using NETZONE_BackEnd.Data;
+using System.Web;
 namespace ASM.API.Controllers
 {
 
@@ -20,6 +22,7 @@ namespace ASM.API.Controllers
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly IConfiguration _configuration;
         private readonly ApplicationDbContext _context;
+        private readonly IEmailSender _emailSender;
 
 
         // Trong AuthController:
@@ -30,13 +33,15 @@ namespace ASM.API.Controllers
             SignInManager<ApplicationUser> signInManager,
             IConfiguration configuration,
             ApplicationDbContext context,
-            IWebHostEnvironment environment)     // ← inject IWebHostEnvironment
+            IWebHostEnvironment environment,
+            IEmailSender emailSender)     // ← inject IWebHostEnvironment
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _configuration = configuration;
             _context = context;
             _environment = environment;           // ← gán vào field
+            _emailSender = emailSender;
         }
 
         [Authorize]
@@ -313,5 +318,72 @@ namespace ASM.API.Controllers
         //        await _context.SaveChangesAsync();
         //        return NoContent();
         //    }
+        [HttpPost("forgot-password")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto forgotPasswordDto)
+        {
+            var user = await _userManager.FindByEmailAsync(forgotPasswordDto.Email);
+            if (user == null)
+            {
+                return Ok(new { message = "Nếu email của bạn tồn tại trong hệ thống, chúng tôi đã gửi một link để reset mật khẩu." });
+            }
+
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var encodedToken = HttpUtility.UrlEncode(token);
+
+            var resetLink = $"https://localhost:7263/reset-password?email={user.Email}&token={encodedToken}";
+
+            await _emailSender.SendEmailAsync(
+                forgotPasswordDto.Email,
+                "Yêu cầu reset mật khẩu",
+                $"Vui lòng reset mật khẩu của bạn bằng cách <a href='{resetLink}'>nhấn vào đây</a>.");
+
+            return Ok(new { message = "Nếu email của bạn tồn tại trong hệ thống, chúng tôi đã gửi một link để reset mật khẩu." });
+        }
+
+        [HttpPost("reset-password")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto resetPasswordDto)
+        {
+            var user = await _userManager.FindByEmailAsync(resetPasswordDto.Email);
+            if (user == null)
+            {
+                return BadRequest(new { message = "Yêu cầu không hợp lệ." });
+            }
+
+            // SỬA LỖI: Bỏ dòng giải mã token ở đây.
+            // var decodedToken = HttpUtility.UrlDecode(resetPasswordDto.Token);
+
+            // Dùng token trực tiếp từ DTO vì Blazor đã tự động giải mã nó.
+            var result = await _userManager.ResetPasswordAsync(user, resetPasswordDto.Token, resetPasswordDto.Password);
+
+            if (result.Succeeded)
+            {
+                return Ok(new { message = "Mật khẩu của bạn đã được reset thành công." });
+            }
+
+            // Trả về lỗi cụ thể từ Identity để dễ debug hơn (nếu muốn)
+            // Ví dụ: "Invalid token."
+            return BadRequest(result.Errors);
+        }
+        public class ForgotPasswordDto
+        {
+            [Required]
+            [EmailAddress]
+            public string Email { get; set; }
+        }
+        public class ResetPasswordDto
+        {
+            [Required]
+            [EmailAddress]
+            public string Email { get; set; }
+
+            [Required]
+            public string Token { get; set; }
+
+            [Required]
+            [StringLength(100, MinimumLength = 6)]
+            public string Password { get; set; }
+        }
     }
 }

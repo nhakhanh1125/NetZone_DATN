@@ -1,6 +1,11 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NETZONE_BackEnd.Data;
+using NETZONE_BackEnd.Configuration;
+using NETZONE_BackEnd.Services; 
+using NETZONE_Shared.DTOs.PayOS;
+using NETZONE_Shared.DTOs.Certificate;
+using NETZONE_Shared.DTOs.Feedback;
 using NETZONE_Shared.Models;
 using NETZONE_Shared.DTOs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,12 +16,15 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection;
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
+
 
 using System;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Thêm dịch vụ HttpClient để gọi PayOS API
+builder.Services.Configure<PayosConfig>(builder.Configuration.GetSection("PayOS"));
+builder.Services.AddHttpClient<PayosService>();
 // CORS: Cho phép Blazor (https://localhost:7263) gọi đến API
 builder.Services.AddCors(options =>
 {
@@ -54,8 +62,12 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
 })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
-
- //✅ AUTH: Dùng JWT là mặc định (không phải Cookie)
+// Dọn pending booking quá hạn
+builder.Services.AddHostedService<ExpiredBookingCleanupService>();
+// Forgot Password
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+builder.Services.AddTransient<IEmailSender, EmailSender>();
+//✅ AUTH: Dùng JWT là mặc định (không phải Cookie)
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -114,12 +126,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseCors(builder =>
-{
-    builder.AllowAnyOrigin()
-           .AllowAnyMethod()
-           .AllowAnyHeader();
-});
+//app.UseCors(builder =>
+//{
+//    builder.AllowAnyOrigin()
+//           .AllowAnyMethod()
+//           .AllowAnyHeader();
+//});
 app.UseStaticFiles();
 app.UseHttpsRedirection();
 

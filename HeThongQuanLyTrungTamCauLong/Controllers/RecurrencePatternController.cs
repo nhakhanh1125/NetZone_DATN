@@ -82,15 +82,42 @@ using NETZONE_Shared.Models;
             return Ok(dto);
         }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var p = await _db.RecurrencePatterns.FindAsync(id);
-            if (p == null) return NotFound();
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        // 1) Tìm pattern
+        var pattern = await _db.RecurrencePatterns.FindAsync(id);
+        if (pattern == null)
+            return NotFound();
 
-            _db.RecurrencePatterns.Remove(p);
-            await _db.SaveChangesAsync();
-            return NoContent();
-        }
+        // 2) Lấy tất cả schedules dùng pattern này
+        var schedules = await _db.ClassSchedules
+                                 .Where(cs => cs.PatternId == id)
+                                 .ToListAsync();
+
+        // 3) Lấy tất cả bookings liên quan (nếu có)
+        var bookingIds = schedules
+                            .Where(s => s.CourtBookingId != 0)
+                            .Select(s => s.CourtBookingId)
+                            .ToList();
+
+        var bookings = await _db.CourtBookings
+                                .Where(b => bookingIds.Contains(b.Id))
+                                .ToListAsync();
+
+        // 4) Xoá hết bookings, sau đó xoá schedules
+        if (bookings.Any())
+            _db.CourtBookings.RemoveRange(bookings);
+
+        if (schedules.Any())
+            _db.ClassSchedules.RemoveRange(schedules);
+
+        // 5) Cuối cùng xoá pattern
+        _db.RecurrencePatterns.Remove(pattern);
+
+        await _db.SaveChangesAsync();
+        return NoContent();
     }
+
+}
 

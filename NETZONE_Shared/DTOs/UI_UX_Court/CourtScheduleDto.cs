@@ -1,0 +1,15 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace NETZONE_Shared.DTOs.UI_UX_Court
+{
+    public class CourtScheduleDto
+    {
+        public int CourtId { get; set; }
+        public string CourtName { get; set; }
+        public List<TimeSlotStatus> Schedule { get; set; } = new List<TimeSlotStatus>();
+    }
+}
