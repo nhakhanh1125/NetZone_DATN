@@ -28,6 +28,7 @@ namespace NETZONE_Shared.DTOs
         public bool? CurrentUserIsPresent { get; set; }
         public string? CourtName { get; set; }
         public string? CourtLocation { get; set; }
+        public string? LessonComment { get; set; }
     }
 
 

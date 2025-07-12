@@ -25,6 +25,7 @@
 
         public string? CoachName { get; set; }
 
+
         // Ngày bắt đầu lớp học
         public DateTime StartDate { get; set; }
 
@@ -35,7 +36,7 @@
         // Thuộc tính phụ để biết có còn đăng ký được không
         public bool IsRegistrationOpen =>
             DateTime.UtcNow >= RegistrationStart && DateTime.UtcNow <= RegistrationEnd;
-    }
+
 
     // DTO để hiển thị chi tiết một khóa học
     public class CourseDetailsDto

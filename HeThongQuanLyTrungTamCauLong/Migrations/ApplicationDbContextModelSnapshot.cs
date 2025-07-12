@@ -808,6 +808,36 @@ namespace NETZONE_BackEnd.Migrations
                     b.ToTable("LeaderBoards");
                 });
 
+            modelBuilder.Entity("NETZONE_Shared.Models.LessonComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ClassScheduleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("ClassScheduleId");
+
+                    b.ToTable("LessonComments");
+                });
+
             modelBuilder.Entity("NETZONE_Shared.Models.MembershipBenefit", b =>
                 {
                     b.Property<int>("Id")
@@ -1606,6 +1636,25 @@ namespace NETZONE_BackEnd.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NETZONE_Shared.Models.LessonComment", b =>
+                {
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NETZONE_Shared.Models.ClassSchedule", "ClassSchedule")
+                        .WithMany()
+                        .HasForeignKey("ClassScheduleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("ClassSchedule");
                 });
 
             modelBuilder.Entity("NETZONE_Shared.Models.MembershipBenefit", b =>

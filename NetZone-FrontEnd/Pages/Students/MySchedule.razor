@@ -52,7 +52,6 @@ else
     </div>
 }
 
-<!-- Modal để hiển thị chi tiết lịch học -->
 @if (isModalVisible)
 {
     <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
@@ -74,27 +73,43 @@ else
                                 <ul class="list-unstyled">
                                     @foreach (var schedule in group.OrderBy(s => s.StartTime))
                                     {
-                                        <li class="d-flex justify-content-between align-items-center mb-1 p-2 rounded @GetAttendanceRowClass(schedule)">
-                                            <span>
-                                                <span class="oi oi-clock me-2"></span>
-                                                @schedule.StartTime.ToString(@"hh\:mm") - @schedule.EndTime.ToString(@"hh\:mm")
-                                            </span>
+                                        <li class="mb-2 p-2 rounded @GetAttendanceRowClass(schedule)">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span>
+                                                    <span class="oi oi-clock me-2"></span>
+                                                    @schedule.StartTime.ToString(@"hh\:mm") - @schedule.EndTime.ToString(@"hh\:mm")
+                                                </span>
 
-                                            @* --- HIỂN THỊ TRẠNG THÁI ĐIỂM DANH --- *@
-                                            @if (schedule.CurrentUserIsPresent.HasValue)
-                                            {
-                                                if (schedule.CurrentUserIsPresent.Value)
+                                                @if (schedule.CurrentUserIsPresent.HasValue)
                                                 {
-                                                    <span class="badge bg-success">Có mặt</span>
+                                                    if (schedule.CurrentUserIsPresent.Value)
+                                                    {
+                                                        <span class="badge bg-success">Có mặt</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-danger">Vắng mặt</span>
+                                                    }
                                                 }
                                                 else
                                                 {
-                                                    <span class="badge bg-danger">Vắng mặt</span>
+                                                    <span class="badge bg-secondary">Chưa điểm danh</span>
                                                 }
-                                            }
-                                            else
+                                            </div>
+
+                                            @* << HIỂN THỊ THÊM THÔNG TIN SÂN >> *@
+                                            <div class="small text-muted mt-1">
+                                                <span class="oi oi-map-marker me-1"></span>
+                                                Sân: @schedule.CourtName (@schedule.CourtLocation)
+                                            </div>
+
+                                            @* << HIỂN THỊ THÊM NHẬN XÉT CỦA COACH >> *@
+                                            @if (!string.IsNullOrWhiteSpace(schedule.LessonComment))
                                             {
-                                                <span class="badge bg-secondary">Chưa điểm danh</span>
+                                                <div class="mt-2 p-2 bg-light border rounded">
+                                                    <strong class="text-primary"><span class="oi oi-comment-square me-2"></span>Nhận xét của HLV:</strong>
+                                                    <p class="mb-0 ms-1">"@schedule.LessonComment"</p>
+                                                </div>
                                             }
                                         </li>
                                     }

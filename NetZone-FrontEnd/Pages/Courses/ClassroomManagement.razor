@@ -20,7 +20,6 @@
 
 <h2 class="mb-4 text-primary">Bảng điều khiển Quản trị</h2>
 
-<!-- Phần Quản lý Lớp học (Giữ nguyên) -->
 <div class="card shadow-sm mb-5">
     <div class="card-header">
         <h4><span class="oi oi-project me-2"></span>Quản lý Lớp học</h4>
@@ -75,25 +74,71 @@
     </div>
 </div>
 
-<!-- Form Thêm/Sửa Lớp học -->
 @if (ShowForm)
 {
     <div class="card shadow-lg p-4 mb-5 bg-light">
         <h3 class="mb-4">@(EditingClass.Id == 0 ? "Thêm Lớp học mới" : "Chỉnh sửa Lớp học")</h3>
         <EditForm Model="EditingClass" OnValidSubmit="SaveCourseClass">
             <DataAnnotationsValidator />
-            <ValidationSummary class="alert alert-danger" />
 
             <div class="row g-3">
-                <div class="col-md-6"><label class="form-label">Tên lớp:</label><InputText class="form-control" @bind-Value="EditingClass.Name" /></div>
-                <div class="col-md-6"><label class="form-label">ID Huấn luyện viên:</label><InputText class="form-control" @bind-Value="CoachIdString" /></div>
-                <div class="col-md-6"><label class="form-label">ID Khóa học:</label><InputNumber class="form-control" @bind-Value="EditingClass.CourseId" /></div>
-                <div class="col-md-6"><label class="form-label">Sức chứa:</label><InputNumber class="form-control" @bind-Value="EditingClass.Capacity" /></div>
+                <div class="col-md-12">
+                    <label class="form-label">Tên lớp:</label>
+                    <InputText class="form-control" @bind-Value="EditingClass.Name" />
+                    <ValidationMessage For="@(() => EditingClass.Name)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Huấn luyện viên:</label>
+                    <InputSelect class="form-select" @bind-Value="EditingClass.CoachId">
+                        <option value="@Guid.Empty">-- Chọn huấn luyện viên --</option>
+                        @if (_allCoaches != null)
+                        {
+                            @foreach (var coach in _allCoaches)
+                            {
+                                <option value="@coach.Id">@coach.FullName (@coach.Email)</option>
+                            }
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="@(() => EditingClass.CoachId)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Khóa học:</label>
+                    <InputSelect class="form-select" @bind-Value="EditingClass.CourseId">
+                        <option value="0">-- Chọn khóa học --</option>
+                        @if (_allCourses != null)
+                        {
+                            @foreach (var course in _allCourses)
+                            {
+                                <option value="@course.Id">@course.Name</option>
+                            }
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="@(() => EditingClass.CourseId)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Sức chứa:</label>
+                    <InputNumber class="form-control" @bind-Value="EditingClass.Capacity" />
+                    <ValidationMessage For="@(() => EditingClass.Capacity)" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Trạng thái:</label>
+                    <InputSelect class="form-select" @bind-Value="EditingClass.Status">
+                        <option value="Scheduled">Lên lịch (Scheduled)</option>
+                        <option value="Ongoing">Đang diễn ra (Ongoing)</option>
+                        <option value="Completed">Hoàn thành (Completed)</option>
+                        <option value="Cancelled">Đã hủy (Cancelled)</option>
+                    </InputSelect>
+                    <ValidationMessage For="@(() => EditingClass.Status)" />
+                </div>
+
                 <div class="col-md-6"><label class="form-label">Ngày bắt đầu đăng ký:</label><InputDate class="form-control" @bind-Value="EditingClass.RegistrationStart" /></div>
                 <div class="col-md-6"><label class="form-label">Ngày kết thúc đăng ký:</label><InputDate class="form-control" @bind-Value="EditingClass.RegistrationEnd" /></div>
                 <div class="col-md-6"><label class="form-label">Ngày bắt đầu lớp:</label><InputDate class="form-control" @bind-Value="EditingClass.StartDate" /></div>
                 <div class="col-md-6"><label class="form-label">Ngày kết thúc lớp:</label><InputDate class="form-control" @bind-Value="EditingClass.EndDate" /></div>
-                <div class="col-12"><label class="form-label">Trạng thái:</label><InputText class="form-control" @bind-Value="EditingClass.Status" /></div>
             </div>
 
             <div class="mt-4">
@@ -105,7 +150,6 @@
 }
 
 
-<!-- Phần Quản lý Đăng ký (ĐÃ SỬA LẠI) -->
 <div class="card shadow-sm">
     <div class="card-header">
         <h4><span class="oi oi-task me-2"></span>Quản lý Đăng ký</h4>
@@ -165,7 +209,6 @@
 </div>
 
 
-<!-- Modal xem lịch học -->
 @if (ShowSchedulesModal)
 {
     <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
@@ -195,11 +238,8 @@
     private IEnumerable<CourseClassDto> FilteredCourseClasses => allCourseClasses.Where(c => string.IsNullOrWhiteSpace(ClassSearchTerm) || (c.Name != null && c.Name.Contains(ClassSearchTerm, StringComparison.OrdinalIgnoreCase)));
     private bool ShowForm = false;
     private CourseClassDto EditingClass = new();
-    private string CoachIdString
-    {
-        get => EditingClass.CoachId == Guid.Empty ? string.Empty : EditingClass.CoachId.ToString();
-        set { if (Guid.TryParse(value, out var parsed)) { EditingClass.CoachId = parsed; } }
-    }
+    private List<CourseDto> _allCourses = new();
+    private List<UserDto> _allCoaches = new();
 
     // --- Logic cho Quản lý Đăng ký ---
     private List<CourseRegistrationDto> allRegistrations = new();
@@ -226,9 +266,15 @@
         {
             var classTask = Http.GetFromJsonAsync<List<CourseClassDto>>("api/CourseClasses");
             var registrationTask = RegistrationService.GetAllRegistrationsAsync();
-            await Task.WhenAll(classTask, registrationTask);
+            var coursesTask = Http.GetFromJsonAsync<List<CourseDto>>("api/courses?onlyActive=true");
+            var coachesTask = Http.GetFromJsonAsync<List<UserDto>>("api/UserManagement/search?roleName=Coach");
+
+            await Task.WhenAll(classTask, registrationTask, coursesTask, coachesTask);
+
             allCourseClasses = classTask.Result ?? new();
             allRegistrations = registrationTask.Result ?? new();
+            _allCourses = coursesTask.Result ?? new();
+            _allCoaches = coachesTask.Result ?? new();
         }
         catch (Exception ex)
         {
@@ -258,7 +304,6 @@
 
     private void EditCourseClass(CourseClassDto courseClass)
     {
-        // Copy properties to avoid modifying the original object in the list
         EditingClass = new CourseClassDto
             {
                 Id = courseClass.Id,
@@ -280,7 +325,19 @@
         HttpResponseMessage response;
         if (EditingClass.Id == 0)
         {
-            response = await Http.PostAsJsonAsync("api/CourseClasses", EditingClass);
+            var createDto = new CourseClassCreateDto
+                {
+                    Name = EditingClass.Name,
+                    CourseId = EditingClass.CourseId,
+                    CoachId = EditingClass.CoachId,
+                    Capacity = EditingClass.Capacity,
+                    RegistrationStart = EditingClass.RegistrationStart,
+                    RegistrationEnd = EditingClass.RegistrationEnd,
+                    StartDate = EditingClass.StartDate,
+                    EndDate = EditingClass.EndDate,
+                    Status = EditingClass.Status
+                };
+            response = await Http.PostAsJsonAsync("api/CourseClasses", createDto);
         }
         else
         {
@@ -291,6 +348,7 @@
         {
             ShowForm = false;
             await LoadAllData();
+            StateHasChanged();
         }
         else
         {
@@ -299,11 +357,29 @@
         }
     }
 
-    private async Task CancelCourseClass(int id) { /* Triển khai nếu cần */ }
     private async Task GenerateClassSchedules(int classId)
     {
         Navigation.NavigateTo($"/admin/classes/{classId}");
     }
+
+=======
+    private async Task CancelCourseClass(int id)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>("confirm", "Bạn có chắc muốn hủy lớp học này không?");
+        if (confirmed)
+        {
+            var response = await Http.PutAsync($"api/CourseClasses/{id}/cancel", null);
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadAllData();
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("alert", "Hủy lớp thất bại.");
+            }
+        }
+    }
+
 
 
     private void CloseSchedulesModal() { ShowSchedulesModal = false; }
