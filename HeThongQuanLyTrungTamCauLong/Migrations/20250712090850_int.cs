@@ -122,7 +122,8 @@ namespace NETZONE_BackEnd.Migrations
                     DurationMonths = table.Column<int>(type: "int", nullable: false),
                     CategoryId = table.Column<int>(type: "int", nullable: false),
                     isActive = table.Column<bool>(type: "bit", nullable: false),
-                    Level = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    Level = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ImageUrl = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -682,10 +683,13 @@ namespace NETZONE_BackEnd.Migrations
                     UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CourseId = table.Column<int>(type: "int", nullable: false),
                     CourseClassId = table.Column<int>(type: "int", nullable: true),
+                    Title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    AcademicYear = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    IssuedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     IssuedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CertificateCode = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CertificateCode = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     FileUrl = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    Status = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -863,8 +867,16 @@ namespace NETZONE_BackEnd.Migrations
                     BookingDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     StartTime = table.Column<TimeSpan>(type: "time", nullable: false),
                     EndTime = table.Column<TimeSpan>(type: "time", nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
+                    OriginalPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     Price = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    BookingTime = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Status = table.Column<int>(type: "int", nullable: false),
+                    PayosPaymentId = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    PayosPaymentLink = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    PayosOrderStatus = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    PayosTransactionId = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    PayosPaidAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PayosWebhookStatus = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     RecurringPackageId = table.Column<int>(type: "int", nullable: true)
                 },
                 constraints: table =>

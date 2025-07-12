@@ -12,8 +12,8 @@ using NETZONE_BackEnd.Data;
 namespace NETZONE_BackEnd.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250711090948_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20250712090850_int")]
+    partial class @int
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -501,6 +501,9 @@ namespace NETZONE_BackEnd.Migrations
 
                     b.Property<int>("DurationMonths")
                         .HasColumnType("int");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Level")
                         .IsRequired()

@@ -1,5 +1,6 @@
 ﻿@page "/management"
 @attribute [Authorize(Roles = "Admin")]
+@inject NavigationManager Navigation
 
 @* Bổ sung các inject service cần thiết *@
 @inject HttpClient Http
@@ -60,10 +61,10 @@
                                 <td>@courseClass.CourseName</td>
                                 <td>@courseClass.Status</td>
                                 <td class="text-center">
-                                    <button class="btn btn-sm btn-info me-1" @onclick="() => ShowClassSchedules(courseClass.Id, courseClass.Name)" title="Xem lịch học"><i class="oi oi-calendar"></i></button>
-                                    <button class="btn btn-sm btn-success me-1" @onclick="() => GenerateClassSchedules(courseClass.Id)" title="Tạo lịch học"><i class="oi oi-timer"></i></button>
-                                    <button class="btn btn-sm btn-warning me-1" @onclick="() => EditCourseClass(courseClass)" title="Chỉnh sửa"><i class="oi oi-pencil"></i></button>
-                                    <button class="btn btn-sm btn-danger" @onclick="() => CancelCourseClass(courseClass.Id)" title="Hủy lớp"><i class="oi oi-circle-x"></i></button>
+
+                                    <button class="btn btn-sm btn-success me-1" @onclick="() => GenerateClassSchedules(courseClass.Id)" title="Tạo và xem lịch học"><i class="oi oi-timer">Tạo và xem lịch học</i></button>
+                                    <button class="btn btn-sm btn-warning me-1" @onclick="() => EditCourseClass(courseClass)" title="Chỉnh sửa"><i class="oi oi-pencil">Chỉnh sửa</i></button>
+                                    <button class="btn btn-sm btn-danger" @onclick="() => CancelCourseClass(courseClass.Id)" title="Hủy lớp"><i class="oi oi-circle-x"></i>Hủy lớp</button>
                                 </td>
                             </tr>
                         }
@@ -299,8 +300,12 @@
     }
 
     private async Task CancelCourseClass(int id) { /* Triển khai nếu cần */ }
-    private async Task GenerateClassSchedules(int classId) { /* Triển khai nếu cần */ }
-    private async Task ShowClassSchedules(int classId, string className) { /* Triển khai nếu cần */ }
+    private async Task GenerateClassSchedules(int classId)
+    {
+        Navigation.NavigateTo($"/admin/classes/{classId}");
+    }
+
+
     private void CloseSchedulesModal() { ShowSchedulesModal = false; }
 
     // --- HÀM XỬ LÝ CHO ĐĂNG KÝ ---

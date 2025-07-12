@@ -1,20 +1,83 @@
-﻿// Controllers/CoursesController.cs
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NETZONE_BackEnd.Data;
 using NETZONE_Shared.DTOs;
-
 using NETZONE_Shared.Models;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 
 [ApiController]
 [Route("api/[controller]")]
 public class CoursesController : ControllerBase
 {
     private readonly ApplicationDbContext _db;
-    public CoursesController(ApplicationDbContext db) => _db = db;
+    private readonly IWebHostEnvironment _env;
 
+    public CoursesController(ApplicationDbContext db, IWebHostEnvironment env)
+    {
+        _db = db;
+        _env = env;
+    }
+ [HttpGet("all")]
+    public async Task<ActionResult<IEnumerable<CourseDto>>> GetCourses(
+       [FromQuery] CourseQueryParameters q)
+    {
+        var query = _db.Courses
+            .Include(c => c.Category)
+            .Include(c => c.CourseReviews)
+            .AsQueryable();
+
+        // Lọc theo danh mục
+        if (q.CategoryId.HasValue)
+            query = query.Where(c => c.CategoryId == q.CategoryId);
+
+        // Lọc theo level
+        if (!string.IsNullOrEmpty(q.Level))
+            query = query.Where(c => c.Level == q.Level);
+
+        // Lọc theo trạng thái mở đăng ký
+        if (q.IsRegistrationOpen.HasValue && q.IsRegistrationOpen.Value)
+        {
+            var now = DateTime.UtcNow;
+            query = query.Where(c => c.Classes.Any(cl =>
+                cl.RegistrationStart <= now && cl.RegistrationEnd >= now));
+        }
+
+        // Lọc theo rating tối thiểu
+        if (q.MinRating.HasValue)
+            query = query.Where(c =>
+                c.CourseReviews.Any() &&
+                c.CourseReviews.Average(r => r.Rating) >= q.MinRating.Value);
+
+        // Tìm kiếm theo tên
+        if (!string.IsNullOrEmpty(q.SearchTerm))
+            query = query.Where(c =>
+                c.Name.Contains(q.SearchTerm));
+
+        // Lấy dữ liệu và ánh xạ sang DTO
+        var result = await query
+            .Select(c => new CourseDto1
+            {
+                Id = c.Id,
+                Name = c.Name,
+                Description = c.Description,
+                Price = c.Price,
+                Level = c.Level,
+                ImageUrl = c.ImageUrl,
+                CategoryId = c.CategoryId,
+                CategoryName = c.Category.Name,
+                AverageRating = c.CourseReviews.Any()
+                    ? c.CourseReviews.Average(r => r.Rating)
+                    : 0,
+                IsRegistrationOpen = c.Classes.Any(cl =>
+                    cl.RegistrationStart <= DateTime.UtcNow
+                    && cl.RegistrationEnd >= DateTime.UtcNow)
+            })
+            .ToListAsync();
+
+        return Ok(result);
+    }
     // GET: api/courses
     [HttpGet]
     public async Task<ActionResult<IEnumerable<CourseDto>>> GetAll([FromQuery] bool onlyActive = true)
@@ -33,14 +96,14 @@ public class CoursesController : ControllerBase
                 DurationMonths = c.DurationMonths,
                 CategoryId = c.CategoryId,
                 IsActive = c.isActive,
-                Level = c.Level
+                Level = c.Level,
+                ImageUrl = c.ImageUrl
             })
             .ToListAsync();
 
         return Ok(list);
     }
 
-    // GET: api/courses/5
     [HttpGet("{id:int}")]
     public async Task<ActionResult<CourseDto>> GetById(int id)
     {
@@ -55,7 +118,8 @@ public class CoursesController : ControllerBase
                 DurationMonths = c.DurationMonths,
                 CategoryId = c.CategoryId,
                 IsActive = c.isActive,
-                Level = c.Level
+                Level = c.Level,
+                ImageUrl = c.ImageUrl
             })
             .FirstOrDefaultAsync();
 
@@ -63,7 +127,6 @@ public class CoursesController : ControllerBase
         return Ok(c);
     }
 
-    // POST: api/courses
     [HttpPost]
     public async Task<ActionResult<CourseDto>> Create([FromBody] CreateCourseDto dto)
     {
@@ -78,13 +141,14 @@ public class CoursesController : ControllerBase
             DurationMonths = dto.DurationMonths,
             CategoryId = dto.CategoryId,
             isActive = dto.IsActive,
-            Level = dto.Level
+            Level = dto.Level,
+            ImageUrl = dto.ImageUrl // Đường dẫn ảnh (nếu có)
         };
 
         _db.Courses.Add(entity);
         await _db.SaveChangesAsync();
 
-        var result = new CourseDto
+        return Ok(new CourseDto
         {
             Id = entity.Id,
             Name = entity.Name,
@@ -93,27 +157,20 @@ public class CoursesController : ControllerBase
             DurationMonths = entity.DurationMonths,
             CategoryId = entity.CategoryId,
             IsActive = entity.isActive,
-            Level = entity.Level
-        };
-
-        return Ok();
+            Level = entity.Level,
+            ImageUrl = entity.ImageUrl
+        });
     }
 
-    // PUT: api/courses/5
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateCourseDto dto)
     {
-        if (id != dto.Id)
-            return BadRequest("ID không khớp.");
-
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
+        if (id != dto.Id) return BadRequest("ID không khớp.");
+        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var entity = await _db.Courses.FindAsync(id);
-        if (entity == null)
-            return NotFound();
+        if (entity == null) return NotFound();
 
-        // Map từng trường
         entity.Name = dto.Name;
         entity.Description = dto.Description;
         entity.Price = dto.Price;
@@ -121,33 +178,70 @@ public class CoursesController : ControllerBase
         entity.CategoryId = dto.CategoryId;
         entity.isActive = dto.IsActive;
         entity.Level = dto.Level;
+        entity.ImageUrl = dto.ImageUrl;
 
         _db.Courses.Update(entity);
         await _db.SaveChangesAsync();
+
         return Ok();
     }
 
-    // DELETE: api/courses/5
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
         var course = await _db.Courses.FindAsync(id);
-        if (course == null)
-            return NotFound();
+        if (course == null) return NotFound();
 
-        // Check FK
         bool hasClasses = await _db.CourseClasses.AnyAsync(cc => cc.CourseId == id);
         if (hasClasses)
             return BadRequest(new { message = "Không thể xóa: đã có lớp liên quan." });
 
-        // Soft-delete
         course.isActive = false;
         _db.Courses.Update(course);
         await _db.SaveChangesAsync();
-        return Ok();
-    }
 
-    // GET: api/courses/public - Lấy danh sách khóa học công khai
+        return Ok();
+    }    // POST: api/courses/upload-image
+         // POST: api/courses/upload-image
+    [HttpPost("upload-image")]
+    [RequestSizeLimit(10_000_000)]
+    public async Task<IActionResult> UploadImage(IFormFile file)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest("Ảnh không hợp lệ.");
+
+        // Thư mục wwwroot/uploads/courses
+        var uploadsDir = Path.Combine(_env.WebRootPath!, "uploads", "courses");
+        Directory.CreateDirectory(uploadsDir);
+
+        // Lấy tên gốc, chỉ giữ tối đa 10 ký tự, bỏ khoảng trắng và ký tự đặc biệt
+        var original = Path.GetFileNameWithoutExtension(file.FileName);
+        var cleaned = Regex.Replace(original, @"[^\w\-]", "");
+        if (cleaned.Length > 10) cleaned = cleaned.Substring(0, 10);
+
+        // Suffix bằng timestamp ổn định, cũng ngắn gọn
+        var timestamp = DateTime.Now.ToString("yyyyMMddHHmmss");
+
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var fileName = $"{cleaned}_{timestamp}{ext}";
+
+        var savePath = Path.Combine(uploadsDir, fileName);
+
+        try
+        {
+            using var stream = new FileStream(savePath, FileMode.Create);
+            await file.CopyToAsync(stream);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Lỗi khi lưu ảnh: {ex.Message}");
+        }
+
+        // Trả về đường dẫn public
+        var url = $"{Request.Scheme}://{Request.Host}/uploads/courses/{fileName}";
+        return Ok(new { ImageUrl = url });
+    }
+    // === GET PUBLIC COURSES ===
     [HttpGet("public")]
     [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<CourseListDto>>> GetPublicCourses()
@@ -162,16 +256,18 @@ public class CoursesController : ControllerBase
                 Description = c.Description,
                 Price = c.Price,
                 Level = c.Level,
-                CategoryName = c.Category.Name
+                CategoryName = c.Category.Name,
+                ImageUrl = c.ImageUrl
             }).ToListAsync();
         return Ok(courses);
     }
 
-    // GET: api/courses/public/{id} - Lấy chi tiết khóa học công khai
+    // GET: api/courses/public/{id}
     [HttpGet("public/{id:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<CourseDetailsDto>> GetPublicCourseDetails(int id)
     {
+        // Lấy userId nếu đã đăng nhập (dùng để kiểm tra đã đăng ký lớp nào chưa)
         var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
         Guid.TryParse(userIdString, out var userId);
 
@@ -182,6 +278,7 @@ public class CoursesController : ControllerBase
                 .ThenInclude(cc => cc.Coach)
             .Include(c => c.Classes!)
                 .ThenInclude(cc => cc.Registrations)
+            .Include(c => c.CourseReviews)    // Để tính AverageRating
             .Select(c => new CourseDetailsDto
             {
                 Id = c.Id,
@@ -190,25 +287,38 @@ public class CoursesController : ControllerBase
                 Price = c.Price,
                 Level = c.Level,
                 CategoryName = c.Category.Name,
-                Classes = c.Classes!.Select(cc => new PublicCourseClassDto 
-                {
-                    Id = cc.Id,
-                    Name = cc.Name,
-                    CoachName = cc.Coach.FullName,
-                    Capacity = cc.Capacity,
-                    RegisteredCount = cc.Registrations!.Count()
-                }).ToList(),
-                IsRegisteredByCurrentUser = (userId != Guid.Empty) &&
-                                            c.Classes.Any(cl => cl.Registrations.Any(r => r.StudentId == userId))
-            }).FirstOrDefaultAsync();
+                ImageUrl = c.ImageUrl,
+                AverageRating = c.CourseReviews.Any()
+                    ? Math.Round(c.CourseReviews.Average(r => r.Rating), 1)
+                    : 0.0,  // Hoặc để null nếu DTO dùng double?
+                Classes = c.Classes!
+                    .Select(cc => new PublicCourseClassDto
+                    {
+                        Id = cc.Id,
+                        Name = cc.Name,
+                        CoachName = cc.Coach.FullName,
+                        Capacity = cc.Capacity,
+                        RegisteredCount = cc.Registrations!.Count(),
+                        RegistrationStart = cc.RegistrationStart,
+                        RegistrationEnd = cc.RegistrationEnd
+                        //Status = cc.Status
+                    })
+                    .OrderBy(cc => cc.RegistrationStart)
+                    .ToList(),
+                IsRegisteredByCurrentUser = (userId != Guid.Empty)
+                    && c.Classes.Any(cl => cl.Registrations.Any(r => r.StudentId == userId))
+            })
+            .FirstOrDefaultAsync();
 
-        if (courseDetails == null) return NotFound();
+        if (courseDetails == null)
+            return NotFound(new { message = "Khóa học không tồn tại hoặc đã bị khóa." });
+
         return Ok(courseDetails);
     }
 
-    // GET: api/courses/my-courses - Lấy các khóa học đã đăng ký của user
+
     [HttpGet("my-courses")]
-    [Authorize] // Yêu cầu phải đăng nhập
+    [Authorize]
     public async Task<ActionResult<IEnumerable<MyCourseDto>>> GetMyRegisteredCourses()
     {
         var studentIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -219,7 +329,7 @@ public class CoursesController : ControllerBase
 
         var registeredCourses = await _db.CourseRegistrations
             .Where(cr => cr.StudentId == studentId)
-            .Include(cr => cr.CourseClass.Course) // Nối bảng để lấy tên khóa học
+            .Include(cr => cr.CourseClass.Course)
             .Select(cr => new MyCourseDto
             {
                 CourseId = cr.CourseClass.Course.Id,
@@ -234,8 +344,6 @@ public class CoursesController : ControllerBase
         return Ok(registeredCourses);
     }
 
-    // === API ĐỂ HỌC VIÊN GỬI ĐÁNH GIÁ ===
-    // POST: api/coursereviews/PostReview
     [HttpPost("PostReview")]
     [Authorize]
     public async Task<IActionResult> PostReview([FromBody] CourseReviewCreateDto createDto)
@@ -266,18 +374,16 @@ public class CoursesController : ControllerBase
         _db.CourseReviews.Add(review);
         await _db.SaveChangesAsync();
 
-        return Ok(new { message = "Gửi đánh giá thành công! Cảm ơn bạn." });
+        return Ok(new { message = "Gửi đánh giá thành công!" });
     }
 
-    // === API CHO ADMIN XEM ĐÁNH GIÁ ===
-    // GET: api/coursereviews/admin
     [HttpGet("admin")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<IEnumerable<CourseReviewAdminDto>>> GetReviewsForAdmin([FromQuery] string? searchTerm)
     {
         var query = _db.CourseReviews
-            .Include(r => r.Student)  // Nối bảng để lấy tên học viên
-            .Include(r => r.Course)   // Nối bảng để lấy tên khóa học
+            .Include(r => r.Student)
+            .Include(r => r.Course)
             .AsQueryable();
 
         if (!string.IsNullOrEmpty(searchTerm))
@@ -304,30 +410,26 @@ public class CoursesController : ControllerBase
         return Ok(reviews);
     }
 
-    // GET: api/courses/{courseId}/reviews - Lấy tất cả đánh giá của một khóa học
     [HttpGet("{courseId:int}/reviews")]
-    [AllowAnonymous] // Cho phép truy cập công khai
+    [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<CourseReviewAdminDto>>> GetReviewsForCourse(int courseId)
     {
-        // Kiểm tra xem khóa học có tồn tại và đang hoạt động không
         var courseExists = await _db.Courses.AnyAsync(c => c.Id == courseId && c.isActive);
         if (!courseExists)
-        {
             return NotFound("Không tìm thấy khóa học.");
-        }
 
         var reviews = await _db.CourseReviews
             .Where(r => r.CourseId == courseId)
-            .Include(r => r.Student) // Nối bảng để lấy tên học viên
+            .Include(r => r.Student)
             .OrderByDescending(r => r.CreatedAt)
-            .Select(r => new CourseReviewAdminDto // Có thể dùng lại DTO của Admin vì nó có đủ thông tin cần thiết
+            .Select(r => new CourseReviewAdminDto
             {
                 Id = r.Id,
                 Rating = r.Rating,
                 Comment = r.Comment,
                 CreatedAt = r.CreatedAt,
-                StudentName = r.Student.FullName ?? "Anonymous", // Hiển thị tên hoặc "Anonymous"
-                CourseName = "" // Không cần thiết ở đây
+                StudentName = r.Student.FullName ?? "Anonymous",
+                CourseName = ""
             })
             .ToListAsync();
 

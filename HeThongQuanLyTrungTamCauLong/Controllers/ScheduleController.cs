@@ -37,9 +37,14 @@ namespace NETZONE_BackEnd.Controllers
                                     .FirstOrDefaultAsync(c => c.Id == classId);
             if (cls == null) return NotFound();
 
-            // … your conflict checks …
-
             var court = await _context.Courts.FindAsync(courtId);
+            if (court == null) return NotFound();
+
+            // Tính 1 lần: loại bỏ các pattern trùng hệt nhau
+            var distinctPatterns = cls.Patterns
+                .GroupBy(p => new { p.DayOfWeek, p.StartTime, p.EndTime })
+                .Select(g => g.First())
+                .ToList();
 
             var schedules = new List<ClassSchedule>();
             var current = cls.StartDate.Date;
@@ -47,19 +52,30 @@ namespace NETZONE_BackEnd.Controllers
 
             while (current <= end)
             {
-                foreach (var pat in cls.Patterns.Where(p => p.DayOfWeek == current.DayOfWeek))
+                // Chỉ lặp qua các pattern đã distinct cho ngày đó
+                var todays = distinctPatterns
+                    .Where(p => p.DayOfWeek == current.DayOfWeek);
+
+                foreach (var pat in todays)
                 {
-                    bool conflict = await _context.CourtBookings.AnyAsync(b =>
+                    bool conflictDb = await _context.CourtBookings.AnyAsync(b =>
                         b.CourtId == courtId &&
-                        b.BookingDate == current &&
+                        b.BookingDate >= current &&
+                        b.BookingDate < current.AddDays(1) &&
                         b.StartTime < pat.EndTime &&
                         b.EndTime > pat.StartTime &&
                         b.Status != BookingStatus.Cancelled);
 
-                    if (conflict)
-                        return BadRequest($"Conflict on {current:yyyy-MM-dd} {pat.StartTime}–{pat.EndTime}");
+                    bool conflictBatch = schedules.Any(s =>
+                        s.CourtId == courtId &&
+                        s.ScheduleDate == current &&
+                        s.CourtBooking.StartTime < pat.EndTime &&
+                        s.CourtBooking.EndTime > pat.StartTime);
 
-                    // create the booking
+                    if (conflictDb || conflictBatch)
+                        return BadRequest($"Conflict on {current:yyyy-MM-dd} " +
+                                          $"{pat.StartTime:hh\\:mm}–{pat.EndTime:hh\\:mm}");
+
                     var booking = new CourtBooking
                     {
                         CourtId = courtId,
@@ -68,30 +84,31 @@ namespace NETZONE_BackEnd.Controllers
                         StartTime = pat.StartTime,
                         EndTime = pat.EndTime,
                         Status = BookingStatus.Confirmed,
-                        Price = court.Price
+                        Price = 0
                     };
+                    _context.CourtBookings.Add(booking);
 
-                    // create the schedule and hook up the booking
-                    var sch = new ClassSchedule
+                    schedules.Add(new ClassSchedule
                     {
                         CourseClassId = classId,
                         ScheduleDate = current,
                         PatternId = pat.Id,
                         CoachId = cls.CoachId,
                         CourtId = courtId,
-                        CourtBooking = booking      // ← navigation link
-                    };
-
-                    schedules.Add(sch);
+                        CourtBooking = booking
+                    });
                 }
+
                 current = current.AddDays(1);
             }
 
             _context.ClassSchedules.AddRange(schedules);
             await _context.SaveChangesAsync();
-
             return Ok(new { count = schedules.Count });
         }
+
+
+
 
         // GET: api/schedules/by-class/{classId}
         /// <summary>
