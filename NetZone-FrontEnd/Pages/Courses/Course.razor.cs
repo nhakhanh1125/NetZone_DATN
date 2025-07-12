@@ -1,10 +1,8 @@
-﻿// Course.razor.cs
-using Blazored.LocalStorage;
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using System.Net.Http.Json;
-using NETZONE_Shared.DTOs; // Đảm bảo DTOs đã được định nghĩa và có IsActive
+using NETZONE_Shared.DTOs;
 
 namespace NetZone_FrontEnd.Pages.Courses
 {
@@ -23,7 +21,7 @@ namespace NetZone_FrontEnd.Pages.Courses
         {
             await LoadCategories();
             await LoadCourses();
-            ResetNewCourseForm(); // Khởi tạo ban đầu với IsActive = true
+            ResetNewCourseForm();
         }
 
         async Task LoadCategories()
@@ -51,16 +49,14 @@ namespace NetZone_FrontEnd.Pages.Courses
             }
             else
             {
-                // Khi chỉnh sửa, đảm bảo Id của newCourse khớp với editingId
-                // Điều này quan trọng vì backend PUT api/courses/{id} so sánh id trong URL với id trong body
                 newCourse.Id = editingId;
                 res = await Http.PutAsJsonAsync($"api/courses/{editingId}", newCourse);
             }
 
             if (res.IsSuccessStatusCode)
             {
-                await LoadCourses(); // Tải lại danh sách khóa học để hiển thị cái mới
-                ResetNewCourseForm(); // Reset form sau khi thêm/cập nhật thành công
+                await LoadCourses();
+                ResetNewCourseForm();
             }
             else
             {
@@ -73,28 +69,27 @@ namespace NetZone_FrontEnd.Pages.Courses
         {
             newCourse = new CreateUpdateCourseDto
             {
-                Id = c.Id, // <-- Đảm bảo Id được gán khi chỉnh sửa
+                Id = c.Id,
                 Name = c.Name,
                 Description = c.Description,
                 Price = c.Price,
                 DurationMonths = c.DurationMonths,
                 CategoryId = c.CategoryId,
                 Level = c.Level,
-                IsActive = c.IsActive // Đảm bảo lấy đúng trạng thái từ đối tượng sửa
+                IsActive = c.IsActive,
+                ImageUrl = c.ImageUrl
             };
             editingId = c.Id;
         }
 
         void CancelEdit()
         {
-            ResetNewCourseForm(); // Reset form về trạng thái thêm mới
+            ResetNewCourseForm();
             editingId = 0;
         }
 
         async Task DeleteCourse(int id)
         {
-            // Thay thế alert bằng modal tùy chỉnh nếu có thể, như hướng dẫn.
-            // Hiện tại vẫn dùng confirm như trong mã của bạn
             if (!await JS.InvokeAsync<bool>("confirm", $"Bạn có chắc muốn xóa khóa học ID {id}?"))
                 return;
 
@@ -110,14 +105,64 @@ namespace NetZone_FrontEnd.Pages.Courses
             }
         }
 
-        // Hàm hỗ trợ để reset form và đặt IsActive = true và Id = 0
+        async Task HandleImageUpload(InputFileChangeEventArgs e)
+        {
+            try
+            {
+                // Bảo đảm có ít nhất 1 file
+                if (e.GetMultipleFiles().Count == 0)
+                    return;
+
+                // Lấy file đầu tiên
+                var file = e.GetMultipleFiles(1).First();
+
+                // Optional: resize để tránh quá nặng
+                var resized = await file.RequestImageFileAsync("image/jpeg", 800, 600);
+
+                using var ms = new MemoryStream();
+                await resized.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024)
+                             .CopyToAsync(ms);
+
+                var content = new MultipartFormDataContent();
+                var byteContent = new ByteArrayContent(ms.ToArray());
+                byteContent.Headers.ContentType =
+                    new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+                content.Add(byteContent, "file", file.Name);
+
+                var response = await Http.PostAsync("api/courses/upload-image", content);
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<UploadImageResult>();
+                    newCourse.ImageUrl = result?.ImageUrl;
+                }
+                else
+                {
+                    var err = await response.Content.ReadAsStringAsync();
+                    await JS.InvokeVoidAsync("alert", "Upload thất bại: " + err);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log lỗi ra console để debug
+                await JS.InvokeVoidAsync("console.error", ex.ToString());
+                await JS.InvokeVoidAsync("alert", "Lỗi khi xử lý ảnh: " + ex.Message);
+            }
+        }
+
+
         private void ResetNewCourseForm()
         {
             newCourse = new CreateUpdateCourseDto
             {
-                Id = 0, // <-- Reset Id về 0 khi thêm mới
-                IsActive = true // Mặc định là Hoạt động khi tạo mới
+                Id = 0,
+                IsActive = true,
+                ImageUrl = null
             };
+        }
+
+        private class UploadImageResult
+        {
+            public string ImageUrl { get; set; } = string.Empty;
         }
     }
 }
