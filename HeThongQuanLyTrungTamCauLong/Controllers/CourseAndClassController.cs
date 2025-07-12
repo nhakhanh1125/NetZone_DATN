@@ -196,7 +196,9 @@ public class CoursesController : ControllerBase
                     Name = cc.Name,
                     CoachName = cc.Coach.FullName,
                     Capacity = cc.Capacity,
-                    RegisteredCount = cc.Registrations!.Count()
+                    RegisteredCount = cc.Registrations!.Count(r => r.Status == "Approved"),
+                    IsRegisteredByCurrentUser = (userId != Guid.Empty) &&
+                                    cc.Registrations.Any(r => r.StudentId == userId && (r.Status == "Approved" || r.Status == "Pending"))
                 }).ToList(),
                 IsRegisteredByCurrentUser = (userId != Guid.Empty) &&
                                             c.Classes.Any(cl => cl.Registrations.Any(r => r.StudentId == userId))

@@ -331,9 +331,15 @@ namespace NETZONE_BackEnd.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AcademicYear")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("CertificateCode")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int?>("CourseClassId")
                         .HasColumnType("int");
@@ -344,12 +350,22 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<string>("FileUrl")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("IssuedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("IssuedDate")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
@@ -677,14 +693,38 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<DateTime>("BookingDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime>("BookingTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("CourtId")
                         .HasColumnType("int");
 
                     b.Property<TimeSpan>("EndTime")
                         .HasColumnType("time");
 
+                    b.Property<decimal>("OriginalPrice")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<string>("PayosOrderStatus")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PayosPaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayosPaymentId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PayosPaymentLink")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PayosTransactionId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PayosWebhookStatus")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("Price")
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.Property<int?>("RecurringPackageId")
                         .HasColumnType("int");
@@ -763,6 +803,36 @@ namespace NETZONE_BackEnd.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("LeaderBoards");
+                });
+
+            modelBuilder.Entity("NETZONE_Shared.Models.LessonComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ClassScheduleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("ClassScheduleId");
+
+                    b.ToTable("LessonComments");
                 });
 
             modelBuilder.Entity("NETZONE_Shared.Models.MembershipBenefit", b =>
@@ -1563,6 +1633,25 @@ namespace NETZONE_BackEnd.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NETZONE_Shared.Models.LessonComment", b =>
+                {
+                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NETZONE_Shared.Models.ClassSchedule", "ClassSchedule")
+                        .WithMany()
+                        .HasForeignKey("ClassScheduleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("ClassSchedule");
                 });
 
             modelBuilder.Entity("NETZONE_Shared.Models.MembershipBenefit", b =>

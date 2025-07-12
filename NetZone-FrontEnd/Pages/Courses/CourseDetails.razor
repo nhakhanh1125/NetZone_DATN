@@ -62,25 +62,34 @@ else if (courseDetails != null)
                     </div>
                     <p class="mb-1">HLV: @cls.CoachName</p>
 
-                    <AuthorizeView Roles="Student">
-                        <Authorized>
-                            <button class="btn btn-success btn-sm mt-2" @onclick="() => RegisterForClass(cls.Id)" disabled="@(cls.RegisteredCount >= cls.Capacity || isSubmitting)">
+                    @* <<<< KHỐI CODE CŨ ĐÃ ĐƯỢC THAY THẾ BẰNG KHỐI CODE MỚI DƯỚI ĐÂY >>>> *@
+                    <div class="mt-2">
+                        @if (cls.IsRegisteredByCurrentUser)
+                        {
+                            <span class="text-success fw-bold">
+                                <span class="oi oi-check me-1"></span>Đã đăng ký
+                            </span>
+                        }
+                        else if (cls.RegisteredCount >= cls.Capacity)
+                        {
+                            <button class="btn btn-secondary btn-sm" disabled>Đã đủ chỗ</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-primary btn-sm" @onclick="() => RegisterForClass(cls.Id)" disabled="@isSubmitting">
                                 @if (isSubmitting)
                                 {
-                                    <span class="spinner-border spinner-border-sm"></span>
+                                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                                     <span> Đang xử lý...</span>
-                                }
-                                else if (cls.RegisteredCount >= cls.Capacity)
-                                {
-                                    <span>Đã đủ học viên</span>
                                 }
                                 else
                                 {
+                                    <span class="oi oi-pencil me-1"></span>
                                     <span>Đăng ký lớp này</span>
                                 }
                             </button>
-                        </Authorized>
-                    </AuthorizeView>
+                        }
+                    </div>
                 </div>
             }
         </div>
@@ -120,24 +129,19 @@ else if (courseDetails != null)
         }
     }
 
-    // --- HÀM ĐÃ ĐƯỢC SỬA LẠI ĐỂ GỌI ĐÚNG API ---
     private async Task RegisterForClass(int classId)
     {
         isSubmitting = true;
 
         try
         {
-            // 1. Tạo DTO để gửi đi. StudentId sẽ được gán trong service.
             var registrationDto = new CourseRegistrationDto { CourseClassId = classId };
-
-            // 2. Gọi đến CourseService, service này sẽ gọi API "POST api/courseregistrations"
-            //    API này đã có logic đúng để gán trạng thái là "Pending".
             var response = await CourseService.RegisterForClass(registrationDto);
 
             if (response.IsSuccessStatusCode)
             {
                 await JSRuntime.InvokeVoidAsync("alert", "Đăng ký thành công! Vui lòng chờ quản trị viên duyệt.");
-                // Tải lại dữ liệu để cập nhật sĩ số
+                // Tải lại dữ liệu để cập nhật lại trạng thái nút và sĩ số
                 await LoadCourseDetails();
             }
             else

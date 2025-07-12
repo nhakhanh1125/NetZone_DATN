@@ -76,7 +76,8 @@ namespace NETZONE_BackEnd.API.Controllers
                         RoleName = userRoleName,
                         IsActive = user.IsActive,
                         IsApproved = user.IsApproved, // Đảm bảo trả về trạng thái duyệt
-                        ApprovedAt = user.ApprovedAt // Đảm bảo trả về thời điểm duyệt
+                        ApprovedAt = user.ApprovedAt, // Đảm bảo trả về thời điểm duyệt
+                        AvatarUrl = user.AvatarUrl
                     });
                 }
             }

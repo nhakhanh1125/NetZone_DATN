@@ -109,6 +109,7 @@ namespace NETZONE_BackEnd.Controllers
                   .Include(cs => cs.CourseClass)
                       .ThenInclude(cc => cc.Course)
                   .Include(cs => cs.Coach) // Cần include Coach để lấy FullName
+                  .Include(cs => cs.Court)
                   .Include(cs => cs.Pattern) // Cần Pattern để lấy StartTime, EndTime
                   .Select(cs => new ClassScheduleDto
                   {
@@ -118,6 +119,7 @@ namespace NETZONE_BackEnd.Controllers
                       CourseName = cs.CourseClass.Course != null ? cs.CourseClass.Course.Name : "N/A",
                       CoachId = cs.CoachId,
                       CoachName = cs.Coach != null ? cs.Coach.FullName : "N/A",
+                      CourtLocation = cs.Court != null ? cs.Court.Location : "N/A",
                       ScheduleDate = cs.ScheduleDate,
 
                       // StartTime và EndTime đã được ánh xạ vào ClassScheduleDto
@@ -218,11 +220,18 @@ namespace NETZONE_BackEnd.Controllers
                     ScheduleDate = cs.ScheduleDate,
                     StartTime = cs.Pattern.StartTime, // Lấy từ Pattern
                     EndTime = cs.Pattern.EndTime,     // Lấy từ Pattern
+                    CourtName = cs.Court.Name,             // << LẤY TÊN SÂN >>
+                    CourtLocation = cs.Court.Location,
                     //Location = cs.Location,            // Ánh xạ Location nếu có trong ClassSchedule entity
                     CurrentUserIsPresent = cs.Attendances  // logic để lấy trạng thái điểm danh của học viên hiện tại
                                              .Where(a => a.StudentId == studentId)
                                              .Select(a => (bool?)a.IsPresent)
-                                             .FirstOrDefault()
+                                             .FirstOrDefault(),
+                    // << LẤY NHẬN XÉT CỦA BUỔI HỌC >>
+                    LessonComment = _context.LessonComments
+                                .Where(lc => lc.ClassScheduleId == cs.Id)
+                                .Select(lc => lc.Content)
+                                .FirstOrDefault()
                 })
                 .OrderBy(cs => cs.ScheduleDate) // Sắp xếp theo ngày để dễ xem
                 .ThenBy(cs => cs.StartTime)      // Sắp xếp theo thời gian bắt đầu
@@ -234,6 +243,34 @@ namespace NETZONE_BackEnd.Controllers
             }
 
             return Ok(mySchedules);
+        }
+
+        [HttpDelete("{scheduleId}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteSchedule(int scheduleId)
+        {
+            // Tìm buổi học cần xóa, bao gồm cả booking liên quan
+            var schedule = await _context.ClassSchedules
+                .Include(s => s.CourtBooking)
+                .FirstOrDefaultAsync(s => s.Id == scheduleId);
+
+            if (schedule == null)
+            {
+                return NotFound("Không tìm thấy buổi học.");
+            }
+
+            // Xóa booking liên quan trước để tránh lỗi khóa ngoại
+            if (schedule.CourtBooking != null)
+            {
+                _context.CourtBookings.Remove(schedule.CourtBooking);
+            }
+
+            // Xóa bản thân buổi học
+            _context.ClassSchedules.Remove(schedule);
+
+            await _context.SaveChangesAsync();
+
+            return NoContent(); // Trả về 204 No Content khi thành công
         }
     }
 }

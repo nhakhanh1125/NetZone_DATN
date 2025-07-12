@@ -23,7 +23,7 @@ namespace NETZONE_BackEnd.Data
         public DbSet<Certificate> Certificates { get; set; }
         public DbSet<ClassSchedule> ClassSchedules { get; set; }
         public DbSet<Attendance> Attendances { get; set; }
-
+        public DbSet<LessonComment> LessonComments { get; set; }
         public DbSet<Court> Courts { get; set; }
         public DbSet<CourtBooking> CourtBookings { get; set; }
         public DbSet<RecurringBookingPackage> RecurringBookingPackages { get; set; }
@@ -100,6 +100,12 @@ namespace NETZONE_BackEnd.Data
                 .WithMany()
                 .HasForeignKey(cs => cs.CoachId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<LessonComment>()
+            .HasOne(lc => lc.ClassSchedule)
+            .WithMany() // Giả định ClassSchedule không có ICollection<LessonComment>
+            .HasForeignKey(lc => lc.ClassScheduleId)
+            .OnDelete(DeleteBehavior.Restrict); // hoặc .NoAction
 
             // CourseRegistration
             builder.Entity<CourseRegistration>()

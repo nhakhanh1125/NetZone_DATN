@@ -19,6 +19,7 @@
         public int Capacity { get; set; }
         public int RegisteredCount { get; set; }
         public string? CoachName { get; set; }
+        public bool IsRegisteredByCurrentUser { get; set; }
     }
 
     // DTO để hiển thị chi tiết một khóa học

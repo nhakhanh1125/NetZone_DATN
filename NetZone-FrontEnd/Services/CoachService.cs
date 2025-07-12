@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
 using System.Collections.Generic;
+using System.Text.Json;
 
 namespace NetZone_FrontEnd.Services
 {
@@ -12,6 +13,8 @@ namespace NetZone_FrontEnd.Services
         Task<CoachClassDetailsDto> GetClassDetailsAsync(int classId);
         Task<List<AttendanceStudentDto>> GetAttendanceSheetAsync(int scheduleId);
         Task<HttpResponseMessage> MarkAttendanceAsync(List<MarkAttendanceDto> attendanceData);
+        Task<string> GetLessonCommentAsync(int scheduleId);
+        Task<HttpResponseMessage> SaveLessonCommentAsync(LessonCommentCreateDto dto);
     }
 
     public class CoachService : ICoachService
@@ -45,6 +48,16 @@ namespace NetZone_FrontEnd.Services
         {
             // API này đã có trong AttendanceController
             return await _httpClient.PostAsJsonAsync("api/attendance/mark", attendanceData);
+        }
+        public async Task<string> GetLessonCommentAsync(int scheduleId)
+        {
+            var result = await _httpClient.GetFromJsonAsync<JsonElement>($"api/lessoncomments/{scheduleId}");
+            return result.GetProperty("content").GetString() ?? "";
+        }
+
+        public async Task<HttpResponseMessage> SaveLessonCommentAsync(LessonCommentCreateDto dto)
+        {
+            return await _httpClient.PostAsJsonAsync("api/lessoncomments", dto);
         }
     }
 }
