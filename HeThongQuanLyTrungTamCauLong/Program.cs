@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NETZONE_BackEnd.Data;
@@ -7,17 +8,27 @@ using NETZONE_Shared.DTOs.PayOS;
 using NETZONE_Shared.DTOs.Feedback;
 using NETZONE_Shared.Models;
 using NETZONE_Shared.DTOs;
+=======
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
+>>>>>>> 2a988ced79d8c8361ccab056dd3ecbc50480ba0f
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
-using System.IdentityModel.Tokens.Jwt;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using System.Security.Claims;
-
-
+using Microsoft.IdentityModel.Tokens;
+using NETZONE_BackEnd.Configuration;
+using NETZONE_BackEnd.Data;
+using NETZONE_BackEnd.Services; 
+using NETZONE_Shared.DTOs;
+using NETZONE_Shared.DTOs.Feedback;
+using NETZONE_Shared.DTOs.PayOS;
+using NETZONE_Shared.Models;
 using System;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,6 +44,10 @@ builder.Services.AddCors(options =>
         .AllowAnyHeader()
         .AllowAnyMethod();
     });
+});
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = 10 * 1024 * 1024; // 10MB
 });
 
 // Controller + JSON config

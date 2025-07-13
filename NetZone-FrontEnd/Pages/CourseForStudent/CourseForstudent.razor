@@ -1,0 +1,159 @@
+﻿@page "/courses"
+@using System.Net.Http.Json
+@inject HttpClient Http
+
+<h3>Danh sách Khóa học</h3>
+
+<div class="filters mb-4 p-3 border rounded">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label>Danh mục:</label>
+            <select class="form-select" @bind="Query.CategoryId">
+                <option value="">-- Tất cả --</option>
+                @foreach (var cat in Categories)
+                {
+                    <option value="@cat.Id">@cat.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label>Rating tối thiểu:</label>
+            <select class="form-select" @bind="Query.MinRating">
+                <option value="">-- Tất cả --</option>
+                @for (int i = 1; i <= 5; i++)
+                {
+                    <option value="@i">@i sao</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label>Level:</label>
+            <select class="form-select" @bind="Query.Level">
+                <option value="">-- Tất cả --</option>
+                @foreach (var lvl in Levels)
+                {
+                    <option value="@lvl">@lvl</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" @bind="Query.IsRegistrationOpen" />
+                <label class="form-check-label">Đang mở đăng ký</label>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <label>Tìm kiếm:</label>
+            <input type="text" class="form-control" placeholder="Tên khóa học..." @bind="Query.SearchTerm" />
+        </div>
+    </div>
+
+    <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-primary" @onclick="LoadCourses">Lọc</button>
+        <button class="btn btn-secondary" @onclick="ClearFilters">Xóa lọc</button>
+    </div>
+</div>
+
+@if (Courses == null)
+{
+    <p><em>Đang tải dữ liệu...</em></p>
+}
+else if (!Courses.Any())
+{
+    <p>Không có khóa học nào.</p>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var c in Courses)
+        {
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <img src="@(!string.IsNullOrEmpty(c.ImageUrl) ? c.ImageUrl : "images/Zani.jpg")"
+                         class="card-img-top"
+                         alt="@c.Name" />
+
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">@c.Name</h5>
+                        <p class="card-text text-truncate">@c.Description</p>
+                        <p class="mb-1">Level: <strong>@c.Level</strong></p>
+                        <p class="mb-1">Rating: <strong>@c.AverageRating.ToString("0.0")</strong></p>
+                        <p class="mb-3">Giá: <strong>@c.Price.ToString("N0") VNĐ</strong></p>
+                        <a href="/courses/@c.Id/classes" class="mt-auto btn btn-outline-primary">Xem các lớp</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    // Model mapping DTO từ API
+    public class CourseDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public decimal Price { get; set; }
+        public string Level { get; set; }
+        public double AverageRating { get; set; }
+        public bool IsRegistrationOpen { get; set; }
+        public string ImageUrl { get; set; }
+        public int? CategoryId { get; set; }
+    }
+
+    // Tham số query
+    public class CourseQueryParameters
+    {
+        public int? CategoryId { get; set; }
+        public int? MinRating { get; set; }
+        public string Level { get; set; } = string.Empty;
+        public bool? IsRegistrationOpen { get; set; }
+        public string SearchTerm { get; set; } = string.Empty;
+    }
+
+    List<CourseDto> Courses;
+    CourseQueryParameters Query = new();
+
+    List<CategoryItem> Categories = new();
+    List<string> Levels = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Categories = await Http.GetFromJsonAsync<List<CategoryItem>>("/api/coursecategories");
+
+        Levels = new List<string> { "Beginner", "Intermediate", "Advanced" };
+        await LoadCourses();
+    }
+
+    async Task LoadCourses()
+    {
+        var qs = new List<string>();
+        if (Query.CategoryId.HasValue)
+            qs.Add($"CategoryId={Query.CategoryId.Value}");
+        if (Query.MinRating.HasValue)
+            qs.Add($"MinRating={Query.MinRating.Value}");
+        if (!string.IsNullOrWhiteSpace(Query.Level))
+            qs.Add($"Level={Query.Level}");
+        if (Query.IsRegistrationOpen == true)
+            qs.Add("IsRegistrationOpen=true");
+        if (!string.IsNullOrWhiteSpace(Query.SearchTerm))
+            qs.Add($"SearchTerm={Uri.EscapeDataString(Query.SearchTerm)}");
+
+        var url = "/api/courses/all" + (qs.Any() ? "?" + string.Join("&", qs) : string.Empty);
+        Courses = await Http.GetFromJsonAsync<List<CourseDto>>(url);
+    }
+
+    async Task ClearFilters()
+    {
+        Query = new CourseQueryParameters(); 
+        await LoadCourses(); 
+    }
+
+
+    public class CategoryItem
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+}

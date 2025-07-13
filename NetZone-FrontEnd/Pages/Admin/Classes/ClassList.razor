@@ -1,0 +1,58 @@
+﻿@page "/admin/classes"
+@attribute [Authorize(Roles = "Admin")]
+
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+
+<h3>Danh sách Lớp học</h3>
+
+@if (classes == null)
+{
+    <p><em>Đang tải...</em></p>
+}
+else
+{
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Tên Lớp</th>
+                <th>Khóa học</th>
+                <th>Thời gian</th>
+                <th>HLV</th>
+                <th>Trạng thái</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var cls in classes)
+            {
+                <tr>
+                    <td>@cls.Name</td>
+                    <td>@cls.CourseName</td>
+                    <td>@cls.CourseDurationMonths tháng</td>
+                    <td>@cls.CoachName</td>
+                    <td>@cls.Status</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" @onclick="() => ManageClass(cls.Id)">
+                            Quản lý
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<CourseClassDto>? classes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        classes = await Http.GetFromJsonAsync<List<CourseClassDto>>("api/courseclasses");
+    }
+
+    private void ManageClass(int classId)
+    {
+        NavigationManager.NavigateTo($"/admin/classes/{classId}");
+    }
+}

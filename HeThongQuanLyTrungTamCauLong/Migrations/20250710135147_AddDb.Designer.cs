@@ -12,8 +12,13 @@ using NETZONE_BackEnd.Data;
 namespace NETZONE_BackEnd.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
+<<<<<<<< HEAD:HeThongQuanLyTrungTamCauLong/Migrations/20250710135147_AddDb.Designer.cs
     [Migration("20250710135147_AddDb")]
     partial class AddDb
+========
+    [Migration("20250712192339_InitialCreate")]
+    partial class InitialCreate
+>>>>>>>> 2a988ced79d8c8361ccab056dd3ecbc50480ba0f:HeThongQuanLyTrungTamCauLong/Migrations/20250712192339_InitialCreate.Designer.cs
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

@@ -1,0 +1,79 @@
+﻿@page "/inbox"
+@attribute [Authorize]
+
+@using NetZone_FrontEnd.Services
+@using NETZONE_Shared.DTOs
+@inject INotificationService NotificationService
+
+<PageTitle>Hộp thư đến</PageTitle>
+
+<h3><span class="oi oi-envelope-closed me-2"></span>Hộp thư đến</h3>
+
+@if (isLoading)
+{
+    <p><em>Đang tải thông báo...</em></p>
+}
+else if (notifications == null || !notifications.Any())
+{
+    <div class="alert alert-info">Bạn không có thông báo nào.</div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var notification in notifications)
+        {
+            <div class="list-group-item list-group-item-action @(notification.IsRead ? "" : "list-group-item-primary")"
+                 @onclick="() => ToggleReadStatus(notification)" style="cursor: pointer;">
+                <div class="d-flex w-100 justify-content-between">
+                    <h5 class="mb-1 @(notification.IsRead ? "" : "fw-bold")">@notification.Title</h5>
+                    <small>@notification.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                </div>
+                <p class="mb-1">@notification.Message</p>
+                <small>Gửi bởi: @notification.SentByAdminName</small>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<UserNotificationDto>? notifications;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadNotifications();
+    }
+
+    private async Task LoadNotifications()
+    {
+        isLoading = true;
+        try
+        {
+            notifications = await NotificationService.GetMyNotificationsAsync();
+        }
+        catch (Exception ex)
+        {
+            // Xử lý lỗi
+            Console.WriteLine($"Lỗi khi tải thông báo: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ToggleReadStatus(UserNotificationDto notification)
+    {
+        // Chỉ gọi API nếu thông báo chưa đọc
+        if (!notification.IsRead)
+        {
+            var response = await NotificationService.MarkAsReadAsync(notification.Id);
+            if (response.IsSuccessStatusCode)
+            {
+                // Cập nhật trạng thái trên UI ngay lập tức
+                notification.IsRead = true;
+                StateHasChanged();
+            }
+        }
+    }
+}

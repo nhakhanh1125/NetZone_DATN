@@ -2,6 +2,9 @@
 
 namespace NETZONE_Shared.DTOs
 {
+    // DTOs/CourseDetailsDto.cs
+ 
+
     // DTOs/CourseDto.cs
     public class CourseDto
     {
@@ -14,6 +17,7 @@ namespace NETZONE_Shared.DTOs
         public bool IsActive { get; set; }
         public string Level { get; set; }
         public string? CategoryName { get; set; }
+        public string? ImageUrl { get; set; }
     }
 
     // DTOs/CreateCourseDto.cs
@@ -25,6 +29,7 @@ namespace NETZONE_Shared.DTOs
 
         [Range(0, double.MaxValue)]
         public decimal Price { get; set; }
+    
 
         [Range(1, 60)]
         public int DurationMonths { get; set; }
@@ -36,6 +41,8 @@ namespace NETZONE_Shared.DTOs
 
         [Required]
         public string Level { get; set; }
+        public string? ImageUrl { get; set; }
+
     }
 
     public class UpdateCourseDto : CreateCourseDto
@@ -67,6 +74,7 @@ namespace NETZONE_Shared.DTOs
 
         [Required]
         public string Level { get; set; }
+        public string? ImageUrl { get; set; }
     }
     // DTOs/CourseCategoryDto.cs
     public class CourseCategoryDto
@@ -101,6 +109,31 @@ namespace NETZONE_Shared.DTOs
         public string? Description { get; set; }
     }
 
+
+    // DTOs/CourseDto.cs
+    public class CourseDto1 
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public decimal Price { get; set; }
+        public string Level { get; set; }
+        public double AverageRating { get; set; }
+        public bool IsRegistrationOpen { get; set; }
+        public string ImageUrl { get; set; }
+        public int CategoryId { get; set; }
+        public string CategoryName { get; set; }
+    }
+
+    // DTOs/CourseQueryParameters.cs
+    public class CourseQueryParameters
+    {
+        public int? CategoryId { get; set; }
+        public int? MinRating { get; set; }
+        public string? Level { get; set; }          
+        public bool? IsRegistrationOpen { get; set; }
+        public string? SearchTerm { get; set; }    
+    }
 
 
 }

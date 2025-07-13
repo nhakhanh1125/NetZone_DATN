@@ -1,0 +1,364 @@
+﻿@page "/admin/classes/{ClassId:int}"
+@attribute [Authorize(Roles = "Admin")]
+
+@inject HttpClient Http
+@inject IJSRuntime JSRuntime
+@using NETZONE_Shared.DTOs
+@using System.Text.Json
+
+<PageTitle>Quản lý Lớp học</PageTitle>
+
+@if (isLoading)
+{
+    <div class="text-center mt-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Đang tải thông tin lớp học...</p>
+    </div>
+}
+else if (courseClass == null)
+{
+    <div class="alert alert-danger">Không thể tải thông tin lớp học. Vui lòng thử lại.</div>
+}
+else
+{
+    <h3 class="mb-3">Quản lý: @courseClass.Name</h3>
+    <div class="row mb-4">
+        <div class="col-md-6"><strong>Khóa học:</strong> @courseClass.CourseName</div>
+        <div class="col-md-6"><strong>HLV:</strong> @courseClass.CoachName</div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h4><span class="oi oi-puzzle-piece me-2"></span>1. Cài đặt Mẫu Lịch Học</h4>
+        </div>
+        <div class="card-body">
+            <div class="mb-3 p-3 border rounded bg-light">
+                <h5>Thêm Mẫu Mới</h5>
+                <div class="d-flex align-items-end gap-2 flex-wrap">
+                    <div>
+                        <label class="form-label">Thứ trong tuần:</label>
+                        <select class="form-select" @bind="newPatternModel.DayOfWeek">
+                            @foreach (var d in Enum.GetValues<DayOfWeek>())
+                            {
+                                <option value="@d">@d</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Bắt đầu:</label>
+                        <input type="time" class="form-control" @bind="StartTimeValue" />
+                    </div>
+                    <div>
+                        <label class="form-label">Kết thúc:</label>
+                        <input type="time" class="form-control" @bind="EndTimeValue" />
+                    </div>
+                    <button class="btn btn-primary" @onclick="AddPattern">Thêm Mẫu</button>
+                </div>
+                @if (!string.IsNullOrEmpty(patternErrorMessage))
+                {
+                    <div class="alert alert-danger mt-2">@patternErrorMessage</div>
+                }
+            </div>
+
+            <h6>Các mẫu hiện có:</h6>
+            @if (!patterns.Any())
+            {
+                <p class="text-muted"><em>Chưa có mẫu nào. Vui lòng thêm ít nhất một mẫu trước khi tạo lịch.</em></p>
+            }
+            else
+            {
+                <ul class="list-group">
+                    @foreach (var p in patterns)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Thứ <strong>@p.DayOfWeek</strong>, từ <strong>@p.StartTime.ToString(@"hh\:mm")</strong> đến <strong>@p.EndTime.ToString(@"hh\:mm")</strong></span>
+                            <button class="btn btn-danger btn-sm" @onclick="() => DeletePattern(p.Id)">❌</button>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h4><span class="oi oi-flash me-2"></span>2. Chọn Sân và Tạo Lịch</h4>
+        </div>
+        <div class="card-body">
+            <div class="d-flex align-items-center gap-2">
+                <div>
+                    <label class="form-label">Chọn Sân:</label>
+                    <select class="form-select w-auto" @bind="selectedCourtId">
+                        <option value="0">-- Chọn sân --</option>
+                        @foreach (var c in courts)
+                        {
+                            <option value="@c.Id">@c.Name (@c.Location)</option>
+                        }
+                    </select>
+                </div>
+                <button class="btn btn-success" @onclick="GenerateSchedules" disabled="@(!patterns.Any() || isGenerating)">
+                    @if (isGenerating)
+                    {
+                        <span class="spinner-border spinner-border-sm"></span>
+                        <span> Đang tạo...</span>
+                    }
+                    else
+                    {
+                        <span>Tạo Lịch Học</span>
+                    }
+                </button>
+            </div>
+            <small class="d-block mt-2 text-muted">Hệ thống sẽ tạo các buổi học dựa trên các mẫu và sân bạn đã chọn.</small>
+            @if (generateResult != null)
+            {
+                <div class="alert alert-success mt-2">@generateResult.Message</div>
+            }
+            @if (!string.IsNullOrEmpty(generateErrorMessage))
+            {
+                <div class="alert alert-danger mt-2">@generateErrorMessage</div>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h4><span class="oi oi-calendar me-2"></span>3. Danh sách các buổi học đã tạo</h4>
+        </div>
+        <div class="card-body">
+            @if (isScheduleLoading)
+            {
+                <p><em>Đang tải...</em></p>
+            }
+            else if (!schedules.Any())
+            {
+                <p class="text-muted"><em>Chưa có buổi học nào được tạo cho lớp này.</em></p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Ngày học</th>
+                                <th>Thứ</th>
+                                <th>Thời gian</th>
+                                <th>Sân</th>
+                                <th class="text-center">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in schedules.OrderBy(s => s.ScheduleDate).ThenBy(s => s.StartTime))
+                            {
+                                <tr>
+                                    <td>@s.ScheduleDate.ToString("dd/MM/yyyy")</td>
+                                    <td>@s.ScheduleDate.ToString("dddd", new System.Globalization.CultureInfo("vi-VN"))</td>
+                                    <td>@s.StartTime.ToString(@"hh\:mm") - @s.EndTime.ToString(@"hh\:mm")</td>
+
+                                    <td>@s.CourtName (@s.CourtLocation)</td>
+
+                                    <td class="text-center">
+                                        <button class="btn btn-danger btn-sm" @onclick="() => DeleteSchedule(s.Id)" title="Xóa buổi học này">
+                                            <span class="oi oi-trash"></span>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int ClassId { get; set; }
+
+    // --- DTOs (Nên chuyển ra project Shared) ---
+    public class CourtDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public string Location { get; set; } = "";
+        public decimal Price { get; set; }
+    }
+    public class GenerateResultDto
+    {
+        public string? Message { get; set; }
+        public int Count { get; set; }
+    }
+
+    // --- Data ---
+    private CourseClassDto? courseClass;
+    private List<RecurrencePatternDto> patterns = new();
+    private List<ClassScheduleDto> schedules = new();
+    private List<CourtDto> courts = new();
+    private CreateRecurrencePatternDto newPatternModel = new();
+
+    // --- State ---
+    private bool isLoading = true;
+    private bool isScheduleLoading = true;
+    private bool isGenerating = false;
+    private string? patternErrorMessage;
+    private string? generateErrorMessage;
+    private int selectedCourtId;
+    private GenerateResultDto? generateResult;
+
+    // --- Time input binding ---
+    private DateTime StartTimeValue { get => DateTime.Today + newPatternModel.StartTime; set => newPatternModel.StartTime = value.TimeOfDay; }
+    private DateTime EndTimeValue { get => DateTime.Today + newPatternModel.EndTime; set => newPatternModel.EndTime = value.TimeOfDay; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        newPatternModel.CourseClassId = ClassId;
+        await LoadAllData();
+    }
+
+    private async Task LoadAllData()
+    {
+        isLoading = true;
+        try
+        {
+            var classTask = Http.GetFromJsonAsync<CourseClassDto>($"api/courseclasses/{ClassId}");
+            var courtsTask = Http.GetFromJsonAsync<List<CourtDto>>("api/courts");
+            await Task.WhenAll(classTask, courtsTask);
+
+            courseClass = classTask.Result;
+            courts = courtsTask.Result ?? new();
+
+            await LoadPatterns();
+            await LoadSchedules();
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Lỗi nghiêm trọng khi tải dữ liệu: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadPatterns()
+    {
+        try
+        {
+            patterns = await Http.GetFromJsonAsync<List<RecurrencePatternDto>>($"api/patterns/{ClassId}") ?? new();
+        }
+        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            patterns = new List<RecurrencePatternDto>();
+        }
+    }
+
+    private async Task LoadSchedules()
+    {
+        isScheduleLoading = true;
+        try
+        {
+            schedules = await Http.GetFromJsonAsync<List<ClassScheduleDto>>($"api/schedules/by-class/{ClassId}") ?? new();
+        }
+        catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            schedules = new List<ClassScheduleDto>();
+        }
+        finally
+        {
+            isScheduleLoading = false;
+        }
+    }
+
+    private async Task AddPattern()
+    {
+        patternErrorMessage = null;
+        var response = await Http.PostAsJsonAsync("api/patterns", newPatternModel);
+        if (response.IsSuccessStatusCode)
+        {
+            await LoadPatterns();
+            newPatternModel = new() { CourseClassId = ClassId };
+        }
+        else
+        {
+            patternErrorMessage = await response.Content.ReadAsStringAsync();
+        }
+    }
+
+    private async Task DeletePattern(int id)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc muốn xóa mẫu này?");
+        if (!confirmed) return;
+
+        var response = await Http.DeleteAsync($"api/patterns/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            patterns.RemoveAll(p => p.Id == id);
+        }
+        else
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Xóa thất bại!");
+        }
+    }
+
+    private async Task GenerateSchedules()
+    {
+        generateErrorMessage = null;
+        generateResult = null;
+        isGenerating = true;
+
+        if (selectedCourtId == 0)
+        {
+            generateErrorMessage = "Vui lòng chọn sân trước khi tạo lịch.";
+            isGenerating = false;
+            return;
+        }
+
+        var url = $"api/schedules/generate/{ClassId}?courtId={selectedCourtId}";
+        var response = await Http.PostAsJsonAsync<object>(url, null);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var resultData = await response.Content.ReadFromJsonAsync<GenerateResultDto>();
+            generateResult = new GenerateResultDto { Message = $"Thành công! Đã tạo {resultData?.Count} buổi học." };
+            await LoadSchedules();
+        }
+        else
+        {
+            generateErrorMessage = $"Lỗi tạo lịch: {await response.Content.ReadAsStringAsync()}";
+        }
+        isGenerating = false;
+    }
+
+    // << THÊM HÀM MỚI ĐỂ XỬ LÝ SỰ KIỆN XÓA >>
+    private async Task DeleteSchedule(int scheduleId)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc muốn xóa vĩnh viễn buổi học này không? Hành động này sẽ giải phóng sân đã đặt.");
+        if (!confirmed) return;
+
+        try
+        {
+            // Giả định bạn đã có API DELETE api/schedules/{scheduleId} ở backend
+            var response = await Http.DeleteAsync($"api/schedules/{scheduleId}");
+            if (response.IsSuccessStatusCode)
+            {
+                // Xóa khỏi danh sách ở client để UI cập nhật ngay lập tức
+                var itemToRemove = schedules.FirstOrDefault(s => s.Id == scheduleId);
+                if (itemToRemove != null)
+                {
+                    schedules.Remove(itemToRemove);
+                    StateHasChanged(); // Báo cho Blazor biết cần render lại UI
+                }
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await JSRuntime.InvokeVoidAsync("alert", $"Xóa thất bại: {error}");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Đã xảy ra lỗi: {ex.Message}");
+        }
+    }
+}

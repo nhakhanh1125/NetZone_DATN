@@ -6,7 +6,11 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace NETZONE_BackEnd.Migrations
 {
     /// <inheritdoc />
+<<<<<<<< HEAD:HeThongQuanLyTrungTamCauLong/Migrations/20250710135147_AddDb.cs
     public partial class AddDb : Migration
+========
+    public partial class InitialCreate : Migration
+>>>>>>>> 2a988ced79d8c8361ccab056dd3ecbc50480ba0f:HeThongQuanLyTrungTamCauLong/Migrations/20250712192339_InitialCreate.cs
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
