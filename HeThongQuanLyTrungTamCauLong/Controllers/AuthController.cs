@@ -119,7 +119,14 @@ namespace ASM.API.Controllers
             var roles = await _userManager.GetRolesAsync(user);
             var roleName = roles.FirstOrDefault() ?? "";
             var token = GenerateJwtToken(user, roleName);
-            return Ok(new { token });
+            return Ok(new
+            {
+                token,
+                role = roleName,
+                username = user.UserName,
+                userId = user.Id
+            });
+
         }
 
 

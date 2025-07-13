@@ -1,74 +1,220 @@
-﻿@page "/Register"
+﻿@page "/register"
 @inject HttpClient Http
 @inject NavigationManager Navigation
+@using System.ComponentModel.DataAnnotations
+@using System.Text.Json
 
-<h3>Đăng ký</h3>
+<div class="position-relative min-vh-100 d-flex align-items-center justify-content-center bg-cover bg-center" style="background-image: url('/images/loginn.jpg');">
+    <div class="position-absolute top-0 start-0 w-100 h-100" style="background-color: rgba(0,0,0,0.5); backdrop-filter: blur(8px); z-index: 0;"></div>
 
-@if (!string.IsNullOrEmpty(successMessage))
-{
-    <div class="text-success">@successMessage</div>
-}
-@if (!string.IsNullOrEmpty(errorMessage))
-{
-    <div class="text-danger">@errorMessage</div>
-}
+    <div class="bg-white p-4 rounded-4 shadow position-relative" style="max-width: 480px; width: 100%; font-family: 'Segoe UI', sans-serif; color: #004d40; z-index: 1;">
+        <h2 class="fw-bold mb-1" style="color: #006064;">Đăng ký</h2>
+        <p class="text-muted mb-3 small" style="color: #0097a7 !important;">NETZONE - Đặt lịch online sân thể thao</p>
 
-<EditForm Model="registerModel" OnValidSubmit="HandleRegister">
-    <DataAnnotationsValidator />
-    <ValidationSummary />
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="alert alert-success">@successMessage</div>
+        }
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger">@errorMessage</div>
+        }
 
-    <div>
-        <label>Họ tên:</label>
-        <InputText @bind-Value="registerModel.FullName" class="form-control" />
-    </div>
-    <div>
-        <label>Email:</label>
-        <InputText @bind-Value="registerModel.Email" class="form-control" />
-    </div>
-    <div>
-        <label>Mật khẩu:</label>
-        <InputText @bind-Value="registerModel.Password" type="password" class="form-control" />
-    </div>
-    <div>
-        <label>Giới tính:</label>
-        <InputSelect @bind-Value="registerModel.Gender" class="form-control">
-            <option value="">-- Chọn giới tính --</option>
-            <option value="Male">Nam</option>
-            <option value="Female">Nữ</option>
-            <option value="Other">Khác</option>
-        </InputSelect>
+        <EditForm Model="registerModel" OnValidSubmit="HandleRegister">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger small" />
 
-    </div>
-    <div>
-        <label>Ngày sinh:</label>
-        <InputDate @bind-Value="registerModel.DateOfBirth" class="form-control" />
-    </div>
-    <div>
-        <label>Số điện thoại:</label>
-        <InputText @bind-Value="registerModel.PhoneNumber" class="form-control" />
-    </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Họ tên</label>
+                <InputText @bind-Value="registerModel.FullName" class="form-control" style="border-color: #b2ebf2; color: #004d40;" />
+            </div>
 
-    <button class="btn btn-success" type="submit">Đăng ký</button>
-</EditForm>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Email</label>
+                <InputText @bind-Value="registerModel.Email" class="form-control" style="border-color: #b2ebf2; color: #004d40;" />
+            </div>
+
+            <div class="mb-3 position-relative">
+                <label class="form-label fw-semibold">Mật khẩu</label>
+                <InputText @bind-Value="registerModel.Password" type="@passwordFieldType" class="form-control" style="border-color: #b2ebf2; color: #004d40;" />
+                <button type="button" @onclick="TogglePasswordVisibility" class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-2 text-muted border-0 bg-transparent" style="color: #0097a7 !important;">
+                    <i class="fas @(passwordFieldType == "password" ? "fa-eye" : "fa-eye-slash")"></i>
+                </button>
+            </div>
+
+            <div class="mb-3 position-relative">
+                <label class="form-label fw-semibold">Xác nhận mật khẩu</label>
+                <InputText @bind-Value="registerModel.ConfirmPassword" type="@passwordFieldTypeConfirm" class="form-control" style="border-color: #b2ebf2; color: #004d40;" />
+                <button type="button" @onclick="ToggleConfirmPasswordVisibility" class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-2 text-muted border-0 bg-transparent" style="color: #0097a7 !important;">
+                    <i class="fas @(passwordFieldTypeConfirm == "password" ? "fa-eye" : "fa-eye-slash")"></i>
+                </button>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Giới tính</label>
+                <InputSelect @bind-Value="registerModel.Gender" class="form-select" style="border-color: #b2ebf2; color: #004d40;">
+                    <option value="">-- Chọn giới tính --</option>
+                    <option value="Male">Nam</option>
+                    <option value="Female">Nữ</option>
+                    <option value="Other">Khác</option>
+                </InputSelect>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Ngày sinh</label>
+                <InputDate @bind-Value="registerModel.DateOfBirth" class="form-control" style="border-color: #b2ebf2; color: #004d40;" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Số điện thoại</label>
+                <InputText @bind-Value="registerModel.PhoneNumber" class="form-control" style="border-color: #b2ebf2; color: #004d40;" />
+            </div>
+
+            <button type="submit" class="btn w-100 fw-semibold" disabled="@isRegistering" style="background-color: #004d40; color: white;">
+                @if (isRegistering)
+                {
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                }
+                else
+                {
+                    <span>ĐĂNG KÝ</span>
+                }
+            </button>
+        </EditForm>
+
+        <div class="text-center mt-4 small">
+            <p class="text-muted" style="color: #0097a7;">
+                Đã có tài khoản?
+                <NavLink href="/login" class="fw-semibold text-decoration-underline" style="color: #004d40;"> Đăng nhập</NavLink>
+            </p>
+        </div>
+    </div>
+</div>
 
 @code {
     private RegisterModel registerModel = new();
     private string errorMessage;
     private string successMessage;
+    private bool isRegistering = false; // Added for loading indicator
+    private string passwordFieldType = "password"; // For main password
+    private string passwordFieldTypeConfirm = "password"; // For confirm password
 
     private async Task HandleRegister()
     {
-        var response = await Http.PostAsJsonAsync("api/auth/register", registerModel);
-        if (response.IsSuccessStatusCode)
+        isRegistering = true; // Set loading state
+        errorMessage = null;
+        successMessage = null;
+
+        try
         {
-            successMessage = "Đăng ký thành công! Bạn có thể đăng nhập.";
-            errorMessage = null;
-            Navigation.NavigateTo("/login");
+            var response = await Http.PostAsJsonAsync("api/auth/register", registerModel);
+            if (response.IsSuccessStatusCode)
+            {
+                successMessage = "Đăng ký thành công! Bạn có thể đăng nhập.";
+                // You might want to clear the form after successful registration
+                registerModel = new RegisterModel(); // Reset form fields
+                await Task.Delay(1500); // Give user a moment to see success message
+                Navigation.NavigateTo("/login");
+            }
+            else
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                try
+                {
+                    // Attempt to parse a common error structure from API (e.g., { "errors": { "Email": ["The Email field is required."] } })
+                    using var doc = JsonDocument.Parse(content);
+                    var errorBuilder = new System.Text.StringBuilder();
+                    if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                    {
+                        if (doc.RootElement.TryGetProperty("message", out var msgElement) && msgElement.ValueKind == JsonValueKind.String)
+                        {
+                            errorBuilder.AppendLine(msgElement.GetString());
+                        }
+                        else if (doc.RootElement.TryGetProperty("errors", out var errorsElement) && errorsElement.ValueKind == JsonValueKind.Object)
+                        {
+                            foreach (var property in errorsElement.EnumerateObject())
+                            {
+                                errorBuilder.AppendLine($"{property.Name}:");
+                                foreach (var errorArray in property.Value.EnumerateArray())
+                                {
+                                    errorBuilder.AppendLine($"- {errorArray.GetString()}");
+                                }
+                            }
+                        }
+                        else
+                        {
+                            errorBuilder.AppendLine("Đăng ký thất bại. Lỗi không xác định từ máy chủ.");
+                            errorBuilder.AppendLine(content); // Show raw content for debugging if structure is unknown
+                        }
+                    }
+                    else
+                    {
+                        errorBuilder.AppendLine("Đăng ký thất bại. Lỗi không xác định từ máy chủ.");
+                        errorBuilder.AppendLine(content); // Show raw content for debugging
+                    }
+                    errorMessage = errorBuilder.ToString();
+                }
+                catch
+                {
+                    errorMessage = $"Đăng ký thất bại. Lỗi không đọc được phản hồi từ máy chủ. ({response.StatusCode})";
+                    Console.WriteLine($"Raw error content: {content}"); // Log raw content for debugging
+                }
+            }
         }
-        else
+        catch (HttpRequestException ex)
         {
-            errorMessage = "Đăng ký thất bại.";
-            successMessage = null;
+            errorMessage = $"Lỗi kết nối mạng: {ex.Message}. Vui lòng kiểm tra kết nối.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Đã xảy ra lỗi không mong muốn: {ex.Message}.";
+        }
+        finally
+        {
+            isRegistering = false; // Reset loading state
         }
     }
+
+    // Toggle visibility for main password
+    private void TogglePasswordVisibility()
+        => passwordFieldType = passwordFieldType == "password" ? "text" : "password";
+
+    // Toggle visibility for confirm password
+    private void ToggleConfirmPasswordVisibility()
+        => passwordFieldTypeConfirm = passwordFieldTypeConfirm == "password" ? "text" : "password";
+
+
+    public class RegisterModel
+    {
+        [Required(ErrorMessage = "Họ tên là bắt buộc.")]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email là bắt buộc.")]
+        [EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Mật khẩu là bắt buộc.")]
+        [StringLength(100, MinimumLength = 6, ErrorMessage = "Mật khẩu phải dài ít nhất 6 ký tự.")]
+        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{6,}$",
+            ErrorMessage = "Mật khẩu phải có ít nhất một chữ hoa, một chữ thường, một số và một ký tự đặc biệt.")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Xác nhận mật khẩu là bắt buộc.")]
+        [Compare("Password", ErrorMessage = "Mật khẩu và xác nhận mật khẩu không khớp.")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Giới tính là bắt buộc.")] // Added Required for Gender
+        public string Gender { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Ngày sinh là bắt buộc.")]
+        [DataType(DataType.Date)] // Helps with correct date validation and UI hints
+        public DateTime? DateOfBirth { get; set; }
+
+        [Required(ErrorMessage = "Số điện thoại là bắt buộc.")]
+        [Phone(ErrorMessage = "Số điện thoại không hợp lệ.")]
+        [RegularExpression(@"^\(?([0-9]{3})\)?[-. ]?([0-9]{3})[-. ]?([0-9]{4})$", ErrorMessage = "Định dạng số điện thoại không hợp lệ.")] // More robust phone regex
+        public string PhoneNumber { get; set; } = string.Empty;
+    }
 }
+
+<Footer />

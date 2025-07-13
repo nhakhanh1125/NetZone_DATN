@@ -4,98 +4,527 @@
 @inject NavigationManager NavigationManager
 @using NETZONE_Shared.Models
 @using NETZONE_Shared.DTOs.UI_UX_Court
+@layout StudentLayout
 
 <PageTitle>Lịch đặt sân</PageTitle>
 
-<div class="schedule-container">
-    <div class="header">
-        <h3 class="title">Chọn Khung Giờ Đặt Sân</h3>
-        <div class="date-picker">
-            <label for="scheduleDate">Chọn ngày:</label>
-            <input type="date" id="scheduleDate" @bind="SelectedDate" @bind:after="LoadSchedule" />
-        </div>
-    </div>
-
-    @if (isLoading)
-    {
-        <p><em>Đang tải lịch đặt sân...</em></p>
-    }
-    else if (dailySchedule != null)
-    {
-        <div class="court-schedule-grid-wrapper">
-            <div class="court-schedule-grid">
-                <div class="grid-header">
-                    <div class="court-label-cell">Sân / Giờ</div>
-                    @foreach (var time in TimeHeaders)
-                    {
-                        <div class="time-header-cell">@time</div>
-                    }
+<div class="schedule-page-wrapper">
+    <div class="court-details-sidebar">
+        <div class="court-images-container">
+            <div class="main-image">
+                <img src="/images/san1.jpg" alt="Sân bóng đá The One Gamuda - Ảnh chính" class="top-banner" />
+            </div>
+            <div class="thumbnail-images">
+                <img src="/images/sancaulong.jpg    " alt="Ảnh nhỏ 1" />
+                <img src="/images/san4.jpg" alt="Ảnh nhỏ 2" />
+                <div class="thumbnail-item-with-button">
+                    <img src="/images/san3.jpg" alt="Ảnh nhỏ 3" />
+                    <button class="view-all-button">
+                        <i class="fas fa-images"></i> Xem 6 ảnh
+                    </button>
                 </div>
-                @foreach (var courtSchedule in dailySchedule.Courts)
-                {
-                    <div class="grid-row">
-                        <div class="court-label-cell">@courtSchedule.CourtName</div>
-                        @foreach (var slot in courtSchedule.Schedule)
-                        {
-                            <div class="schedule-cell @GetSlotCssClass(slot, courtSchedule.CourtId)"
-                                 @onclick="() => HandleSlotClick(courtSchedule, slot)"
-                                 title="@GetSlotTitle(courtSchedule.CourtName, slot)">
-                            </div>
-                        }
-                    </div>
-                }
             </div>
         </div>
 
-        <div class="legend">
-            <h4>Chú thích:</h4>
-            <div class="legend-item"><span class="legend-color empty-slot"></span> Trống</div>
-            <div class="legend-item"><span class="legend-color booked-slot"></span> Đã đặt</div>
-            <div class="legend-item"><span class="legend-color locked-slot"></span> Khóa</div>
-            <div class="legend-item"><span class="legend-color selected-slot"></span> Đang chọn</div>
+
+        <h2 class="court-name-title">Trung tâm cầu lông NetZone</h2>
+        <div class="court-address-rating">
+            <span class="address">
+                <i class="fas fa-map-marker-alt"></i> 116 Nguyễn Huy Tưởng, Liên Chiểu, Đà Nẵng
+            </span>
+            <div class="rating">
+                Đánh giá: <span class="rating-score">4/5</span>
+                <span class="stars">
+                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star"></i>
+                </span>
+                (<a href="#" class="review-count">1 Đánh giá</a>)
+                <span class="action-icons">
+                    <i class="far fa-heart"></i>
+                    <i class="fas fa-share-alt"></i>
+                    <i class="fas fa-bell"></i>
+                </span>
+            </div>
         </div>
 
-        <div class="footer-actions">
-            @if (selectedSlots.Any())
-            {
-                <div class="booking-summary">
-                    <span>Sân: <strong>@selectedCourt?.CourtName</strong></span>
-                    <span>Từ: <strong>@selectedSlots.First().StartTime.ToString(@"hh\:mm")</strong></span>
-                    <span>Đến: <strong>@selectedSlots.Last().EndTime.ToString(@"hh\:mm")</strong></span>
+        <div class="info-box">
+            <h4>Thông tin sân</h4>
+            <dl>
+                <div class="info-item">
+                    <dt>Giờ mở cửa:</dt>
+                    <dd>6h - 23h</dd>
                 </div>
-            }
-            <button class="btn btn-primary" @onclick="NavigateToBooking" disabled="@(!selectedSlots.Any())">
-                Đặt Sân
-            </button>
+                <div class="info-item">
+                    <dt>Số sân thi đấu:</dt>
+                    <dd>3 Sân</dd>
+                </div>
+                <div class="info-item">
+                    <dt>Giá sân:</dt>
+                    <dd>800.000 đ</dd>
+                </div>
+                <div class="info-item">
+                    <dt>Giá sân giờ vàng:</dt>
+                    <dd>800.000 đ</dd>
+                </div>
+            </dl>
         </div>
-    }
+
+        <div class="services-box">
+            <h4>Dịch vụ tiện ích</h4>
+            <div class="service-grid">
+                <div class="service-item">
+                    <span class="service-icon"><i class="fas fa-wifi"></i></span> Wifi
+                </div>
+                <div class="service-item">
+                    <span class="service-icon"><i class="fas fa-parking"></i></span> Bãi đỗ xe ô tô
+                </div>
+                <div class="service-item">
+                    <span class="service-icon"><i class="fas fa-motorcycle"></i></span> Bãi đỗ xe máy
+                </div>
+                <div class="service-item">
+                    <span class="service-icon"><i class="fas fa-volleyball-ball"></i></span> Căng tin
+                </div>
+                <div class="service-item">
+                    <span class="service-icon"><i class="fas fa-water"></i></span> Trà đá
+                </div>
+             
+            </div>
+        </div>
+    </div>
+
+    <div class="schedule-container">
+        <div class="header">
+            <h3 class="title">Chọn Khung Giờ Đặt Sân</h3>
+            <div class="date-picker">
+                <label for="scheduleDate">Chọn ngày:</label>
+                <input type="date" id="scheduleDate" @bind="SelectedDate" @bind:after="LoadSchedule" />
+            </div>
+        </div>
+
+        @if (isLoading)
+        {
+            <p><em>Đang tải lịch đặt sân...</em></p>
+        }
+        else if (dailySchedule != null)
+        {
+            <div class="court-schedule-grid-wrapper">
+                <div class="court-schedule-grid">
+                    <div class="grid-header">
+                        <div class="court-label-cell">Sân / Giờ</div>
+                        @foreach (var time in TimeHeaders)
+                        {
+                            <div class="time-header-cell">@time</div>
+                        }
+                    </div>
+                    @foreach (var courtSchedule in dailySchedule.Courts)
+                    {
+                        <div class="grid-row">
+                            <div class="court-label-cell">@courtSchedule.CourtName</div>
+                            @foreach (var slot in courtSchedule.Schedule)
+                            {
+                                <div class="schedule-cell @GetSlotCssClass(slot, courtSchedule.CourtId)"
+                                     @onclick="() => HandleSlotClick(courtSchedule, slot)"
+                                     title="@GetSlotTitle(courtSchedule.CourtName, slot)">
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="legend">
+                <h4>Chú thích:</h4>
+                <div class="legend-item"><span class="legend-color empty-slot"></span> Trống</div>
+                <div class="legend-item"><span class="legend-color booked-slot"></span> Đã đặt</div>
+                <div class="legend-item"><span class="legend-color locked-slot"></span> Khóa</div>
+                <div class="legend-item"><span class="legend-color selected-slot"></span> Đang chọn</div>
+            </div>
+
+            <div class="footer-actions">
+                @if (selectedSlots.Any())
+                {
+                    <div class="booking-summary">
+                        <span>Sân: <strong>@selectedCourt?.CourtName</strong></span>
+                        <span>Từ: <strong>@selectedSlots.First().StartTime.ToString(@"hh\:mm")</strong></span>
+                        <span>Đến: <strong>@selectedSlots.Last().EndTime.ToString(@"hh\:mm")</strong></span>
+                    </div>
+                }
+                <button class="btn btn-primary" @onclick="NavigateToBooking" disabled="@(!selectedSlots.Any())">
+                    Đặt Sân
+                </button>
+            </div>
+        }
+    </div>
 </div>
 
 <style>
-    /* CSS giữ nguyên như phiên bản trước, bạn có thể copy lại hoặc giữ nguyên CSS cũ */
-    .schedule-container { padding: 20px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 1200px; margin: 20px auto; background-color: #f8f9fa; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-    .title { color: #343a40; margin: 0; }
-    .date-picker input[type="date"] { padding: 8px 12px; border: 1px solid #ced4da; border-radius: 4px; font-size: 1rem; cursor: pointer; }
-    .court-schedule-grid-wrapper { overflow-x: auto; border: 1px solid #dee2e6; border-radius: 6px; }
-    .court-schedule-grid { display: grid; grid-template-columns: 120px repeat(36, 1fr); white-space: nowrap; background-color: #fff; }
-    .grid-header, .grid-row { display: contents; }
-    .court-label-cell, .time-header-cell, .schedule-cell { padding: 8px 5px; text-align: center; border-right: 1px solid #e9ecef; border-bottom: 1px solid #e9ecef; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; height: 40px; box-sizing: border-box; }
-    .grid-header .time-header-cell, .grid-header .court-label-cell { background-color: #e2e6ea; font-weight: bold; color: #495057; position: sticky; top: 0; z-index: 10; }
-    .grid-row .court-label-cell { background-color: #f1f3f5; font-weight: bold; color: #495057; position: sticky; left: 0; z-index: 5; }
-    .schedule-cell { cursor: pointer; }
-    .booked-slot, .locked-slot { cursor: not-allowed; }
-    .empty-slot:hover { transform: scale(1.05); box-shadow: 0 0 10px rgba(0, 123, 255, 0.5); z-index: 100; }
-    .empty-slot { background-color: #ffffff; }
-    .booked-slot { background-color: #dc3545; color: white; }
-    .locked-slot { background-color: #e9ecef; color: #6c757d; }
-    .selected-slot { background-color: #007bff !important; color: white; border: 2px solid #0056b3; }
-    .legend { margin-top: 20px; }
-    .legend-item { display: inline-flex; align-items: center; margin-right: 20px; }
-    .legend-color { width: 20px; height: 20px; border: 1px solid #ccc; margin-right: 10px; border-radius: 3px; }
-    .footer-actions { margin-top: 20px; display: flex; justify-content: flex-end; align-items: center; }
-    .booking-summary { display: flex; gap: 15px; align-items: center; margin-right: auto; padding: 8px 12px; background-color: #e9f7fe; border-radius: 5px; font-size: 0.9rem; }
-    .btn-primary:disabled { background-color: #a1cfff; cursor: not-allowed; }
+
+    body {
+        background-color: #f0f2f5; /* Light grey background for the whole page */
+    }
+
+    .schedule-page-wrapper {
+        display: flex;
+        gap: 20px; /* Space between sidebar and schedule */
+        max-width: 1500px; /* Adjust as needed */
+        margin: 20px auto;
+        align-items: flex-start; /* Align items to the top */
+    }
+
+    .court-details-sidebar {
+        flex-shrink: 0; /* Prevent shrinking */
+        width: 380px; /* Fixed width for the sidebar based on image */
+        padding: 20px;
+        background-color: #fff;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Court Images Section */
+    .court-images-container {
+        margin-bottom: 20px; /* Space below images */
+    }
+
+    .main-image img {
+        width: 100%;
+        height: 200px; /* Fixed height for consistency */
+        object-fit: cover; /* Cover the area, crop if necessary */
+        border-radius: 8px;
+        margin-bottom: 10px; /* Space between main image and thumbnails */
+    }
+
+    .thumbnail-images {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr); /* 3 equal columns */
+        gap: 10px; /* Space between thumbnails */
+    }
+
+        .thumbnail-images img {
+            width: 100%;
+            height: 80px; /* Fixed height for thumbnails */
+            object-fit: cover;
+            border-radius: 6px;
+        }
+
+    .thumbnail-item-with-button {
+        position: relative; /* For positioning the button */
+        overflow: hidden; /* Ensure button stays within bounds */
+        border-radius: 6px; /* Apply border-radius to the container */
+    }
+
+        .thumbnail-item-with-button img {
+            display: block; /* Remove extra space below image */
+            width: 100%;
+            height: 100%; /* Fill the div */
+        }
+
+    .view-all-button {
+        position: absolute;
+        bottom: 5px; /* Adjust as needed */
+        right: 5px; /* Adjust as needed */
+        background-color: rgba(0, 0, 0, 0.6); /* Semi-transparent black background */
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px; /* Pill shape */
+        border: none;
+        cursor: pointer;
+        font-size: 0.8rem;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        transition: background-color 0.3s ease;
+    }
+
+        .view-all-button:hover {
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+
+        .view-all-button i {
+            font-size: 0.7rem; /* Smaller icon */
+        }
+
+
+    .court-name-title {
+        font-size: 1.5rem;
+        color: #343a40;
+        margin-top: 0;
+        margin-bottom: 10px;
+    }
+
+    .court-address-rating {
+        margin-bottom: 20px;
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+
+        .court-address-rating .address {
+            display: block;
+            margin-bottom: 10px;
+        }
+
+            .court-address-rating .address i {
+                margin-right: 5px;
+                color: #007bff;
+            }
+
+        .court-address-rating .rating {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .court-address-rating .rating-score {
+            font-weight: bold;
+            color: #343a40;
+        }
+
+        .court-address-rating .stars i {
+            color: #ffc107; /* Gold color for stars */
+            margin-right: 2px;
+        }
+
+        .court-address-rating .review-count {
+            color: #007bff;
+            text-decoration: none;
+        }
+
+            .court-address-rating .review-count:hover {
+                text-decoration: underline;
+            }
+
+        .court-address-rating .action-icons {
+            margin-left: auto; /* Push icons to the right */
+            display: flex;
+            gap: 15px;
+            font-size: 1.1rem;
+            color: #6c757d;
+        }
+
+            .court-address-rating .action-icons i {
+                cursor: pointer;
+            }
+
+                .court-address-rating .action-icons i:hover {
+                    color: #007bff;
+                }
+
+
+    .info-box, .services-box {
+        background-color: #f7f9fc; /* Light background for info boxes */
+        padding: 15px;
+        border-radius: 6px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+    }
+
+        .info-box h4, .services-box h4 {
+            color: #343a40;
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .info-box dl {
+            margin: 0;
+            padding: 0;
+        }
+
+    .info-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-size: 0.95rem;
+    }
+
+        .info-item dt {
+            color: #6c757d;
+        }
+
+        .info-item dd {
+            margin-left: 0;
+            font-weight: bold;
+            color: #343a40;
+        }
+
+    .services-box .service-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr); /* Two columns for services */
+        gap: 10px;
+    }
+
+    .service-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.95rem;
+        color: #343a40;
+    }
+
+    .service-icon {
+        width: 28px; /* Square size for icon background */
+        height: 28px;
+        background-color: #e9ecef; /* Light grey background for icons */
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6c757d; /* Icon color */
+    }
+
+    /* Existing schedule-container styles, ensure it grows to fill space */
+    .schedule-container {
+        flex-grow: 1; /* Allow schedule container to take up remaining space */
+        padding: 20px;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        max-width: none; /* Remove max-width from here as it's controlled by wrapper */
+        margin: 0; /* Remove specific margin if wrapper handles it */
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Rest of your existing CSS remains the same */
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .title {
+        color: #343a40;
+        margin: 0;
+    }
+
+    .date-picker input[type="date"] {
+        padding: 8px 12px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+
+    .court-schedule-grid-wrapper {
+        overflow-x: auto;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+    }
+
+    .court-schedule-grid {
+        display: grid;
+        grid-template-columns: 120px repeat(36, 1fr);
+        white-space: nowrap;
+        background-color: #fff;
+    }
+
+    .grid-header, .grid-row {
+        display: contents;
+    }
+
+    .court-label-cell, .time-header-cell, .schedule-cell {
+        padding: 8px 5px;
+        text-align: center;
+        border-right: 1px solid #e9ecef;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        height: 40px;
+        box-sizing: border-box;
+    }
+
+    .grid-header .time-header-cell, .grid-header .court-label-cell {
+        background-color: #e2e6ea;
+        font-weight: bold;
+        color: #495057;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    .grid-row .court-label-cell {
+        background-color: #f1f3f5;
+        font-weight: bold;
+        color: #495057;
+        position: sticky;
+        left: 0;
+        z-index: 5;
+    }
+
+    .schedule-cell {
+        cursor: pointer;
+    }
+
+    .booked-slot, .locked-slot {
+        cursor: not-allowed;
+    }
+
+    .empty-slot:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 10px rgba(0, 123, 255, 0.5);
+        z-index: 100;
+    }
+
+    .empty-slot {
+        background-color: #ffffff;
+    }
+
+    .booked-slot {
+        background-color: #dc3545;
+        color: white;
+    }
+
+    .locked-slot {
+        background-color: #e9ecef;
+        color: #6c757d;
+    }
+
+    .selected-slot {
+        background-color: #007bff !important;
+        color: white;
+        border: 2px solid #0056b3;
+    }
+
+    .legend {
+        margin-top: 20px;
+    }
+
+    .legend-item {
+        display: inline-flex;
+        align-items: center;
+        margin-right: 20px;
+    }
+
+    .legend-color {
+        width: 20px;
+        height: 20px;
+        border: 1px solid #ccc;
+        margin-right: 10px;
+        border-radius: 3px;
+    }
+
+    .footer-actions {
+        margin-top: 20px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+    }
+
+    .booking-summary {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        margin-right: auto;
+        padding: 8px 12px;
+        background-color: #e9f7fe;
+        border-radius: 5px;
+        font-size: 0.9rem;
+    }
+
+    .btn-primary:disabled {
+        background-color: #a1cfff;
+        cursor: not-allowed;
+    }
 </style>
 
 @code {
@@ -117,26 +546,83 @@
     {
         isLoading = true;
         ClearSelection();
-        dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>($"api/Courts/schedule?date={SelectedDate:yyyy-MM-dd}");
-        isLoading = false;
+        try
+        {
+            // Định nghĩa tạm dữ liệu giả lập cho dailySchedule để hiển thị các sân và khung giờ
+            // Trong thực tế, bạn sẽ gọi API để lấy dữ liệu này
+            dailySchedule = new DailyCourtScheduleDto
+                {
+                    Courts = new List<CourtScheduleDto>
+                {
+                    new CourtScheduleDto { CourtId = 1, CourtName = "Sân 1", Schedule = GenerateSampleTimeSlots() },
+                    new CourtScheduleDto { CourtId = 2, CourtName = "Sân 2", Schedule = GenerateSampleTimeSlots() },
+                    new CourtScheduleDto { CourtId = 3, CourtName = "Sân 3", Schedule = GenerateSampleTimeSlots() }
+                }
+                };
+            // dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>($"api/Courts/schedule?date={SelectedDate:yyyy-MM-dd}");
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine($"Error loading schedule: {ex.Message}");
+            dailySchedule = null;
+        }
+        finally
+        {
+            isLoading = false;
+        }
     }
+
+    // Hàm tạo các khung giờ mẫu cho mỗi sân
+    private List<TimeSlotStatus> GenerateSampleTimeSlots()
+    {
+        var slots = new List<TimeSlotStatus>();
+        // Ví dụ: Tạo khung giờ từ 6h sáng đến 23h đêm, mỗi slot 30 phút
+        for (int hour = 6; hour < 24; hour++)
+        {
+            slots.Add(new TimeSlotStatus { StartTime = new TimeSpan(hour, 0, 0), EndTime = new TimeSpan(hour, 30, 0), Status = "Empty" });
+            slots.Add(new TimeSlotStatus { StartTime = new TimeSpan(hour, 30, 0), EndTime = new TimeSpan(hour + 1, 0, 0), Status = "Empty" });
+        }
+        // Đặt một vài slot là "Booked" hoặc "Locked" để demo
+        if (slots.Count > 5)
+        {
+            slots[5].Status = "Booked";
+            slots[6].Status = "Booked";
+            slots[10].Status = "Locked";
+        }
+        return slots;
+    }
+
 
     private void HandleSlotClick(CourtScheduleDto court, TimeSlotStatus slot)
     {
         if (slot.Status != "Empty") return;
-        if (selectedCourt != null && selectedCourt.CourtId != court.CourtId) ClearSelection();
-        
+
+        // If a different court is selected, clear previous selection
+        if (selectedCourt != null && selectedCourt.CourtId != court.CourtId)
+        {
+            ClearSelection();
+        }
+
         selectedCourt = court;
+
+        // Check if the clicked slot is already part of the selection
         if (selectedSlots.Contains(slot))
         {
+            // If it's in the selection, remove it and all subsequent slots (for continuous selection)
             var index = selectedSlots.IndexOf(slot);
             selectedSlots.RemoveRange(index, selectedSlots.Count - index);
         }
         else
         {
-            if (selectedSlots.Any() && slot.StartTime != selectedSlots.Last().EndTime) ClearSelection();
+            // If not in selection, add it if it's contiguous with the last selected slot, or start new selection
+            if (selectedSlots.Any() && slot.StartTime != selectedSlots.Last().EndTime)
+            {
+                ClearSelection(); // If not contiguous, clear and start new
+            }
             selectedSlots.Add(slot);
         }
+
+        // Always sort to ensure correct order for summary (though not strictly necessary for single additions)
         selectedSlots = selectedSlots.OrderBy(s => s.StartTime).ToList();
     }
 
@@ -144,11 +630,13 @@
     {
         if (!selectedSlots.Any() || selectedCourt == null) return;
 
+        // Extract necessary information for navigation
         var courtId = selectedCourt.CourtId;
         var date = SelectedDate.ToString("yyyy-MM-dd");
         var startTime = selectedSlots.First().StartTime.ToString(@"hh\:mm");
         var endTime = selectedSlots.Last().EndTime.ToString(@"hh\:mm");
 
+        // Navigate to the booking confirmation page or similar, passing selected details
         NavigationManager.NavigateTo($"/book-court?courtId={courtId}&date={date}&startTime={startTime}&endTime={endTime}");
     }
 
@@ -160,11 +648,16 @@
 
     private string GetSlotCssClass(TimeSlotStatus slot, int courtId)
     {
-        if (selectedSlots.Contains(slot) && selectedCourt?.CourtId == courtId) return "selected-slot";
+        // Apply "selected-slot" if this slot is part of the current selection for the current court
+        if (selectedSlots.Contains(slot) && selectedCourt?.CourtId == courtId)
+        {
+            return "selected-slot";
+        }
+        // Otherwise, apply class based on its status
         return slot.Status.ToLower() + "-slot";
     }
-    
-    // Các hàm phụ trợ không thay đổi
+
+    // Existing helper functions
     private string GetSlotTitle(string courtName, TimeSlotStatus slot) => $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
     private void GenerateTimeHeaders() { for (int hour = 6; hour < 24; hour++) { TimeHeaders.Add($"{hour:D2}:00"); TimeHeaders.Add($"{hour:D2}:30"); } }
 }

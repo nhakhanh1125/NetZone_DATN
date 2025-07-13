@@ -3,48 +3,373 @@
 @inject NavigationManager Navigation
 @using NETZONE_Shared.DTOs
 
-<PageTitle>Yêu Cầu Của Tôi</PageTitle>
+<PageTitle>Yêu Cầu Hỗ Trợ Của Tôi</PageTitle>
 
-<h3>Yêu Cầu Hỗ Trợ Của Tôi</h3>
+<style>
+    /* Global Styling - Ensure consistent fonts and colors */
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* Modern, clean font */
+        color: #333; /* Darker text for readability */
+    }
 
-@if (_tickets == null)
-{
-    <p><em>Đang tải danh sách...</em></p>
-}
-else if (!_tickets.Any())
-{
-    <p>Bạn chưa gửi yêu cầu hỗ trợ nào.</p>
-}
-else
-{
-    <table class="table table-hover">
-        <thead>
-            <tr>
-                <th>Tiêu đề</th>
-                <th>Trạng thái</th>
-                <th>Ngày gửi</th>
-                <th>Số phản hồi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var ticket in _tickets)
-            {
-                <tr @onclick="() => ViewTicketDetails(ticket.Id)" style="cursor: pointer;">
-                    <td>@ticket.Subject</td>
-                    <td>
-                        <span class="badge @GetStatusBadgeClass(ticket.Status)">
-                            @ticket.Status
-                        </span>
-                    </td>
-                    <td>@ticket.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                    <td>@ticket.ResponseCount</td>
-                </tr>
+    /* === Custom CSS for Support Tickets Page === */
+    .support-tickets-wrapper {
+        padding: 20px; /* Add some padding around the whole page content */
+        background-color: #f0f2f5; /* A very light grey background for the page itself */
+        min-height: calc(100vh - 100px); /* Adjust based on your header/footer height */
+    }
+
+    .support-tickets-container {
+        background-color: #ffffff; /* White background for the main card */
+        border-radius: 15px; /* More rounded corners */
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); /* Stronger, softer shadow */
+        padding: 40px; /* More generous padding */
+        margin: 30px auto; /* Centered with top margin */
+        max-width: 900px; 
+    }
+
+    .header-section {
+        border-bottom: 3px solid #b2ebf2; /* Thicker, vibrant border */
+        padding-bottom: 25px;
+        margin-bottom: 40px; /* More space below header */
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+        .header-section h3 {
+            color: #004d40; /* Your primary dark green */
+            font-weight: 800; /* Extra bold */
+            font-size: 2.2em; /* Larger title */
+            margin-bottom: 0;
+            letter-spacing: -0.5px; /* Slight letter spacing adjustment */
+        }
+
+    .create-ticket-btn {
+        background-color: #0097a7; /* Teal accent color */
+        border-color: #0097a7;
+        font-weight: 700; /* Bolder text */
+        padding: 10px 25px; /* Larger padding */
+        border-radius: 30px; /* Pill shape */
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); /* Smooth transition */
+        box-shadow: 0 4px 8px rgba(0, 151, 167, 0.3); /* Subtle shadow for button */
+    }
+
+        .create-ticket-btn:hover {
+            background-color: #00798a;
+            border-color: #00798a;
+            transform: translateY(-3px); /* More pronounced lift */
+            box-shadow: 0 6px 12px rgba(0, 151, 167, 0.4); /* Stronger shadow on hover */
+        }
+
+    /* Table Styling */
+    .table-responsive-custom {
+        overflow-x: auto;
+    }
+
+    .table {
+        border-collapse: separate; /* Allows border-radius on cells */
+        border-spacing: 0 10px; /* Space between rows for card-like effect */
+        width: 100%;
+    }
+
+        .table th, .table td {
+            vertical-align: middle;
+            padding: 18px 20px; /* Even more padding */
+            border: none; /* Remove default borders */
+        }
+
+        .table thead th {
+            background-color: #f0fdfd; /* Lighter background for header */
+            color: #006064; /* Slightly lighter dark green */
+            font-weight: 700; /* Bolder */
+            text-transform: uppercase;
+            font-size: 0.95em; /* Slightly larger font */
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #b2ebf2; /* Subtle bottom border */
+        }
+
+            .table thead th:first-child {
+                border-top-left-radius: 10px;
             }
-        </tbody>
-    </table>
-}
 
-@code {
+            .table thead th:last-child {
+                border-top-right-radius: 10px;
+            }
+
+
+        .table tbody tr {
+            background-color: #ffffff;
+            border-radius: 10px; /* Rounded corners for each row */
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); /* Subtle shadow for each row */
+            transition: all 0.25s ease-out; /* Smoother transition */
+        }
+
+            .table tbody tr:hover {
+                background-color: #f5fafd; /* Very light blue on hover */
+                transform: translateY(-4px); /* Noticeable lift */
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12); /* More prominent shadow */
+            }
+
+    /* Badge Styling */
+    .badge {
+        padding: 0.6em 1em; /* Larger badges */
+        border-radius: 50rem; /* Fully rounded */
+        font-weight: 700; /* Bolder text */
+        font-size: 0.8em; /* Slightly smaller for compactness */
+        text-transform: uppercase; /* Uppercase for status */
+        letter-spacing: 0.5px;
+        display: inline-flex; /* Align icon and text vertically */
+        align-items: center;
+        gap: 5px; /* Space between icon and text */
+    }
+
+        .badge i {
+            font-size: 0.9em; /* Icon size relative to badge text */
+        }
+
+        /* Custom Badge Colors - adjusted for vibrancy and contrast */
+        .badge.bg-primary {
+            background-color: #007bff !important;
+            color: white !important;
+        }
+        /* Mới: Active blue */
+        .badge.bg-warning {
+            background-color: #ffc107 !important;
+            color: #333 !important;
+        }
+        /* Đã trả lời: Stand-out orange/yellow */
+        .badge.bg-success {
+            background-color: #28a745 !important;
+            color: white !important;
+        }
+        /* Đã xử lý: Completed green */
+        .badge.bg-secondary {
+            background-color: #6c757d !important;
+            color: white !important;
+        }
+        /* Đã đóng: Grey */
+        .badge.bg-info {
+            background-color: #17a2b8 !important;
+            color: white !important;
+        }
+    /* Default/Other: Info blue */
+
+    /* Empty State Styling */
+    .empty-state {
+        text-align: center;
+        padding: 60px 30px; /* More padding */
+        background-color: #eaf6f7; /* Lighter background for empty state */
+        border-radius: 15px; /* Rounded corners */
+        color: #004d40;
+        margin-top: 30px;
+        border: 2px dashed #b2ebf2; /* Thicker dashed border */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .empty-state i {
+            font-size: 4.5em; /* Larger icon */
+            color: #0097a7;
+            margin-bottom: 25px; /* More space below icon */
+            opacity: 0.8; /* Slightly transparent */
+        }
+
+        .empty-state h4 {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #006064;
+            margin-bottom: 15px;
+        }
+
+        .empty-state p.text-muted {
+            font-size: 1.1em;
+            color: #555 !important;
+            max-width: 600px;
+            margin-bottom: 25px;
+        }
+
+    /* Icon spacing for buttons */
+    .btn i {
+        margin-right: 8px;
+    }
+
+    /* === Responsive Adjustments === */
+    @@media (max-width: 991.98px) { /* Adjust for medium screens */
+        .support-tickets-container {
+            padding: 25px;
+            margin: 20px auto;
+            max-width: 760px; /* Điều chỉnh cho màn hình tablet */
+        }
+
+        .header-section h3 {
+            font-size: 1.8em;
+        }
+
+        .create-ticket-btn {
+            padding: 8px 20px;
+            font-size: 0.9em;
+        }
+
+        .table th, .table td {
+            padding: 12px 15px;
+        }
+    }
+
+    @@media (max-width: 767.98px) { /* Adjust for small screens (mobile) */
+        .support-tickets-container {
+            padding: 15px;
+            margin: 15px auto;
+            max-width: 100%; /* Trên mobile thì full chiều rộng */
+        }
+
+        .header-section {
+            flex-direction: column;
+            align-items: flex-start;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+            .header-section h3 {
+                font-size: 1.6em;
+                margin-bottom: 15px;
+            }
+
+        .create-ticket-btn {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .table thead {
+            display: none; /* Hide table header */
+        }
+
+        .table, .table tbody, .table tr, .table td {
+            display: block;
+            width: 100%;
+        }
+
+            .table tr {
+                margin-bottom: 20px; /* More space between "cards" */
+                border: 1px solid #e0e0e0;
+                border-radius: 10px;
+                box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+                padding: 15px; /* Add padding to the "card" */
+            }
+
+            .table td {
+                text-align: left; /* Align text left */
+                padding-left: 0; /* Remove left padding */
+                padding-top: 8px; /* Reduce top padding for better flow */
+                padding-bottom: 8px; /* Reduce bottom padding */
+                position: relative;
+                border-bottom: 1px dashed #eee; /* Light dashed border between fields */
+            }
+
+                .table td:last-child {
+                    border-bottom: none; /* No border for the last field */
+                }
+
+                .table td::before {
+                    content: attr(data-label);
+                    display: block; /* Make label a block element */
+                    font-weight: 700; /* Bolder label */
+                    color: #006064; /* Specific color for label */
+                    margin-bottom: 5px; /* Space between label and value */
+                    font-size: 0.9em;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                    position: static; /* No longer absolute */
+                    width: auto;
+                    padding-right: 0;
+                    white-space: normal; /* Allow label to wrap */
+                }
+
+        .empty-state {
+            padding: 30px 15px;
+        }
+
+            .empty-state i {
+                font-size: 3.5em;
+            }
+
+            .empty-state h4 {
+                font-size: 1.5em;
+            }
+
+            .empty-state p.text-muted {
+                font-size: 1em;
+            }
+    }
+</style>
+
+<div class="support-tickets-wrapper"> @* Đã thêm lại thẻ đóng wrapper div ở đây *@
+    <div class="support-tickets-container">
+        <div class="header-section">
+            <h3>Yêu Cầu Hỗ Trợ Của Tôi</h3>
+            <button class="btn btn-primary create-ticket-btn" @onclick="@(() => Navigation.NavigateTo("/support/create"))">
+                <i class="fas fa-plus-circle"></i> Gửi Yêu Cầu Mới
+            </button>
+        </div>
+
+        @if (_tickets == null)
+        {
+            <div class="empty-state">
+                <i class="fas fa-sync-alt fa-spin"></i>
+                <h4>Đang tải danh sách yêu cầu hỗ trợ...</h4>
+                <p><em>Vui lòng đợi trong giây lát.</em></p>
+            </div>
+        }
+        else if (!_tickets.Any())
+        {
+            <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <h4>Bạn chưa gửi yêu cầu hỗ trợ nào.</h4>
+                <p class="text-muted">
+                    Mọi thắc mắc hoặc vấn đề của bạn đều quan trọng với chúng tôi.
+                    Hãy gửi yêu cầu đầu tiên để nhận được sự hỗ trợ nhanh chóng từ đội ngũ NetZone!
+                </p>
+                <button class="btn btn-primary create-ticket-btn mt-3" @onclick="@(() => Navigation.NavigateTo("/support/create"))">
+                    <i class="fas fa-paper-plane"></i> Gửi Yêu Cầu Ngay
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive-custom">
+                <table class="table table-striped table-borderless">
+                    <thead>
+                        <tr>
+                            <th>Tiêu đề</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày gửi</th>
+                            <th>Số phản hồi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ticket in _tickets)
+                        {
+                            <tr @onclick="() => ViewTicketDetails(ticket.Id)" style="cursor: pointer;">
+                                <td data-label="Tiêu đề">@ticket.Subject</td>
+                                <td data-label="Trạng thái">
+                                    <span class="badge @GetStatusBadgeClass(ticket.Status)">
+                                        @GetStatusIcon(ticket.Status) @ticket.Status
+                                    </span>
+                                </td>
+                                <td data-label="Ngày gửi">@ticket.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td data-label="Số phản hồi">@ticket.ResponseCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div> 
+    </div>
+    @code {
     private List<SupportTicketListDto>? _tickets;
 
     protected override async Task OnInitializedAsync()
@@ -53,10 +378,13 @@ else
         {
             _tickets = await Http.GetFromJsonAsync<List<SupportTicketListDto>>("api/supporttickets/mytickets");
         }
+        catch (HttpRequestException httpEx)
+        {
+            Console.WriteLine($"Lỗi HTTP khi tải ticket: {httpEx.Message}. StatusCode: {httpEx.StatusCode}");
+        }
         catch (Exception ex)
         {
-            Console.WriteLine($"Lỗi khi tải ticket: {ex.Message}");
-            // Có thể hiển thị thông báo lỗi cho người dùng ở đây
+            Console.WriteLine($"Lỗi chung khi tải ticket: {ex.Message}");
         }
     }
 
@@ -70,9 +398,25 @@ else
         return status switch
         {
             "Mới" => "bg-primary",
-            "Đã trả lời" => "bg-success",
+            "Đã trả lời" => "bg-warning",
+            "Đã xử lý" => "bg-success",
             "Đã đóng" => "bg-secondary",
             _ => "bg-info"
         };
     }
+
+    // Phương thức để lấy icon tương ứng với trạng thái
+    private MarkupString GetStatusIcon(string status)
+    {
+        string iconClass = status switch
+        {
+            "Mới" => "<i class='fas fa-exclamation-circle'></i>",
+            "Đã trả lời" => "<i class='fas fa-reply'></i>",
+            "Đã xử lý" => "<i class='fas fa-check-circle'></i>",
+            "Đã đóng" => "<i class='fas fa-times-circle'></i>",
+            _ => "<i class='fas fa-question-circle'></i>"
+        };
+        return new MarkupString(iconClass);
+    }
 }
+<Footer/>

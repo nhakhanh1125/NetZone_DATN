@@ -2,43 +2,335 @@
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
 @using NETZONE_Shared.DTOs
+@using System.ComponentModel.DataAnnotations
 
 <PageTitle>Gửi Yêu Cầu Hỗ Trợ</PageTitle>
-<h3>Gửi Yêu Cầu Hỗ Trợ</h3>
-<p>Nếu bạn có bất kỳ thắc mắc hay vấn đề nào, vui lòng gửi cho chúng tôi.</p>
 
-<EditForm Model="_ticketModel" OnValidSubmit="HandleSubmit">
-    <DataAnnotationsValidator />
-    <div class="card">
-        <div class="card-body">
-            <div class="mb-3">
-                <label class="form-label">Tiêu đề:</label>
-                <InputText class="form-control" @bind-Value="_ticketModel.Subject" />
-                <ValidationMessage For="@(() => _ticketModel.Subject)" />
+<style>
+    /* Global Styling - Ensure consistent fonts and colors */
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* Modern, clean font */
+        color: #333; /* Darker text for readability */
+    }
+
+    /* === Custom CSS for Support Create Page (Similar to MyTickets) === */
+    .support-create-wrapper {
+        padding: 20px;
+        background-color: #f0f2f5; /* Light grey background for the page itself */
+        min-height: calc(100vh - 100px); /* Adjust based on your header/footer height */
+        display: flex; /* Use flexbox for vertical centering */
+        align-items: center; /* Center content vertically */
+        justify-content: center; /* Center content horizontally */
+    }
+
+    .support-create-container {
+        background-color: #ffffff; /* White background for the main card */
+        border-radius: 15px; /* More rounded corners */
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15); /* Stronger, more diffused shadow */
+        padding: 40px; /* Generous padding */
+        margin: 0 auto; /* Center horizontally, remove top/bottom margin for flexbox */
+        max-width: 800px; 
+        width: 100%; /* Ensure it takes full width up to max-width */
+        animation: fadeIn 0.8s ease-out; /* Add a fade-in animation */
+    }
+
+    /* Fade-in animation */
+    @@keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .header-section {
+        border-bottom: 3px solid #b2ebf2; /* Thicker, vibrant border */
+        padding-bottom: 25px;
+        margin-bottom: 40px;
+        display: flex;
+        flex-direction: column; /* Stack title and description */
+        align-items: flex-start; /* Align text to the left */
+        flex-wrap: wrap; /* Allows wrapping on smaller screens */
+        position: relative; /* For potential absolute positioned back button */
+    }
+
+        .header-section h3 {
+            color: #004d40; /* Your primary dark green */
+            font-weight: 800; /* Extra bold */
+            font-size: 2.2em; /* Larger title */
+            margin-bottom: 5px; /* Less space between title and description */
+            letter-spacing: -0.5px;
+            text-align: left; /* Ensure text alignment */
+            width: 100%; /* Take full width */
+        }
+
+        .header-section p {
+            color: #666; /* Slightly darker grey for readability */
+            font-size: 1.05em; /* Slightly adjusted font size */
+            margin-top: 0; /* Remove top margin as h3 has margin-bottom */
+            text-align: left; /* Ensure text alignment */
+            max-width: 90%; /* Limit width for long descriptions */
+        }
+
+    .form-label {
+        font-weight: 700; /* Bolder labels */
+        color: #006064; /* Darker teal for labels */
+        margin-bottom: 8px;
+        display: block;
+        font-size: 0.95em; /* Slightly smaller label font */
+        text-transform: uppercase; /* Uppercase labels */
+        letter-spacing: 0.5px; /* Spacing for uppercase */
+    }
+
+    .form-control {
+        border-radius: 10px; /* More rounded inputs */
+        border: 1px solid #ddd; /* Lighter border */
+        padding: 12px 18px; /* More padding inside inputs */
+        box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.08); /* More noticeable inner shadow */
+        transition: all 0.3s ease-in-out; /* Smoother transition */
+        font-size: 1.05em; /* Slightly larger input font */
+        color: #444; /* Darker input text */
+    }
+
+    .form-control::placeholder { /* Placeholder styling */
+        color: #aaa;
+        opacity: 0.8;
+    }
+
+        .form-control:focus {
+            border-color: #0097a7;
+            box-shadow: 0 0 0 0.3rem rgba(0, 151, 167, 0.35); /* Stronger glow effect */
+            outline: none;
+            background-color: #faffff; /* Slight background change on focus */
+        }
+
+    .validation-message {
+        color: #dc3545;
+        font-size: 0.8em; /* Slightly smaller for compactness */
+        margin-top: 6px; /* Adjusted margin */
+        display: block;
+        font-weight: 500;
+        letter-spacing: 0.2px;
+    }
+
+    .alert.alert-danger {
+        border-radius: 10px;
+        font-size: 0.95em;
+        padding: 15px;
+        margin-bottom: 25px; /* More space below alert */
+        background-color: #f8d7da; /* Lighter red background */
+        color: #721c24; /* Darker red text */
+        border-color: #f5c6cb;
+    }
+
+    .btn-submit-ticket {
+        background-color: #0097a7;
+        border-color: #0097a7;
+        font-weight: 700;
+        padding: 14px 35px; /* Larger padding for submit button */
+        border-radius: 35px; /* Even more rounded */
+        transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1); /* Smoother, bouncier transition */
+        box-shadow: 0 6px 15px rgba(0, 151, 167, 0.4); /* Stronger shadow */
+        margin-top: 30px; /* More space above button */
+        color: white;
+        border: none;
+        width: auto; /* Allow button to size based on content */
+        min-width: 200px; /* Minimum width for consistency */
+        text-transform: uppercase; /* Uppercase button text */
+        letter-spacing: 0.8px;
+    }
+
+        .btn-submit-ticket:hover {
+            background-color: #006064; /* Darker teal on hover for a premium feel */
+            border-color: #006064;
+            transform: translateY(-5px); /* More significant lift */
+            box-shadow: 0 10px 25px rgba(0, 151, 167, 0.5); /* Even stronger shadow */
+        }
+
+        .btn-submit-ticket:active {
+            transform: translateY(-2px); /* Slight press effect */
+            box-shadow: 0 4px 10px rgba(0, 151, 167, 0.3);
+        }
+
+        .btn-submit-ticket i {
+            margin-right: 10px; /* More space for icon */
+            font-size: 1.1em; /* Slightly larger icon */
+        }
+
+    /* Responsive Adjustments */
+    @@media (max-width: 991.98px) {
+        .support-create-container {
+            padding: 30px;
+            max-width: 700px; /* Adjust max-width for medium screens */
+        }
+
+        .header-section h3 {
+            font-size: 1.9em;
+        }
+
+        .header-section p {
+            font-size: 1em;
+        }
+
+        .form-label {
+            font-size: 0.9em;
+        }
+
+        .form-control {
+            padding: 10px 15px;
+            font-size: 1em;
+        }
+
+        .btn-submit-ticket {
+            padding: 12px 30px;
+            font-size: 0.95em;
+            min-width: 180px;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .support-create-wrapper {
+            padding: 15px;
+            align-items: flex-start; /* Align to top on small screens if content is long */
+        }
+        .support-create-container {
+            padding: 25px;
+            margin: 15px auto;
+            max-width: 100%; /* Full width on mobile */
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1); /* Slightly lighter shadow on mobile */
+        }
+
+        .header-section {
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+            .header-section h3 {
+                font-size: 1.8em;
+                margin-bottom: 8px;
+            }
+
+            .header-section p {
+                font-size: 0.95em;
+            }
+
+        .form-label {
+            font-size: 0.85em;
+        }
+
+        .form-control {
+            padding: 8px 12px;
+            font-size: 0.95em;
+        }
+
+        .btn-submit-ticket {
+            width: 100%;
+            min-width: unset; /* Remove min-width to allow full width */
+            padding: 12px 25px;
+            font-size: 1em;
+            margin-top: 25px;
+        }
+
+        .alert.alert-danger {
+            font-size: 0.9em;
+            padding: 12px;
+            margin-bottom: 20px;
+        }
+    }
+</style>
+
+<div class="support-create-wrapper">
+    <div class="support-create-container">
+        <div class="header-section">
+            <div>
+                <h3>Gửi Yêu Cầu Hỗ Trợ</h3>
+                <p>Nếu bạn có bất kỳ thắc mắc hay vấn đề nào về dịch vụ của chúng tôi, vui lòng điền vào mẫu dưới đây. Đội ngũ hỗ trợ NetZone sẽ phản hồi bạn trong thời gian sớm nhất!</p>
             </div>
-            <div class="mb-3">
-                <label class="form-label">Nội dung chi tiết:</label>
-                <InputTextArea class="form-control" @bind-Value="_ticketModel.Description" rows="8" />
-                <ValidationMessage For="@(() => _ticketModel.Description)" />
-            </div>
-            <button type="submit" class="btn btn-primary">Gửi Yêu Cầu</button>
+            @* Bạn có thể thêm nút "Quay lại" ở đây nếu muốn *@
+            @* <button class="btn btn-outline-secondary" @onclick="() => NavigationManager.NavigateTo("/support/mytickets")">
+                <i class="fas fa-arrow-left"></i> Quay lại
+            </button> *@
         </div>
+
+        <EditForm Model="_ticketModel" OnValidSubmit="HandleSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="alert alert-danger" />
+
+            <div class="mb-4">
+                <label for="subject" class="form-label">Tiêu đề yêu cầu:</label>
+                <InputText id="subject" class="form-control" @bind-Value="_ticketModel.Subject" placeholder="Ví dụ: Lỗi đặt sân không thành công / Thắc mắc về khóa học..." />
+                <ValidationMessage For="@(() => _ticketModel.Subject)" class="validation-message" />
+            </div>
+
+            <div class="mb-4">
+                <label for="description" class="form-label">Nội dung chi tiết:</label>
+                <InputTextArea id="description" class="form-control" @bind-Value="_ticketModel.Description" rows="10" placeholder="Mô tả chi tiết vấn đề bạn đang gặp phải. Vui lòng cung cấp đầy đủ thông tin để chúng tôi hỗ trợ bạn tốt nhất (ví dụ: ngày giờ xảy ra lỗi, tên lớp học, mã đơn hàng...)." />
+                <ValidationMessage For="@(() => _ticketModel.Description)" class="validation-message" />
+            </div>
+
+            <button type="submit" class="btn btn-submit-ticket">
+                <i class="fas fa-paper-plane"></i> Gửi Yêu Cầu
+            </button>
+        </EditForm>
     </div>
-</EditForm>
+</div>
 
 @code {
     private SupportTicketCreateDto _ticketModel = new();
 
+    // Bạn có thể thêm biến _isSubmitting để quản lý trạng thái nút "Gửi Yêu Cầu"
+    // private bool _isSubmitting = false;
+    // private string? _responseMessage; // Để hiển thị thông báo thành công/thất bại
+
     private async Task HandleSubmit()
     {
-        var response = await Http.PostAsJsonAsync("api/supporttickets", _ticketModel);
-        if (response.IsSuccessStatusCode)
+        // _isSubmitting = true;
+        // _responseMessage = null; // Clear previous messages
+
+        try
         {
-            NavigationManager.NavigateTo("/support/mytickets"); // Chuyển đến trang xem ticket của tôi
+            var response = await Http.PostAsJsonAsync("api/supporttickets", _ticketModel);
+            if (response.IsSuccessStatusCode)
+            {
+                // Thông báo thành công và có thể tự động chuyển hướng
+                // _responseMessage = "Yêu cầu của bạn đã được gửi thành công!";
+                // await Task.Delay(2000); // Đợi 2 giây trước khi chuyển hướng
+                NavigationManager.NavigateTo("/support/mytickets");
+            }
+            else
+            {
+                // Xử lý lỗi từ API
+                var errorContent = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"API Error: {errorContent}");
+                // _responseMessage = $"Có lỗi xảy ra: {errorContent}. Vui lòng thử lại.";
+                // Hoặc parse JSON error message từ API nếu có
+            }
         }
-        else
+        catch (HttpRequestException httpEx)
         {
-            // Xử lý lỗi
+            Console.WriteLine($"Lỗi kết nối HTTP: {httpEx.Message}");
+            // _responseMessage = $"Lỗi kết nối: {httpEx.Message}. Vui lòng kiểm tra kết nối mạng.";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi không mong muốn: {ex.Message}");
+            // _responseMessage = $"Đã xảy ra lỗi: {ex.Message}. Vui lòng thử lại sau.";
+        }
+        finally
+        {
+            // _isSubmitting = false; // Reset loading state
+            // StateHasChanged(); // Force UI update if using _responseMessage or _isSubmitting
         }
     }
+
+    // Đảm bảo DTO này có các thuộc tính cần thiết và Data Annotations
+    // Ví dụ:
+    public class SupportTicketCreateDto
+    {
+        [Required(ErrorMessage = "Tiêu đề là bắt buộc.")]
+        [StringLength(150, ErrorMessage = "Tiêu đề không được vượt quá 150 ký tự.")] // Tăng giới hạn ký tự cho tiêu đề
+        public string Subject { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Nội dung chi tiết là bắt buộc.")]
+        [StringLength(2000, ErrorMessage = "Nội dung không được vượt quá 2000 ký tự.")] // Tăng giới hạn ký tự cho mô tả
+        public string Description { get; set; } = string.Empty;
+    }
 }
+<Footer/>

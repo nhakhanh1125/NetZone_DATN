@@ -1,0 +1,85 @@
+﻿@page "/acc"
+
+<style>
+    .top-banner {
+        width: 100%;
+        height: auto;
+        display: block;
+        object-fit: cover;
+        max-height: 300px;
+    }
+
+    .page-content {
+        min-height: 100vh;
+        padding-bottom: 100px;
+        background-color: #b2ebf2; /* pastel xanh nhạt */
+        color: #004d40; /* xanh đậm dễ đọc hơn trên nền sáng */
+    }
+
+    .info-icon {
+        margin-right: 10px;
+    }
+
+    hr {
+        border-color: #0097a7; /* xanh biển đậm nhẹ cho viền */
+    }
+
+    h2, h4 {
+        color: #006064;
+    }
+
+    .highlight-star {
+        color: #ffb300; /* màu vàng gold nhẹ */
+        font-size: 1.4em;
+    }
+
+    .info-text {
+        font-size: 1em;
+        color: #004d40;
+    }
+</style>
+
+<div class="header-background"></div>
+<img src="/images/banner1.png" alt="Banner" class="top-banner" />
+
+<div class="page-content" style="margin-bottom: 50px;">
+    <div style="display: flex; flex-wrap: wrap; gap: 30px; ">
+
+        <!-- Thông tin trung tâm -->
+        <div style="flex: 1 1 60%; max-width: 650px;">
+            <div style="display: flex; align-items: center; margin-bottom: 20px;">
+                <img src="/images/logo.jpg" alt="Nz Logo" style="height: 70px; margin-right: 15px; border-radius: 8px;" />
+                <div>
+                    <h2 style="margin: 0;">Trung tâm cầu lông NetZone</h2>
+                    <div class="highlight-star">
+                        &#9733;&#9733;&#9733;&#9733;&#9733;
+                    </div>
+                </div>
+            </div>
+
+            <h4 style="margin-top: 25px;">Thông tin</h4>
+            <hr style="margin-top: 0; margin-bottom: 20px;" />
+            <div style="margin: 12px 0; display: flex; align-items: center;">
+                <i class="fas fa-location-dot me-2" style="font-size: 1.2em; color: #00695c;"></i>
+                <span class="info-text">116 Nguyễn Huy Tưởng, Hòa An, Liên Chiểu, Đà Nẵng</span>
+            </div>
+            <div style="margin: 12px 0; display: flex; align-items: center;">
+                <i class="fas fa-clock me-2" style="font-size: 1.2em; color: #00695c;"></i>
+                <span class="info-text">Giờ hoạt động: 07:00 - 24:00</span>
+            </div>
+            <div style="margin: 12px 0; display: flex; align-items: center;">
+                <i class="fas fa-phone me-2" style="font-size: 1.2em; color: #00695c;"></i>
+                <span class="info-text">0342673667</span>
+            </div>
+        </div>
+
+        <!-- Dịch vụ & Đánh giá -->
+        <div style="flex: 1 1 35%; max-width: 400px;">
+            <h4 style="margin-top: 25px;">Dịch vụ & Đánh giá</h4>
+            <hr style="margin-top: 0; margin-bottom: 20px;" />
+            <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px;">
+                <span class="info-text">Hiện chưa có đánh giá nào</span>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,372 @@
+﻿@page "/introduce"
+@layout StudentLayout  
+<PageTitle>Giới thiệu - Trung tâm Cầu lông NetZone</PageTitle>
+
+<style>
+    /* Custom CSS cho trang Introduce */
+    .hero-section {
+        background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('/images/intro-hero.jpg') no-repeat center center;
+        background-size: cover;
+        color: white;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+        padding: 80px 0;
+        min-height: 400px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.3); /* Lớp phủ nhẹ */
+        z-index: 0;
+    }
+
+    .hero-content {
+        position: relative;
+        z-index: 1;
+        text-align: center;
+    }
+
+    .section-title {
+        color: #004d40; /* Màu xanh đậm từ palette của bạn */
+        font-weight: bold;
+        margin-bottom: 30px;
+        position: relative;
+    }
+
+    .section-title::after {
+        content: '';
+        width: 60px;
+        height: 4px;
+        background-color: #b2ebf2; /* Màu xanh nhạt từ palette */
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: -10px;
+        border-radius: 2px;
+    }
+
+    .info-card {
+        background-color: #e0f7fa; /* Màu xanh rất nhạt */
+        border: 1px solid #b2ebf2;
+        border-radius: 10px;
+        padding: 25px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        height: 100%; /* Đảm bảo chiều cao đồng nhất */
+    }
+
+    .info-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .info-card h4 {
+        color: #006064; /* Màu xanh hơi đậm hơn */
+        font-weight: bold;
+        margin-bottom: 15px;
+    }
+
+    .info-item {
+        margin-bottom: 15px;
+        font-size: 1.1em;
+        color: #004d40;
+    }
+
+    .info-item i {
+        color: #0097a7; /* Màu xanh sáng hơn */
+        margin-right: 10px;
+        font-size: 1.2em;
+    }
+
+    .feature-item {
+        background-color: #f0fdfd; /* Gần như trắng tinh với chút xanh */
+        border-left: 5px solid #0097a7;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        transition: background-color 0.3s ease;
+    }
+
+    .feature-item:hover {
+        background-color: #e0f7fa;
+    }
+
+    .feature-item h5 {
+        color: #006064;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .team-member {
+        text-align: center;
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .team-member img {
+        width: 120px;
+        height: 120px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 4px solid #b2ebf2;
+        margin-bottom: 15px;
+    }
+
+    .team-member h6 {
+        color: #004d40;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .team-member p.text-muted {
+        font-size: 0.9em;
+        color: #0097a7 !important;
+    }
+
+    .call-to-action {
+        background-color: #004d40;
+        color: white;
+        padding: 60px 0;
+        text-align: center;
+        margin-top: 50px;
+    }
+    .hero-background img {
+    opacity: 0;
+}
+
+.hero-background img.show {
+    opacity: 1;
+}
+
+.object-fit-cover {
+    object-fit: cover;
+}
+
+
+    .call-to-action .btn-primary {
+        background-color: #b2ebf2;
+        border-color: #b2ebf2;
+        color: #004d40;
+        font-weight: bold;
+        padding: 12px 30px;
+        border-radius: 30px;
+        transition: background-color 0.3s, color 0.3s;
+    }
+
+    .call-to-action .btn-primary:hover {
+        background-color: #e0f7fa;
+        color: #002e2e;
+        border-color: #e0f7fa;
+    }
+
+    /* Đảm bảo Footer ở cuối trang */
+    footer {
+        margin-top: 50px;
+    }
+
+    /* Responsive adjustments */
+    @@media (max-width: 768px) {
+        .hero-section {
+            padding: 60px 0;
+        }
+        .hero-section h1 {
+            font-size: 2.5em;
+        }
+        .section-title {
+            font-size: 1.8em;
+        }
+    }
+</style>
+
+<div class="introduce-page">
+    <!-- Hero Section -->
+    <section class="hero-section text-center mb-5 position-relative">
+        <!-- Background slideshow -->
+        <div class="hero-background position-absolute top-0 start-0 w-100 h-100" style="z-index: 0; overflow: hidden;">
+            <img src="/images/san1.jpg" class="w-100 h-100 position-absolute object-fit-cover fade show" style="filter: brightness(60%); transition: opacity 1s;">
+            <img src="/images/san3.jpg" class="w-100 h-100 position-absolute object-fit-cover fade" style="filter: brightness(60%); transition: opacity 1s;">
+            <img src="/images/sancaulong.jpg" class="w-100 h-100 position-absolute object-fit-cover fade" style="filter: brightness(60%); transition: opacity 1s;">
+            <img src="/images/san4.jpg" class="w-100 h-100 position-absolute object-fit-cover fade" style="filter: brightness(60%); transition: opacity 1s;">
+        </div>
+
+        <!-- Content on top -->
+        <div class="container hero-content position-relative" style="z-index: 1;">
+            <h1 class="display-4 fw-bold mb-3 text-white">Chào mừng đến với Trung tâm Cầu lông NetZone!</h1>
+            <p class="lead mb-4 text-white">Nơi đam mê cầu lông của bạn được chắp cánh. Cùng chúng tôi khám phá thế giới cầu lông đỉnh cao!</p>
+            <a href="/dat-san" class="btn btn-primary btn-lg fw-bold" style="background-color: #0097a7; border-color: #0097a7;">
+                <i class="fas fa-calendar-alt me-2"></i> Đặt Sân Ngay
+            </a>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="container my-5">
+        <h2 class="text-center section-title mb-5">Về NetZone - Hơn cả một sân cầu lông</h2>
+        <div class="row align-items-center">
+            <div class="col-lg-7 mb-4 mb-lg-0">
+                <p class="lead text-dark">
+                    Trung tâm Cầu lông NetZone tự hào là điểm đến lý tưởng cho cộng đồng yêu cầu lông tại Đà Nẵng. Chúng tôi đầu tư vào cơ sở vật chất hiện đại và đội ngũ chuyên gia tận tâm.
+                </p>
+                <p class="text-secondary">
+                    NetZone không chỉ là nơi luyện tập, thi đấu mà còn là một cộng đồng gắn kết, nơi giao lưu, học hỏi và phát triển kỹ năng.
+                </p>
+                <p class="text-secondary">
+                    Chúng tôi tin rằng cầu lông không chỉ là môn thể thao, mà còn là lối sống tích cực và kết nối con người.
+                </p>
+            </div>
+            <div class="col-lg-5">
+                <img src="/images/sancaulong.jpg" alt="About NetZone" class="img-fluid rounded-3 shadow-lg" />
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact & Hours -->
+    <section class="container my-5">
+        <h2 class="text-center section-title mb-5">Thông tin liên hệ & Giờ hoạt động</h2>
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="info-card">
+                    <h4 class="text-center mb-4">Trung tâm Cầu lông NetZone</h4>
+                    <div class="info-item">
+                        <i class="fas fa-map-marker-alt"></i> 116 Nguyễn Huy Tưởng, Hòa An, Liên Chiểu, Đà Nẵng
+                        <a href="https://maps.app.goo.gl/YourGoogleMapsLinkHere" target="_blank" class="btn btn-link btn-sm p-0 ms-2" style="color: #0097a7;">(Xem bản đồ)</a>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-clock"></i> Giờ hoạt động: 07:00 - 24:00 (Mở cửa tất cả các ngày trong tuần)
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-phone"></i> Hotline: 0342673667
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-envelope"></i> Email: support@netzone.com
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-globe"></i> Website: www.netzone.com.vn
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Core Values -->
+    <section class="container my-5">
+        <h2 class="text-center section-title mb-5">Tại sao chọn NetZone?</h2>
+        <div class="row">
+            <!-- Repeatable Cards -->
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="info-card text-center">
+                    <i class="fas fa-futbol fa-3x mb-3" style="color: #0097a7;"></i>
+                    <h4>Sân bãi hiện đại</h4>
+                    <p class="text-secondary">Sân đạt chuẩn quốc tế, ánh sáng tốt, mặt sân chống trượt.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="info-card text-center">
+                    <i class="fas fa-users-cog fa-3x mb-3" style="color: #0097a7;"></i>
+                    <h4>Đội ngũ chuyên nghiệp</h4>
+                    <p class="text-secondary">HLV kinh nghiệm, nhiệt huyết, sẵn sàng hỗ trợ bạn.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="info-card text-center">
+                    <i class="fas fa-chalkboard-teacher fa-3x mb-3" style="color: #0097a7;"></i>
+                    <h4>Khóa học đa dạng</h4>
+                    <p class="text-secondary">Từ cơ bản đến nâng cao, phù hợp mọi đối tượng.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="info-card text-center">
+                    <i class="fas fa-concierge-bell fa-3x mb-3" style="color: #0097a7;"></i>
+                    <h4>Dịch vụ tiện ích</h4>
+                    <p class="text-secondary">Phòng tắm, ăn uống, thiết bị, đầy đủ tiện nghi.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="info-card text-center">
+                    <i class="fas fa-network-wired fa-3x mb-3" style="color: #0097a7;"></i>
+                    <h4>Cộng đồng sôi nổi</h4>
+                    <p class="text-secondary">Sự kiện, giải đấu, kết nối các người chơi.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="info-card text-center">
+                    <i class="fas fa-shield-alt fa-3x mb-3" style="color: #0097a7;"></i>
+                    <h4>An toàn & Thuận tiện</h4>
+                    <p class="text-secondary">Đặt sân online nhanh, nhân viên nhiệt tình, đảm bảo an toàn.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Coach Team -->
+    <section class="container my-5">
+        <h2 class="text-center section-title mb-5">Đội ngũ Huấn luyện viên tiêu biểu</h2>
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="team-member text-center">
+                    <img src="/images/hlv1.jpg" alt="HLV 1" class="img-fluid rounded-circle mb-3">
+                    <h5>HLV Trần Duy Tân</h5>
+                    <p class="text-muted">10 năm kinh nghiệm - Chuyên gia kỹ thuật</p>
+                    <p class="small text-secondary">HLV đội tuyển trẻ đà Nẵng, giàu kinh nghiệm thi đấu đánh đôi.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="team-member text-center">
+                    <img src="/images/hlv2.jpg" alt="HLV 2" class="img-fluid rounded-circle mb-3">
+                    <h5>HLV Nguyễn Sinh Hùng</h5>
+                    <p class="text-muted">8 năm kinh nghiệm - Thể lực chuyên sâu</p>
+                    <p class="small text-secondary">Cựu VĐV quốc gia, chuyên đào tạo thể lực và phản xạ.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="team-member text-center">
+                    <img src="/images/hlv3.jpg" alt="HLV 3" class="img-fluid rounded-circle mb-3">
+                    <h5>HLV Phạm Minh An</h5>
+                    <p class="text-muted">5 năm kinh nghiệm - Nền tảng cơ bản</p>
+                    <p class="small text-secondary">Tận tâm với người mới bắt đầu, xây dựng kỹ thuật vững chắc.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    @* Lời kêu gọi hành động cuối trang *@
+    <section class="call-to-action">
+        <div class="container">
+            <h2 class="fw-bold mb-4">Sẵn sàng nâng tầm kỹ năng của bạn?</h2>
+            <p class="lead mb-4">Hãy tham gia cùng cộng đồng NetZone ngay hôm nay để trải nghiệm môi trường cầu lông tốt nhất!</p>
+            <a href="/register" class="btn btn-primary btn-lg">Đăng Ký Thành Viên Ngay!</a>
+        </div>
+    </section>
+</div>
+<script>
+    let images = document.querySelectorAll(".hero-background img");
+    let current = 0;
+
+    setInterval(() => {
+        images[current].classList.remove("show");
+        current = (current + 1) % images.length;
+        images[current].classList.add("show");
+    }, 3000);
+</script>
+
+@code {
+   
+    // <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+}
+<Footer />

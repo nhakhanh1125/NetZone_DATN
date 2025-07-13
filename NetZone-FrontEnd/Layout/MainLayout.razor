@@ -3,54 +3,117 @@
 @inject ILocalStorageService localStorage
 @inject CustomAuthStateProvider authProvider
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Web
+@inject IJSRuntime JSRuntime
 
 <div class="page">
 
     <div class="sidebar">
-                <NavMenu />
+        <NavMenu />
     </div>
 
-
     <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+        <nav class="navbar navbar-expand-lg navbar-dark shadow px-3" style="background-color: #b2ebf2;">
+            <div class="container-fluid">
+                <a class="navbar-brand d-flex align-items-center" href="/">
+                    <img src="/images/logo.jpg" alt="NetZone Logo" style="height: 40px; margin-right: 10px; border-radius: 5px;" />
+                    <span class="fw-bold text-dark">NetZone</span>
+                </a>
 
-            <AuthorizeView Context="authContext">
-                <Authorized>
-                    <div class="user-dropdown-container">
-                        <span class="username" @onclick="ToggleMenu">
-                            Xin chào, @authContext.User.FindFirst("FullName")?.Value
-                        </span>
-                        @if (showMenu)
-                        {
-                            <div class="user-menu">
-                                <a href="/profile">🧑 Trang cá nhân</a>
-                                <a href="/changepassword">🔐 Đổi mật khẩu</a>
-                                <a href="#" @onclick="Logout">🚪 Đăng xuất</a>
-                            </div>
-                        }
-                    </div>
-                </Authorized>
-                <NotAuthorized>
-                    <a href="/login">Đăng nhập</a>
-                </NotAuthorized>
-            </AuthorizeView>
-        </div>
+                <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <AuthorizeView Context="authContext">
+                    <Authorized>
+                        <div class="user-panel position-relative">
+                            <button class="btn btn-dark fw-bold" @onclick="ToggleUserPanel">
+                                👤 @authContext.User.FindFirst("FullName")?.Value
+                            </button>
+
+                            @if (showUserPanel)
+                            {
+                                <div class="user-panel-dropdown shadow-lg">
+                                    <div class="user-info p-3 border-bottom">
+                                        <div class="fw-bold text-info">@authContext.User.FindFirst("FullName")?.Value</div>
+                                        <div class="text-muted">@authContext.User.FindFirst("Email")?.Value</div>
+                                    </div>
+                                    <ul class="list-unstyled m-0 p-2">
+                                        <li><a class="user-link" href="/profile">👤 Trang cá nhân</a></li>
+                                        <li><a class="user-link" href="/continue">⏩ Đổi mật khẩu</a></li>
+                                        <li><a class="user-link" href="/watchlist">❤️ Phản hồi</a></li>
+                                        <li><a class="user-link" href="/notification">🔔 Thông báo</a></li>
+                                    </ul>
+                                    <div class="border-top p-3">
+                                        <a href="#" class="text-danger fw-semibold" @onclick="Logout">Logout ⮕</a>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="btn btn-outline-dark ms-auto" href="/login">Đăng nhập</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </nav>
 
         <article class="content px-4">
-            @Body  
+            @Body
         </article>
     </main>
 </div>
 
+<style>
+    .user-panel-dropdown {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        width: 260px;
+        background-color: #1c1c1e;
+        color: white;
+        border-radius: 10px;
+        z-index: 1050;
+        overflow: hidden;
+    }
+
+    .user-info {
+        background-color: #2a2a2d;
+    }
+
+    .user-link {
+        display: block;
+        padding: 10px;
+        text-decoration: none;
+        color: white;
+        border-radius: 5px;
+        transition: background 0.2s;
+    }
+
+        .user-link:hover {
+            background-color: #333;
+        }
+</style>
+
 @code {
-    private bool showMenu = false;
+    private bool showUserPanel = false;
 
-    void ToggleMenu() => showMenu = !showMenu;
-
-    async Task Logout()
+    private void ToggleUserPanel()
     {
-        showMenu = false;
+        showUserPanel = !showUserPanel;
+    }
+
+    private async Task CloseOffcanvas()
+    {
+        if (JSRuntime != null)
+        {
+            await JSRuntime.InvokeVoidAsync("blazorHelpers.hideOffcanvas", "sidebar");
+        }
+    }
+
+    private async Task Logout()
+    {
+        showUserPanel = false;
         await localStorage.RemoveItemAsync("authToken");
         authProvider.NotifyUserLogout();
         Navigation.NavigateTo("/login");
