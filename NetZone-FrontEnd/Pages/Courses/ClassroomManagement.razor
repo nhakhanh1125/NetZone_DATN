@@ -1,6 +1,5 @@
 ﻿@page "/management"
 @attribute [Authorize(Roles = "Admin")]
-@inject NavigationManager Navigation
 
 @* Bổ sung các inject service cần thiết *@
 @inject HttpClient Http
@@ -20,63 +19,135 @@
 
 <h2 class="mb-4 text-primary">Bảng điều khiển Quản trị</h2>
 
-<div class="card shadow-sm mb-5">
-    <div class="card-header">
-        <h4><span class="oi oi-project me-2"></span>Quản lý Lớp học</h4>
-    </div>
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <button class="btn btn-primary" @onclick="ShowCreateCourseClass">
-                <i class="oi oi-plus"></i> Thêm lớp học mới
-            </button>
-            <div class="input-group w-50">
-                <input type="text" class="form-control" placeholder="Tìm kiếm lớp học..." @bind="ClassSearchTerm" @bind:event="oninput" />
+<ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(activeTab == "classes" ? "active" : "")" @onclick='() => activeTab = "classes"'>
+            <span class="oi oi-project me-2"></span>Quản lý Lớp học
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(activeTab == "registrations" ? "active" : "")" @onclick='() => activeTab = "registrations"'>
+            <span class="oi oi-task me-2"></span>Quản lý Đăng ký
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    @if (activeTab == "classes")
+    {
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <button class="btn btn-primary" @onclick="ShowCreateCourseClass">
+                        <i class="oi oi-plus"></i> Thêm lớp học mới
+                    </button>
+                    <div class="input-group w-50">
+                        <input type="text" class="form-control" placeholder="Tìm kiếm lớp học..." @bind="ClassSearchTerm" @bind:event="oninput" />
+                    </div>
+                </div>
+
+                @if (isClassLoading)
+                {
+                    <p><em>Đang tải danh sách lớp học...</em></p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Tên lớp</th>
+                                    <th>HLV</th>
+                                    <th>Khóa học</th>
+                                    <th>Trạng thái</th>
+                                    <th class="text-center" style="width: 220px;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var courseClass in FilteredCourseClasses)
+                                {
+                                    <tr>
+                                        <td>@courseClass.Name</td>
+                                        <td>@courseClass.CoachName</td>
+                                        <td>@courseClass.CourseName</td>
+                                        <td>@courseClass.Status</td>
+                                        <td class="text-center">
+                                            <button class="btn btn-sm btn-success me-1" @onclick="() => ShowClassSchedules(courseClass.Id, courseClass.Name)">Tạo và xem lịch học</button>
+                                            <button class="btn btn-sm btn-warning me-1" @onclick="() => EditCourseClass(courseClass)">Chỉnh sửa</button>
+                                            <button class="btn btn-sm btn-danger" @onclick="() => CancelCourseClass(courseClass.Id)">Hủy lớp</button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
             </div>
         </div>
+    }
+    else if (activeTab == "registrations")
+    {
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="input-group mb-3 w-50">
+                    <input type="text" class="form-control" placeholder="Tìm kiếm đăng ký..." @bind="RegistrationSearchTerm" @bind:event="oninput" />
+                </div>
 
-        @if (isClassLoading)
-        {
-            <p><em>Đang tải danh sách lớp học...</em></p>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Tên lớp</th>
-                            <th>HLV</th>
-                            <th>Khóa học</th>
-                            <th>Trạng thái</th>
-                            <th class="text-center" style="width: 220px;">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var courseClass in FilteredCourseClasses)
-                        {
-                            <tr>
-                                <td>@courseClass.Name</td>
-                                <td>@courseClass.CoachName</td>
-                                <td>@courseClass.CourseName</td>
-                                <td>@courseClass.Status</td>
-                                <td class="text-center">
-
-                                    <button class="btn btn-sm btn-success me-1" @onclick="() => GenerateClassSchedules(courseClass.Id)" title="Tạo và xem lịch học"><i class="oi oi-timer">Tạo và xem lịch học</i></button>
-                                    <button class="btn btn-sm btn-warning me-1" @onclick="() => EditCourseClass(courseClass)" title="Chỉnh sửa"><i class="oi oi-pencil">Chỉnh sửa</i></button>
-                                    <button class="btn btn-sm btn-danger" @onclick="() => CancelCourseClass(courseClass.Id)" title="Hủy lớp"><i class="oi oi-circle-x"></i>Hủy lớp</button>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                @if (isRegistrationLoading)
+                {
+                    <p><em>Đang tải danh sách đăng ký...</em></p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Học viên</th>
+                                    <th>Lớp học</th>
+                                    <th>Ngày ĐK</th>
+                                    <th>Trạng thái Đăng ký</th>
+                                    <th class="text-center">Hành động</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var reg in FilteredRegistrations)
+                                {
+                                    <tr>
+                                        <td>@reg.StudentFullName</td>
+                                        <td>@reg.CourseClassName</td>
+                                        <td>@reg.RegisteredAt.ToString("dd/MM/yyyy")</td>
+                                        <td><span class="badge @GetStatusBadgeClass(reg.Status)">@reg.Status</span></td>
+                                        <td class="text-center">
+                                            @if (reg.Status == "Pending")
+                                            {
+                                                <button class="btn btn-sm btn-success me-1" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt đơn đăng ký này">Duyệt</button>
+                                                <button class="btn btn-sm btn-danger" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký này">Hủy</button>
+                                            }
+                                            else if (reg.Status == "Approved")
+                                            {
+                                                <button class="btn btn-sm btn-warning" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký đã duyệt">Hủy ĐK</button>
+                                            }
+                                            else if (reg.Status == "Cancelled")
+                                            {
+                                                <button class="btn btn-sm btn-info" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt lại đơn đăng ký đã hủy">Duyệt lại</button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
             </div>
-        }
-    </div>
+        </div>
+    }
 </div>
+
 
 @if (ShowForm)
 {
-    <div class="card shadow-lg p-4 mb-5 bg-light">
+    <div class="card shadow-lg p-4 my-5 bg-light">
         <h3 class="mb-4">@(EditingClass.Id == 0 ? "Thêm Lớp học mới" : "Chỉnh sửa Lớp học")</h3>
         <EditForm Model="EditingClass" OnValidSubmit="SaveCourseClass">
             <DataAnnotationsValidator />
@@ -150,65 +221,6 @@
 }
 
 
-<div class="card shadow-sm">
-    <div class="card-header">
-        <h4><span class="oi oi-task me-2"></span>Quản lý Đăng ký</h4>
-    </div>
-    <div class="card-body">
-        <div class="input-group mb-3 w-50">
-            <input type="text" class="form-control" placeholder="Tìm kiếm đăng ký..." @bind="RegistrationSearchTerm" @bind:event="oninput" />
-        </div>
-
-        @if (isRegistrationLoading)
-        {
-            <p><em>Đang tải danh sách đăng ký...</em></p>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Học viên</th>
-                            <th>Lớp học</th>
-                            <th>Ngày ĐK</th>
-                            <th>Trạng thái Đăng ký</th>
-                            <th class="text-center">Hành động</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var reg in FilteredRegistrations)
-                        {
-                            <tr>
-                                <td>@reg.StudentFullName</td>
-                                <td>@reg.CourseClassName</td>
-                                <td>@reg.RegisteredAt.ToString("dd/MM/yyyy")</td>
-                                <td><span class="badge @GetStatusBadgeClass(reg.Status)">@reg.Status</span></td>
-                                <td class="text-center">
-                                    @if (reg.Status == "Pending")
-                                    {
-                                        <button class="btn btn-sm btn-success me-1" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt đơn đăng ký này">Duyệt</button>
-                                        <button class="btn btn-sm btn-danger" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký này">Hủy</button>
-                                    }
-                                    else if (reg.Status == "Approved")
-                                    {
-                                        <button class="btn btn-sm btn-warning" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký đã duyệt">Hủy ĐK</button>
-                                    }
-                                    else if (reg.Status == "Cancelled")
-                                    {
-                                        <button class="btn btn-sm btn-info" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt lại đơn đăng ký đã hủy">Duyệt lại</button>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </div>
-</div>
-
-
 @if (ShowSchedulesModal)
 {
     <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
@@ -228,11 +240,10 @@
 
 
 @code {
-    // --- Biến trạng thái chung ---
+    private string activeTab = "classes";
     private bool isClassLoading = true;
     private bool isRegistrationLoading = true;
 
-    // --- Logic cho Quản lý Lớp học ---
     private List<CourseClassDto> allCourseClasses = new();
     private string ClassSearchTerm = string.Empty;
     private IEnumerable<CourseClassDto> FilteredCourseClasses => allCourseClasses.Where(c => string.IsNullOrWhiteSpace(ClassSearchTerm) || (c.Name != null && c.Name.Contains(ClassSearchTerm, StringComparison.OrdinalIgnoreCase)));
@@ -241,18 +252,15 @@
     private List<CourseDto> _allCourses = new();
     private List<UserDto> _allCoaches = new();
 
-    // --- Logic cho Quản lý Đăng ký ---
     private List<CourseRegistrationDto> allRegistrations = new();
     private string RegistrationSearchTerm = string.Empty;
     private IEnumerable<CourseRegistrationDto> FilteredRegistrations => allRegistrations.Where(r => string.IsNullOrWhiteSpace(RegistrationSearchTerm) || (r.StudentFullName != null && r.StudentFullName.Contains(RegistrationSearchTerm, StringComparison.OrdinalIgnoreCase)));
 
-    // --- Logic cho Modal ---
     private bool ShowSchedulesModal = false;
     private List<ClassScheduleDto> SelectedClassSchedules = new();
     private bool ClassSchedulesLoading = false;
     private string SelectedClassName = string.Empty;
 
-    // --- Vòng đời Component ---
     protected override async Task OnInitializedAsync()
     {
         await LoadAllData();
@@ -287,7 +295,6 @@
         }
     }
 
-    // --- HÀM XỬ LÝ CHO LỚP HỌC ---
     private void ShowCreateCourseClass()
     {
         EditingClass = new CourseClassDto
@@ -357,15 +364,9 @@
         }
     }
 
-    private async Task GenerateClassSchedules(int classId)
-    {
-        Navigation.NavigateTo($"/admin/classes/{classId}");
-    }
-
-
     private async Task CancelCourseClass(int id)
     {
-        bool confirmed = await JS.InvokeAsync<bool>("confirm", "Bạn có chắc muốn hủy lớp học này không?");
+        bool confirmed = await JS.InvokeAsync<bool>("confirm", "Bạn có chắc muốn hủy lớp học này?");
         if (confirmed)
         {
             var response = await Http.PutAsync($"api/CourseClasses/{id}/cancel", null);
@@ -380,11 +381,18 @@
         }
     }
 
+    private async Task GenerateClassSchedules(int classId)
+    {
+        await JS.InvokeVoidAsync("alert", $"Chức năng tạo lịch cho lớp ID: {classId} chưa được triển khai.");
+    }
 
+    private async Task ShowClassSchedules(int classId, string className)
+    {
+        NavigationManager.NavigateTo($"/admin/classes/{classId}");
+    }
 
     private void CloseSchedulesModal() { ShowSchedulesModal = false; }
 
-    // --- HÀM XỬ LÝ CHO ĐĂNG KÝ ---
     private async Task UpdateRegistrationStatus(int registrationId, string newStatus)
     {
         var response = await RegistrationService.UpdateRegistrationStatusAsync(registrationId, newStatus);
@@ -400,7 +408,6 @@
         }
     }
 
-    // --- HÀM TIỆN ÍCH ---
     private string GetStatusBadgeClass(string status) => status switch
     {
         "Approved" => "bg-success",
