@@ -122,7 +122,8 @@ namespace NETZONE_BackEnd.Migrations
                     DurationMonths = table.Column<int>(type: "int", nullable: false),
                     CategoryId = table.Column<int>(type: "int", nullable: false),
                     isActive = table.Column<bool>(type: "bit", nullable: false),
-                    Level = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    Level = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ImageUrl = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -1003,6 +1004,34 @@ namespace NETZONE_BackEnd.Migrations
                         onDelete: ReferentialAction.Restrict);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "LessonComments",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ClassScheduleId = table.Column<int>(type: "int", nullable: false),
+                    AuthorId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Content = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_LessonComments", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_LessonComments_AspNetUsers_AuthorId",
+                        column: x => x.AuthorId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_LessonComments_ClassSchedules_ClassScheduleId",
+                        column: x => x.ClassScheduleId,
+                        principalTable: "ClassSchedules",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_Achievements_UserId",
                 table: "Achievements",
@@ -1189,6 +1218,16 @@ namespace NETZONE_BackEnd.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_LessonComments_AuthorId",
+                table: "LessonComments",
+                column: "AuthorId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LessonComments_ClassScheduleId",
+                table: "LessonComments",
+                column: "ClassScheduleId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_MembershipBenefits_MembershipPackageId",
                 table: "MembershipBenefits",
                 column: "MembershipPackageId");
@@ -1343,6 +1382,9 @@ namespace NETZONE_BackEnd.Migrations
                 name: "LeaderBoards");
 
             migrationBuilder.DropTable(
+                name: "LessonComments");
+
+            migrationBuilder.DropTable(
                 name: "MembershipBenefits");
 
             migrationBuilder.DropTable(
@@ -1370,10 +1412,10 @@ namespace NETZONE_BackEnd.Migrations
                 name: "AspNetRoles");
 
             migrationBuilder.DropTable(
-                name: "ClassSchedules");
+                name: "Challenges");
 
             migrationBuilder.DropTable(
-                name: "Challenges");
+                name: "ClassSchedules");
 
             migrationBuilder.DropTable(
                 name: "Payments");

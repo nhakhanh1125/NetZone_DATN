@@ -7,6 +7,16 @@ using System.ComponentModel.DataAnnotations;
 
 namespace NETZONE_Shared.DTOs
 {
+    public class ReviewDto
+    {
+        public int Id { get; set; }
+        public int Rating { get; set; }
+        public string? Comment { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public string? StudentName { get; set; }
+        public string? StudentAvatarUrl { get; set; }
+    }
+
     // DTO để học viên gửi một đánh giá mới
     public class CourseReviewCreateDto
     {
