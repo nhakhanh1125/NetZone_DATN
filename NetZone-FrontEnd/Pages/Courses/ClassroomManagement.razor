@@ -362,7 +362,7 @@
         Navigation.NavigateTo($"/admin/classes/{classId}");
     }
 
-=======
+
     private async Task CancelCourseClass(int id)
     {
         bool confirmed = await JS.InvokeAsync<bool>("confirm", "Bạn có chắc muốn hủy lớp học này không?");

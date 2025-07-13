@@ -36,7 +36,8 @@
         // Thuộc tính phụ để biết có còn đăng ký được không
         public bool IsRegistrationOpen =>
             DateTime.UtcNow >= RegistrationStart && DateTime.UtcNow <= RegistrationEnd;
-
+        public bool IsRegisteredByCurrentUser { get; set; }
+    }
 
     // DTO để hiển thị chi tiết một khóa học
     public class CourseDetailsDto
