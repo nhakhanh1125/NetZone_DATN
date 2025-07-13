@@ -2,9 +2,9 @@
 @inject NavigationManager Navigation
 @inject ILocalStorageService localStorage
 @inject CustomAuthStateProvider authProvider
+@inject IJSRuntime JSRuntime
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Web
-@inject IJSRuntime JSRuntime
 
 <div class="page">
     <div class="sidebar">
@@ -100,14 +100,6 @@
     private void ToggleUserPanel()
     {
         showUserPanel = !showUserPanel;
-    }
-
-    private async Task CloseOffcanvas()
-    {
-        if (JSRuntime != null)
-        {
-            await JSRuntime.InvokeVoidAsync("blazorHelpers.hideOffcanvas", "sidebar");
-        }
     }
 
     private async Task Logout()
