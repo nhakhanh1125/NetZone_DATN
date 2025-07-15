@@ -1,16 +1,6 @@
-<<<<<<< HEAD
-﻿using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using NETZONE_BackEnd.Data;
-using NETZONE_BackEnd.Configuration;
-using NETZONE_BackEnd.Services; 
-using NETZONE_Shared.DTOs.PayOS;
-using NETZONE_Shared.DTOs.Feedback;
-using NETZONE_Shared.Models;
-using NETZONE_Shared.DTOs;
-=======
+
 ﻿using Microsoft.AspNetCore.Authentication.Cookies;
->>>>>>> 2a988ced79d8c8361ccab056dd3ecbc50480ba0f
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
