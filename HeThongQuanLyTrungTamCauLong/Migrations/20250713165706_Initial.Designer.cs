@@ -12,8 +12,18 @@ using NETZONE_BackEnd.Data;
 namespace NETZONE_BackEnd.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
+<<<<<<<< HEAD:HeThongQuanLyTrungTamCauLong/Migrations/20250713165706_Initial.Designer.cs
     [Migration("20250713165706_Initial")]
     partial class Initial
+========
+<<<<<<<< HEAD:HeThongQuanLyTrungTamCauLong/Migrations/20250710135147_AddDb.Designer.cs
+    [Migration("20250710135147_AddDb")]
+    partial class AddDb
+========
+    [Migration("20250712192339_InitialCreate")]
+    partial class InitialCreate
+>>>>>>>> 2a988ced79d8c8361ccab056dd3ecbc50480ba0f:HeThongQuanLyTrungTamCauLong/Migrations/20250712192339_InitialCreate.Designer.cs
+>>>>>>>> 0be5f036ed2aecaaef9f4fe8246f45d494308bcf:HeThongQuanLyTrungTamCauLong/Migrations/20250710135147_AddDb.Designer.cs
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -502,9 +512,6 @@ namespace NETZONE_BackEnd.Migrations
                     b.Property<int>("DurationMonths")
                         .HasColumnType("int");
 
-                    b.Property<string>("ImageUrl")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("Level")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -809,36 +816,6 @@ namespace NETZONE_BackEnd.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("LeaderBoards");
-                });
-
-            modelBuilder.Entity("NETZONE_Shared.Models.LessonComment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("ClassScheduleId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Content")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AuthorId");
-
-                    b.HasIndex("ClassScheduleId");
-
-                    b.ToTable("LessonComments");
                 });
 
             modelBuilder.Entity("NETZONE_Shared.Models.MembershipBenefit", b =>
@@ -1639,25 +1616,6 @@ namespace NETZONE_BackEnd.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
-                });
-
-            modelBuilder.Entity("NETZONE_Shared.Models.LessonComment", b =>
-                {
-                    b.HasOne("NETZONE_Shared.Models.ApplicationUser", "Author")
-                        .WithMany()
-                        .HasForeignKey("AuthorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("NETZONE_Shared.Models.ClassSchedule", "ClassSchedule")
-                        .WithMany()
-                        .HasForeignKey("ClassScheduleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Author");
-
-                    b.Navigation("ClassSchedule");
                 });
 
             modelBuilder.Entity("NETZONE_Shared.Models.MembershipBenefit", b =>
