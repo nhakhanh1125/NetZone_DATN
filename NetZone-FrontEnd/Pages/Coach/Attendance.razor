@@ -1,37 +1,99 @@
 ﻿@page "/coach/attendance/{ScheduleId:int}"
-@inject HttpClient Http
+@attribute [Authorize(Roles = "Coach")]
+
 @using NETZONE_Shared.DTOs
+@inject HttpClient Http
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
 
-<PageTitle>Điểm Danh</PageTitle>
+<PageTitle>Điểm Danh Buổi Học</PageTitle>
 
-@if (_students == null)
-{
-    <p><em>Đang tải danh sách lớp...</em></p>
-}
-else
-{
-    <h3>Điểm Danh Buổi Học</h3>
-
-    <div class="list-group">
-        @foreach (var student in _students)
-        {
-            <div class="list-group-item">
-                <div class="form-check form-switch fs-5">
-                    <input class="form-check-input" type="checkbox" role="switch" id="student-@student.StudentId" @bind="student.IsPresent" />
-                    <label class="form-check-label" for="student-@student.StudentId">@student.FullName</label>
-                </div>
-            </div>
-        }
+<div class="attendance-container">
+    <div class="header-section text-center">
+        <button class="btn btn-link back-button-minimal" @onclick="GoBack">
+            @* Changed here *@
+            <i class="fas fa-arrow-left me-2"></i> Quay lại
+        </button>
+        <h3 class="header-title">
+            <i class="fas fa-clipboard-check header-icon-attendance"></i> Điểm Danh Buổi Học
+        </h3>
+        <p class="header-subtitle">Đánh dấu sự có mặt của học viên và lưu lại.</p>
     </div>
 
-    <button class="btn btn-primary mt-3" @onclick="SaveChanges">Lưu Điểm Danh</button>
-}
+    @if (_students == null)
+    {
+        <div class="loading-state card shadow-sm">
+            <div class="spinner-grow text-primary" role="status">
+                <span class="visually-hidden">Đang tải...</span>
+            </div>
+            <p class="mt-3 fs-5 text-muted"><em>Đang tải danh sách học viên...</em></p>
+        </div>
+    }
+    else if (!_students.Any())
+    {
+        <div class="empty-state card shadow-sm">
+            <i class="fas fa-user-slash empty-icon-attendance"></i>
+            <p class="empty-message">Không tìm thấy học viên nào cho buổi học này.</p>
+            <p class="empty-suggestion">Vui lòng kiểm tra lại thông tin lớp học.</p>
+            <button class="btn btn-outline-primary mt-3" @onclick="GoBack">
+                @* Changed here *@
+                <i class="fas fa-arrow-left me-2"></i> Quay lại
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="attendance-card card shadow">
+            <div class="card-body">
+                <h5 class="card-title text-primary mb-4">Danh sách học viên</h5>
+
+                <div class="d-flex justify-content-end mb-3">
+                    <button class="btn btn-sm btn-outline-success me-2 attendance-toggle-button" @onclick="MarkAllAsPresent">
+                        <i class="fas fa-check-double me-1"></i> Tất cả có mặt
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger attendance-toggle-button" @onclick="MarkAllAsAbsent">
+                        <i class="fas fa-times-circle me-1"></i> Tất cả vắng mặt
+                    </button>
+                </div>
+
+                <ul class="list-group attendance-list-scroll mb-4">
+                    @foreach (var student in _students)
+                    {
+                        <li class="list-group-item attendance-student-item d-flex justify-content-between align-items-center @(student.IsPresent ? "list-group-item-success-subtle" : "list-group-item-danger-subtle")">
+                            <span class="student-name"><i class="fas fa-user me-2 text-info"></i> @student.FullName</span>
+                            <div class="btn-group attendance-buttons" role="group">
+                                <button type="button" class="btn btn-sm @(student.IsPresent ? "btn-success" : "btn-outline-success")" @onclick="() => student.IsPresent = true">Có mặt</button>
+                                <button type="button" class="btn btn-sm @(!student.IsPresent ? "btn-danger" : "btn-outline-danger")" @onclick="() => student.IsPresent = false">Vắng mặt</button>
+                            </div>
+                        </li>
+                    }
+                </ul>
+
+                <div class="text-center mt-4">
+                    <button class="btn btn-primary btn-lg save-attendance-button" @onclick="SaveChanges" disabled="@_isSaving">
+                        @if (_isSaving)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                            <span>Đang lưu...</span>
+                        }
+                        else
+                        {
+                            <i class="fas fa-save me-2"></i>
+                            <span>Lưu Điểm Danh</span>
+                        }
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
 
 @code {
     [Parameter]
     public int ScheduleId { get; set; }
 
     private List<AttendanceStudentDto>? _students;
+    private bool _isSaving = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -39,15 +101,52 @@ else
         {
             _students = await Http.GetFromJsonAsync<List<AttendanceStudentDto>>($"api/schedules/{ScheduleId}/attendance-list");
         }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine($"Lỗi HTTP khi tải danh sách điểm danh: {ex.StatusCode} - {ex.Message}");
+            await JSRuntime.InvokeVoidAsync("alert", $"Không thể tải danh sách điểm danh. Lỗi: {ex.StatusCode}");
+            _students = new List<AttendanceStudentDto>();
+        }
         catch (Exception ex)
         {
-            Console.WriteLine($"Lỗi khi tải danh sách điểm danh: {ex.Message}");
+            Console.WriteLine($"Lỗi không xác định khi tải danh sách điểm danh: {ex.Message}");
+            await JSRuntime.InvokeVoidAsync("alert", $"Đã xảy ra lỗi khi tải danh sách điểm danh.");
+            _students = new List<AttendanceStudentDto>();
         }
+    }
+
+    private void MarkAllAsPresent()
+    {
+        if (_students != null)
+        {
+            foreach (var student in _students)
+            {
+                student.IsPresent = true;
+            }
+        }
+    }
+
+    private void MarkAllAsAbsent()
+    {
+        if (_students != null)
+        {
+            foreach (var student in _students)
+            {
+                student.IsPresent = false;
+            }
+        }
+    }
+
+    private async Task GoBack() // New method
+    {
+        await JSRuntime.InvokeVoidAsync("history.back");
     }
 
     private async Task SaveChanges()
     {
         if (_students == null) return;
+
+        _isSaving = true;
 
         var dataToSave = _students.Select(s => new MarkAttendanceDto
             {
@@ -56,14 +155,269 @@ else
                 IsPresent = s.IsPresent
             }).ToList();
 
-        var response = await Http.PostAsJsonAsync("api/attendance/mark", dataToSave);
-        if (response.IsSuccessStatusCode)
+        try
         {
-            // Hiển thị thông báo thành công
+            var response = await Http.PostAsJsonAsync("api/attendance/mark", dataToSave);
+            if (response.IsSuccessStatusCode)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Điểm danh đã được lưu thành công!");
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                await JSRuntime.InvokeVoidAsync("alert", $"Lỗi khi lưu điểm danh: {response.StatusCode} - {errorContent}");
+            }
         }
-        else
+        catch (Exception ex)
         {
-            // Hiển thị lỗi
+            await JSRuntime.InvokeVoidAsync("alert", $"Đã xảy ra lỗi không mong muốn khi lưu điểm danh: {ex.Message}");
+            Console.Error.WriteLine($"Error saving attendance: {ex.Message}");
+        }
+        finally
+        {
+            _isSaving = false;
         }
     }
 }
+
+<style>
+    .attendance-container {
+        background-color: #f0f2f5;
+        min-height: 100vh;
+        padding: 30px;
+        font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .header-section {
+        margin-bottom: 30px;
+        color: #343a40;
+        width: 100%;
+        max-width: 700px;
+        text-align: center;
+        position: relative;
+    }
+
+    .back-button-minimal {
+        position: absolute;
+        left: 0;
+        top: 0;
+        color: #007bff;
+        font-weight: 500;
+        text-decoration: none;
+        padding: 5px 10px;
+        transition: color 0.2s ease;
+        background: none;
+        border: none;
+    }
+
+        .back-button-minimal:hover {
+            color: #0056b3;
+        }
+
+    .header-title {
+        font-size: 2.2em;
+        font-weight: 700;
+        margin-bottom: 5px;
+        color: #007bff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .header-icon-attendance {
+        font-size: 1.2em;
+        margin-right: 15px;
+        color: #007bff;
+    }
+
+    .header-subtitle {
+        font-size: 1.1em;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+
+    .loading-state, .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 200px;
+        padding: 20px;
+        border-radius: 15px;
+        background-color: white;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        text-align: center;
+        width: 100%;
+        max-width: 700px;
+        margin-top: 20px;
+    }
+
+    .empty-icon-attendance {
+        font-size: 4em;
+        color: #adb5bd;
+        margin-bottom: 25px;
+    }
+
+    .empty-message {
+        font-size: 1.6em;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 10px;
+    }
+
+    .empty-suggestion {
+        font-size: 1.1em;
+        color: #6c757d;
+        font-style: italic;
+    }
+
+    .attendance-card {
+        width: 100%;
+        max-width: 700px;
+        border: none;
+        border-radius: 15px;
+        background-color: white;
+        padding: 15px 0;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+        .attendance-card .card-body {
+            padding: 30px;
+        }
+
+    .attendance-list-scroll {
+        max-height: 400px;
+        overflow-y: auto;
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        padding: 10px;
+        background-color: #fcfcfc;
+    }
+
+        .attendance-list-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .attendance-list-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .attendance-list-scroll::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+
+            .attendance-list-scroll::-webkit-scrollbar-thumb:hover {
+                background: #555;
+            }
+
+    .attendance-student-item {
+        border-radius: 8px;
+        margin-bottom: 8px;
+        padding: 15px 20px;
+        border: 1px solid #e9ecef;
+        transition: all 0.2s ease;
+        background-color: #fff;
+    }
+
+        .attendance-student-item:hover {
+            background-color: #f7f9fc;
+            transform: translateY(-2px);
+        }
+
+    .list-group-item-success-subtle {
+        background-color: #d4edda;
+        border-color: #c3e6cb;
+    }
+
+    .list-group-item-danger-subtle {
+        background-color: #f8d7da;
+        border-color: #f5c6cb;
+    }
+
+    .student-name {
+        font-weight: 600;
+        font-size: 1.1em;
+        color: #343a40;
+        display: flex;
+        align-items: center;
+    }
+
+    .attendance-buttons .btn {
+        min-width: 80px;
+        font-weight: 500;
+        border-radius: 5px;
+    }
+
+        .attendance-buttons .btn:first-child {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .attendance-buttons .btn:last-child {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+
+    .attendance-toggle-button {
+        border-radius: 20px;
+        font-weight: 500;
+        padding: 6px 15px;
+    }
+
+    .save-attendance-button {
+        width: 80%;
+        padding: 15px;
+        border-radius: 30px;
+        font-size: 1.15em;
+        background-color: #28a745;
+        border-color: #28a745;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 10px rgba(40, 167, 69, 0.3);
+    }
+
+        .save-attendance-button:hover {
+            background-color: #218838;
+            border-color: #1e7e34;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(40, 167, 69, 0.4);
+        }
+
+   
+        .header-title
+
+    {
+        font-size: 1.8em;
+        flex-wrap: wrap;
+    }
+
+    .header-subtitle {
+        font-size: 1em;
+    }
+
+    .student-name {
+        font-size: 1em;
+    }
+
+    .attendance-buttons .btn {
+        min-width: unset;
+        padding: 6px 10px;
+        font-size: 0.85em;
+    }
+
+    .save-attendance-button {
+        width: 90%;
+        font-size: 1em;
+        padding: 12px;
+    }
+
+    .back-button-minimal {
+        left: 15px;
+    }
+
+    }
+</style>

@@ -39,6 +39,7 @@
                         <li class="nav-item">
                             <NavLink class="nav-link text-dark fw-semibold" href="/send-feedback" Match="NavLinkMatch.Prefix">Liên hệ</NavLink>
                         </li>
+                       
                     </ul>
 
                     <!-- Auth Section -->
@@ -73,7 +74,7 @@
                                                 <li><a class="user-link" href="/profile">👤 Trang cá nhân</a></li>
                                                 <li><a class="user-link" href="/change-password">⏩ Đổi mật khẩu</a></li>
                                                 <li><a class="user-link" href="/send-feedback">❤️ Phản hồi</a></li>
-                                                <li><a class="user-link" href="/notifications">🔔 Thông báo</a></li>
+                                                <li><a class="user-link" href="/inbox">🔔 Thông báo</a></li>
                                             </ul>
                                             <div class="border-top p-3">
                                                 <a href="#" class="text-danger fw-semibold" @onclick="Logout">Đăng xuất ⮕</a>
@@ -144,7 +145,7 @@
 
     private void GoToNotifications()
     {
-        Navigation.NavigateTo("/notifications");
+        Navigation.NavigateTo("/inbox");
         notificationCount = 0; // Reset local count sau khi click
     }
 
@@ -156,17 +157,4 @@
         Navigation.NavigateTo("/login", forceLoad: true);
     }
 
-    protected override async Task OnInitializedAsync()
-    {
-        try
-        {
-            // Gọi API để lấy số thông báo chưa đọc (ví dụ)
-            // notificationCount = await Http.GetFromJsonAsync<int>("api/notifications/unread-count");
-            notificationCount = 3; // tạm hardcode để test
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error fetching notification count: {ex.Message}");
-        }
-    }
 }
