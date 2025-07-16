@@ -11,33 +11,57 @@
 
 <PageTitle>Chi tiết Lớp học</PageTitle>
 
-@if (classDetails == null)
-{
-    <div class="text-center mt-5">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
-        </div>
-        <p class="mt-2">Đang tải chi tiết lớp học...</p>
+<div class="class-details-container">
+    <div class="header-section text-start">
+       
+        <h3 class="header-title mt-3">
+            <i class="fas fa-info-circle me-3"></i> Chi tiết Lớp học
+            @if (classDetails != null)
+            {
+                <span class="text-muted small"> - @classDetails.ClassName</span>
+            }
+        </h3>
+        <p class="header-subtitle">Xem lịch dạy, quản lý học viên và điểm danh cho lớp này.</p>
     </div>
-}
-else
-{
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">Thông tin Lớp: @classDetails.ClassName</h4>
+
+    @if (classDetails == null)
+    {
+        <div class="loading-state">
+            <div class="spinner-grow text-primary" role="status">
+                <span class="visually-hidden">Đang tải...</span>
+            </div>
+            <p class="mt-3 fs-5 text-muted"><em>Đang tải chi tiết lớp học...</em></p>
         </div>
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-6">
-                    <p><strong>Khóa học:</strong> @classDetails.CourseName</p>
-                    <p class="mb-0"><strong>Trạng thái:</strong> <span class="badge bg-info">@classDetails.Status</span></p>
-                </div>
-                <div class="col-md-6">
-                    <p class="mb-0"><strong>Sĩ số:</strong> @classDetails.Students.Count học viên</p>
+    }
+    else
+    {
+        <div class="class-info-card card shadow">
+            <div class="card-body">
+                <div class="row g-3 align-items-center">
+                    <div class="col-md-6 d-flex align-items-center mb-2">
+                        <i class="fas fa-book class-info-icon me-3"></i>
+                        <div>
+                            <span class="text-muted small d-block">Khóa học</span>
+                            <h5 class="fw-bold mb-0">@classDetails.CourseName</h5>
+                        </div>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-center mb-2">
+                        <i class="fas fa-chart-line class-info-icon me-3"></i>
+                        <div>
+                            <span class="text-muted small d-block">Trạng thái</span>
+                            <h5 class="mb-0"><span class="badge @GetStatusBadgeClass(classDetails.Status)">@classDetails.Status</span></h5>
+                        </div>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-center">
+                        <i class="fas fa-user-friends class-info-icon me-3"></i>
+                        <div>
+                            <span class="text-muted small d-block">Sĩ số</span>
+                            <h5 class="fw-bold mb-0">@classDetails.Students.Count học viên</h5>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
     <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
         <li class="nav-item" role="presentation">
@@ -145,64 +169,77 @@ else
     </div>
 }
 
-@if (isAttendanceModalVisible)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Điểm danh và Nhận xét</h5>
-                    <button type="button" class="btn-close" @onclick="CloseAttendanceModal"></button>
-                </div>
-                <div class="modal-body">
-                    @if (attendanceSheet == null)
-                    {
-                        <p>Đang tải danh sách...</p>
-                    }
-                    else
-                    {
-                        <h6>Điểm danh</h6>
-                        <div class="d-flex justify-content-end mb-3">
-                            <button class="btn btn-sm btn-outline-success me-2" @onclick="MarkAllAsPresent">Tất cả có mặt</button>
-                            <button class="btn btn-sm btn-outline-danger" @onclick="MarkAllAsAbsent">Tất cả vắng mặt</button>
-                        </div>
-                        <ul class="list-group mb-4">
-                            @foreach (var student in attendanceSheet)
-                            {
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>@student.FullName</span>
-                                    <div class="btn-group" role="group">
-                                        <button type="button" class="btn btn-sm @(student.IsPresent ? "btn-success" : "btn-outline-success")" @onclick="() => student.IsPresent = true">Có mặt</button>
-                                        <button type="button" class="btn btn-sm @(!student.IsPresent ? "btn-danger" : "btn-outline-danger")" @onclick="() => student.IsPresent = false">Vắng mặt</button>
-                                    </div>
-                                </li>
-                            }
-                        </ul>
-
-                        <div class="mt-3">
-                            <h6>Nhận xét buổi học</h6>
-                            <textarea class="form-control" rows="4" placeholder="Nhập nhận xét chung về buổi học, tiến độ của học viên..." @bind="lessonComment"></textarea>
-                        </div>
-                    }
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="CloseAttendanceModal">Hủy</button>
-                    <button type="button" class="btn btn-primary" @onclick="SaveChanges" disabled="@isSaving">
-                        @if (isSaving)
+    @if (isAttendanceModalVisible)
+    {
+        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.6);">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content class-details-modal">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title"><i class="fas fa-check-square me-2"></i> Điểm danh và Nhận xét</h5>
+                        <button type="button" class="btn-close btn-close-white" @onclick="CloseAttendanceModal"></button>
+                    </div>
+                    <div class="modal-body">
+                        @if (attendanceSheet == null)
                         {
-                            <span class="spinner-border spinner-border-sm"></span>
-                            <span> Đang lưu...</span>
+                            <div class="text-center">
+                                <div class="spinner-border text-info" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2">Đang tải danh sách điểm danh...</p>
+                            </div>
                         }
                         else
                         {
-                            <span>Lưu Thay đổi</span>
+                            <h6 class="mb-3 text-primary"><i class="fas fa-user-check me-2"></i> Điểm danh học viên</h6>
+                            <div class="d-flex justify-content-end mb-3">
+                                <button class="btn btn-sm btn-outline-success me-2 attendance-toggle-button" @onclick="MarkAllAsPresent">
+                                    <i class="fas fa-check-double me-1"></i>Tất cả có mặt
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger attendance-toggle-button" @onclick="MarkAllAsAbsent">
+                                    <i class="fas fa-times-circle me-1"></i>Tất cả vắng mặt
+                                </button>
+                            </div>
+                            <ul class="list-group mb-4 attendance-list">
+                                @foreach (var student in attendanceSheet)
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center @(student.IsPresent ? "list-group-item-success-subtle" : "list-group-item-danger-subtle")">
+                                        <span class="fw-bold">@student.FullName</span>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm @(student.IsPresent ? "btn-success" : "btn-outline-success")" @onclick="() => student.IsPresent = true">Có mặt</button>
+                                            <button type="button" class="btn btn-sm @(!student.IsPresent ? "btn-danger" : "btn-outline-danger")" @onclick="() => student.IsPresent = false">Vắng mặt</button>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+
+                            <div class="mt-4">
+                                <h6 class="mb-3 text-primary"><i class="fas fa-comment-dots me-2"></i> Nhận xét buổi học</h6>
+                                <textarea class="form-control" rows="4" placeholder="Nhập nhận xét chung về buổi học, tiến độ của học viên..." @bind="lessonComment"></textarea>
+                            </div>
                         }
-                    </button>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary custom-modal-button" @onclick="CloseAttendanceModal">
+                            <i class="fas fa-times me-2"></i> Hủy
+                        </button>
+                        <button type="button" class="btn btn-primary custom-modal-button" @onclick="SaveChanges" disabled="@isSaving">
+                            @if (isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                <span> Đang lưu...</span>
+                            }
+                            else
+                            {
+                                <i class="fas fa-save me-2"></i>
+                                <span>Lưu Thay đổi</span>
+                            }
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-}
+    }
+</div>
 
 @code {
     [Parameter]
@@ -211,7 +248,6 @@ else
     private CoachClassDetailsDto? classDetails;
     private string activeTab = "schedule";
 
-    // Biến cho Modal
     private bool isAttendanceModalVisible = false;
     private int currentScheduleId;
     private List<AttendanceStudentDto>? attendanceSheet;
@@ -227,9 +263,19 @@ else
         {
             classDetails = await CoachService.GetClassDetailsAsync(ClassId);
         }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine($"Lỗi HTTP khi tải chi tiết lớp học: {ex.StatusCode} - {ex.Message}");
+            await JSRuntime.InvokeVoidAsync("alert", $"Không thể tải chi tiết lớp học. Lỗi: {ex.StatusCode}");
+            if (ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                NavigationManager.NavigateTo("/access-denied");
+            }
+        }
         catch (Exception ex)
         {
-            Console.WriteLine($"Lỗi khi tải chi tiết lớp học: {ex.Message}");
+            Console.WriteLine($"Lỗi không xác định khi tải chi tiết lớp học: {ex.Message}");
+            await JSRuntime.InvokeVoidAsync("alert", $"Đã xảy ra lỗi không mong muốn khi tải dữ liệu.");
         }
     }
 
@@ -237,14 +283,31 @@ else
     {
         currentScheduleId = scheduleId;
         isAttendanceModalVisible = true;
+        attendanceSheet = null;
+        lessonComment = "";
 
-        var attendanceTask = CoachService.GetAttendanceSheetAsync(scheduleId);
-        var commentTask = CoachService.GetLessonCommentAsync(scheduleId);
+        try
+        {
+            var attendanceTask = CoachService.GetAttendanceSheetAsync(scheduleId);
+            var commentTask = CoachService.GetLessonCommentAsync(scheduleId);
 
-        await Task.WhenAll(attendanceTask, commentTask);
+            await Task.WhenAll(attendanceTask, commentTask);
 
-        attendanceSheet = await attendanceTask;
-        lessonComment = await commentTask;
+            attendanceSheet = await attendanceTask;
+            lessonComment = await commentTask;
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine($"Lỗi HTTP khi tải dữ liệu điểm danh: {ex.StatusCode} - {ex.Message}");
+            await JSRuntime.InvokeVoidAsync("alert", $"Không thể tải danh sách điểm danh. Lỗi: {ex.StatusCode}");
+            attendanceSheet = new List<AttendanceStudentDto>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi không xác định khi tải dữ liệu điểm danh: {ex.Message}");
+            await JSRuntime.InvokeVoidAsync("alert", $"Đã xảy ra lỗi khi tải danh sách điểm danh.");
+            attendanceSheet = new List<AttendanceStudentDto>();
+        }
     }
 
     private void CloseAttendanceModal()
@@ -295,27 +358,386 @@ else
                 Content = lessonComment
             };
 
-        var attendanceTask = CoachService.MarkAttendanceAsync(attendanceData);
-        var commentTask = CoachService.SaveLessonCommentAsync(commentDto);
-
-        await Task.WhenAll(attendanceTask, commentTask);
-
-        var attendanceResponse = await attendanceTask;
-        var commentResponse = await commentTask;
-
-        if (attendanceResponse.IsSuccessStatusCode && commentResponse.IsSuccessStatusCode)
+        try
         {
-            await JSRuntime.InvokeVoidAsync("alert", "Lưu điểm danh và nhận xét thành công!");
-            CloseAttendanceModal();
-            classDetails = await CoachService.GetClassDetailsAsync(ClassId);
-            StateHasChanged();
+            var attendanceTask = CoachService.MarkAttendanceAsync(attendanceData);
+            var commentTask = CoachService.SaveLessonCommentAsync(commentDto);
+
+            await Task.WhenAll(attendanceTask, commentTask);
+
+            var attendanceResponse = await attendanceTask;
+            var commentResponse = await commentTask;
+
+            if (attendanceResponse.IsSuccessStatusCode && commentResponse.IsSuccessStatusCode)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Lưu điểm danh và nhận xét thành công!");
+                CloseAttendanceModal();
+                classDetails = await CoachService.GetClassDetailsAsync(ClassId);
+                StateHasChanged();
+            }
+            else
+            {
+                string attendanceError = !attendanceResponse.IsSuccessStatusCode ? await attendanceResponse.Content.ReadAsStringAsync() : "";
+                string commentError = !commentResponse.IsSuccessStatusCode ? await commentResponse.Content.ReadAsStringAsync() : "";
+                await JSRuntime.InvokeVoidAsync("alert", $"Lỗi khi lưu: {attendanceError} {commentError}".Trim());
+            }
         }
-        else
+        catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", "Lỗi! Không thể lưu tất cả thay đổi.");
+            await JSRuntime.InvokeVoidAsync("alert", $"Đã xảy ra lỗi không mong muốn khi lưu: {ex.Message}");
+            Console.Error.WriteLine($"Error saving changes: {ex.Message}");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Active" => "bg-success",
+            "Upcoming" => "bg-info text-dark",
+            "Completed" => "bg-secondary",
+            "Cancelled" => "bg-danger",
+            _ => "bg-primary"
+        };
+    }
+}
+
+<style>
+    .class-details-container {
+        background-color: #f0f2f5;
+        min-height: 100vh;
+        padding: 30px;
+        font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    .header-section {
+        margin-bottom: 30px;
+        color: #343a40;
+    }
+
+    .back-button {
+        color: #007bff;
+        font-weight: 500;
+        text-decoration: none;
+        margin-bottom: 15px;
+        display: inline-flex;
+        align-items: center;
+        transition: color 0.2s ease;
+    }
+
+        .back-button:hover {
+            color: #0056b3;
         }
 
-        isSaving = false;
+    .header-title {
+        font-size: 2.2em;
+        font-weight: 700;
+        margin-bottom: 5px;
+        color: #007bff;
+        display: flex;
+        align-items: center;
+    }
+
+        .header-title .text-muted {
+            font-size: 0.7em;
+            font-weight: 400;
+        }
+
+    .header-subtitle {
+        font-size: 1.1em;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+
+    .loading-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 300px;
+        text-align: center;
+        padding: 20px;
+        border-radius: 12px;
+        background-color: white;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+
+    .spinner-grow {
+        width: 3rem;
+        height: 3rem;
+    }
+
+    .class-info-card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        background-color: white;
+        padding: 15px 0;
+    }
+
+        .class-info-card .card-body {
+            padding: 25px;
+        }
+
+    .class-info-icon {
+        font-size: 2em;
+        color: #007bff;
+        min-width: 45px;
+        text-align: center;
+    }
+
+    .class-info-card h5 {
+        font-size: 1.3em;
+    }
+
+    .class-info-card .small {
+        font-size: 0.85em;
+    }
+
+    .custom-nav-pills .nav-item {
+        margin-right: 10px;
+    }
+
+    .custom-nav-link {
+        padding: 12px 25px;
+        border-radius: 30px;
+        color: #007bff;
+        font-weight: 600;
+        background-color: #e9ecef;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+    }
+
+        .custom-nav-link:hover {
+            background-color: #dee2e6;
+            color: #0056b3;
+        }
+
+        .custom-nav-link.active {
+            background-color: #007bff;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0, 123, 255, 0.3);
+        }
+
+            .custom-nav-link.active:hover {
+                background-color: #0056b3;
+                color: white;
+            }
+
+    .tab-content.card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        background-color: white;
+        padding: 15px 0;
+    }
+
+        .tab-content.card .card-body {
+            padding: 25px;
+        }
+
+    .tab-content h5.card-title {
+        font-size: 1.8em;
+        font-weight: 600;
+        color: #343a40;
+    }
+
+    .custom-table thead th {
+        background-color: #e9f5ff;
+        color: #0056b3;
+        font-weight: 600;
+        border-bottom: 2px solid #007bff;
+        padding: 12px 15px;
+    }
+
+    .custom-table tbody tr {
+        transition: background-color 0.2s ease;
+    }
+
+        .custom-table tbody tr:hover {
+            background-color: #f0f8ff;
+        }
+
+    .custom-table tbody td {
+        padding: 12px 15px;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .custom-action-button {
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-size: 0.9em;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .custom-action-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(0, 123, 255, 0.2);
+        }
+
+    .class-details-modal {
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    }
+
+        .class-details-modal .modal-header {
+            background-image: linear-gradient(to right, #007bff, #0056b3);
+            color: white;
+            border-bottom: none;
+            padding: 20px 25px;
+        }
+
+        .class-details-modal .modal-title {
+            font-weight: 600;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+        }
+
+        .class-details-modal .btn-close-white {
+            filter: invert(1) grayscale(100%) brightness(200%);
+        }
+
+        .class-details-modal .modal-body {
+            padding: 30px;
+        }
+
+        .class-details-modal h6 {
+            font-weight: 600;
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+    .attendance-toggle-button {
+        border-radius: 20px;
+        font-weight: 500;
+        padding: 6px 15px;
+    }
+
+    .attendance-list .list-group-item {
+        border-radius: 10px;
+        margin-bottom: 8px;
+        padding: 15px 20px;
+        border: 1px solid #e0e0e0;
+        transition: background-color 0.2s ease;
+    }
+
+    .list-group-item-success-subtle {
+        background-color: #d4edda;
+        border-color: #c3e6cb;
+    }
+
+    .list-group-item-danger-subtle {
+        background-color: #f8d7da;
+        border-color: #f5c6cb;
+    }
+
+    .class-details-modal textarea.form-control {
+        border-radius: 10px;
+        padding: 15px;
+        border: 1px solid #ced4da;
+    }
+
+    .custom-modal-button {
+        border-radius: 25px;
+        padding: 10px 25px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .custom-modal-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+
+    {
+        animation-timing-function: cubic-bezier(0.215, 0.610, 0.355, 1.000);
+    }
+
+    0% {
+        opacity: 0;
+        transform: scale3d(.3, .3, .3);
+    }
+
+    20% {
+        transform: scale3d(1.1, 1.1, 1.1);
+    }
+
+    40% {
+        transform: scale3d(.9, .9, .9);
+    }
+
+    60% {
+        opacity: 1;
+        transform: scale3d(1.03, 1.03, 1.03);
+    }
+
+    80% {
+        transform: scale3d(.97, .97, .97);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale3d(1, 1, 1);
+    }
+
+    }
+
+   
+
+    .header-title .text-muted {
+        width: 100%;
+        margin-top: 5px;
+    }
+
+    .header-subtitle {
+        font-size: 1em;
+    }
+
+    .class-info-card .card-body {
+        padding: 15px;
+    }
+
+    .class-info-icon {
+        font-size: 1.5em;
+        min-width: 35px;
+    }
+
+    .class-info-card h5 {
+        font-size: 1.1em;
+    }
+
+    .custom-nav-link {
+        padding: 10px 15px;
+        font-size: 0.9em;
+    }
+
+    .custom-table th, .custom-table td {
+        font-size: 0.9em;
+        padding: 10px;
+    }
+
+    .custom-action-button {
+        padding: 6px 10px;
+        font-size: 0.8em;
+    }
+
+    .class-details-modal .modal-title {
+        font-size: 1.2em;
+    }
+
+    .class-details-modal h6 {
+        font-size: 1em;
     }
 
     private async Task SetActiveTab(string tabName)

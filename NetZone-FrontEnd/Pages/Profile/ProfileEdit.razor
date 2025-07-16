@@ -341,9 +341,13 @@
             <a href="#" @onclick="@(() => NavigateToPage("/checkout"))" class="nav-link-item @GetNavLinkClass("/checkout")">
                 <i class="fas fa-shopping-cart"></i> Thanh toán
             </a>
-            <a href="#" @onclick="@(() => NavigateToPage("/notifications"))" class="nav-link-item @GetNavLinkClass("/notifications")">
+            <a href="#" @onclick="@(() => NavigateToPage("/inbox"))" class="nav-link-item @GetNavLinkClass("/inbox")">
                 <i class="fas fa-bell"></i> Thông báo
             </a>
+            <a href="#" @onclick="@(() => NavigateToPage("/admin/support-tickets"))" class="nav-link-item @GetNavLinkClass("/admin/support-tickets")">
+                <i class="fas fa-bell"></i> Hỗ trợ
+            </a>
+           
             @* <a href="#" @onclick="Logout" class="nav-link-item logout"> *@
             @* <i class="fas fa-sign-out-alt"></i> Đăng xuất *@
             @* </a> *@
@@ -858,4 +862,4 @@
         public string Message { get; set; }
     }
 }
-<footer/>
+<Footer/>

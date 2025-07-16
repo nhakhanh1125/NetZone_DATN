@@ -8,49 +8,60 @@
 
 <PageTitle>Gửi Thông Báo</PageTitle>
 
-<h3>Gửi Thông Báo Mới</h3>
-<p>Soạn và gửi thông báo đến người dùng trong hệ thống.</p>
+<div class="send-notification-container">
+    <div class="header">
+        <i class="fas fa-bullhorn header-icon"></i> @* Changed to Font Awesome megaphone icon *@
+        <h3 class="header-title">Gửi Thông Báo Mới</h3>
+        <p class="header-subtitle">Soạn thảo và gửi thông báo đến các nhóm người dùng cụ thể trong hệ thống.</p>
+    </div>
 
-<div class="card shadow-sm">
-    <div class="card-body">
-        <EditForm Model="@notificationModel" OnValidSubmit="HandleSendNotification">
-            <DataAnnotationsValidator />
+    <div class="card shadow-sm send-notification-card">
+        <div class="card-body">
+            <EditForm Model="@notificationModel" OnValidSubmit="HandleSendNotification">
+                <DataAnnotationsValidator />
 
-            <div class="mb-3">
-                <label for="targetRole" class="form-label">Gửi đến:</label>
-                <InputSelect id="targetRole" class="form-select" @bind-Value="notificationModel.TargetRole">
-                    <option value="All">Tất cả người dùng</option>
-                    <option value="Student">Chỉ Học viên</option>
-                    <option value="Coach">Chỉ Huấn luyện viên</option>
-                    <option value="Employee">Chỉ Nhân viên</option>
-                </InputSelect>
-            </div>
+                <div class="mb-3 form-group">
+                    <label for="targetRole" class="form-label">
+                        <i class="fas fa-users icon-label"></i> Gửi đến: @* Changed to Font Awesome users icon *@
+                    </label>
+                    <InputSelect id="targetRole" class="form-select" @bind-Value="notificationModel.TargetRole">
+                        <option value="All">Tất cả người dùng</option>
+                        <option value="Student">Chỉ Học viên</option>
+                        <option value="Coach">Chỉ Huấn luyện viên</option>
+                        <option value="Employee">Chỉ Nhân viên</option>
+                    </InputSelect>
+                </div>
 
-            <div class="mb-3">
-                <label for="title" class="form-label">Tiêu đề:</label>
-                <InputText id="title" class="form-control" @bind-Value="notificationModel.Title" />
-                <ValidationMessage For="@(() => notificationModel.Title)" />
-            </div>
+                <div class="mb-3 form-group">
+                    <label for="title" class="form-label">
+                        <i class="fas fa-heading icon-label"></i> Tiêu đề: @* Changed to Font Awesome heading icon (or similar) *@
+                    </label>
+                    <InputText id="title" class="form-control" placeholder="Nhập tiêu đề thông báo" @bind-Value="notificationModel.Title" />
+                    <ValidationMessage For="@(() => notificationModel.Title)" />
+                </div>
 
-            <div class="mb-3">
-                <label for="message" class="form-label">Nội dung:</label>
-                <InputTextArea id="message" class="form-control" @bind-Value="notificationModel.Message" rows="5" />
-                <ValidationMessage For="@(() => notificationModel.Message)" />
-            </div>
+                <div class="mb-3 form-group">
+                    <label for="message" class="form-label">
+                        <i class="fas fa-edit icon-label"></i> Nội dung: @* Changed to Font Awesome edit/pencil icon *@
+                    </label>
+                    <InputTextArea id="message" class="form-control" placeholder="Soạn nội dung thông báo chi tiết..." @bind-Value="notificationModel.Message" rows="5" />
+                    <ValidationMessage For="@(() => notificationModel.Message)" />
+                </div>
 
-            <button type="submit" class="btn btn-primary" disabled="@isSending">
-                @if (isSending)
-                {
-                    <span class="spinner-border spinner-border-sm"></span>
-                    <span> Đang gửi...</span>
-                }
-                else
-                {
-                    <span class="oi oi-bullhorn"></span>
-                    <span>Gửi Thông Báo</span>
-                }
-            </button>
-        </EditForm>
+                <button type="submit" class="btn btn-primary send-button" disabled="@isSending">
+                    @if (isSending)
+                    {
+                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                        <span> Đang gửi...</span>
+                    }
+                    else
+                    {
+                        <i class="fas fa-paper-plane send-icon"></i> @* Changed to Font Awesome paper-plane icon *@
+                        <span>Gửi Thông Báo</span>
+                    }
+                </button>
+            </EditForm>
+        </div>
     </div>
 </div>
 
@@ -79,3 +90,97 @@
         isSending = false;
     }
 }
+
+<style>
+    .send-notification-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+        background-color: #e0f2f7; /* Light blue background as in image */
+        min-height: 100vh;
+    }
+
+    .header {
+        text-align: center;
+        margin-bottom: 30px;
+        color: #2196f3; /* Blue color for header text */
+    }
+
+    .header-icon {
+        font-size: 3em; /* Larger icon */
+        color: #2196f3;
+        margin-bottom: 10px;
+    }
+
+    .header-title {
+        font-size: 2em;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .header-subtitle {
+        font-size: 1.1em;
+        color: #666;
+    }
+
+    .send-notification-card {
+        width: 100%;
+        max-width: 700px; /* Adjust max-width as needed */
+        border-radius: 15px; /* Rounded corners for the card */
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); /* Softer shadow */
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-label {
+        font-weight: bold;
+        color: #333;
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .icon-label {
+        margin-right: 8px;
+        color: #2196f3; /* Blue color for icons */
+    }
+
+    .form-control, .form-select {
+        border-radius: 8px;
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #2196f3;
+            box-shadow: 0 0 0 0.25rem rgba(33, 150, 243, 0.25);
+        }
+
+    .send-button {
+        width: 100%;
+        padding: 12px;
+        font-size: 1.1em;
+        border-radius: 8px;
+        background-color: #2196f3; /* Blue button */
+        border-color: #2196f3;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+        .send-button:hover {
+            background-color: #1976d2; /* Darker blue on hover */
+            border-color: #1976d2;
+        }
+
+    .send-icon {
+        margin-right: 8px;
+    }
+
+    .spinner-border {
+        margin-right: 8px;
+    }
+</style>
