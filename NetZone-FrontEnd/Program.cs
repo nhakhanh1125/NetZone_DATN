@@ -19,6 +19,7 @@ builder.Services.AddScoped<ICoachService, CoachService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 builder.Services.AddScoped<IUserManagementService, UserManagementService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<ITeachingDocumentService, TeachingDocumentService>();
 // Cấu hình HttpClient để sử dụng handler này
 builder.Services.AddScoped(sp =>
 {

@@ -298,6 +298,37 @@ namespace NETZONE_Shared.Models
         public bool IsPresent { get; set; }
     }
 
+    public class TeachingDocument
+    {
+        [Key]
+        public int Id { get; set; }
+
+        [Required]
+        [StringLength(255)]
+        public string FileName { get; set; } // Tên file hiển thị
+
+        [StringLength(500)]
+        public string? Description { get; set; } // Mô tả tài liệu
+
+        [Required]
+        public string FilePath { get; set; } // Đường dẫn lưu trên server
+
+        [StringLength(100)]
+        public string ContentType { get; set; } // Ví dụ: "application/pdf"
+
+        public long FileSize { get; set; } // Kích thước file (bytes)
+
+        public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+
+        // Khóa ngoại đến lớp học
+        public int CourseClassId { get; set; }
+        public CourseClass CourseClass { get; set; }
+
+        // Khóa ngoại đến người upload (Coach)
+        public Guid UploaderId { get; set; }
+        public ApplicationUser Uploader { get; set; }
+    }
+
     public class LessonComment
     {
         [Key]

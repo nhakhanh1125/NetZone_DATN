@@ -6,6 +6,8 @@
 @using System.Text.Json
 @inject ICoachService CoachService
 @inject IJSRuntime JSRuntime
+@inject ITeachingDocumentService DocumentService
+@inject HttpClient Http
 
 <PageTitle>Chi tiết Lớp học</PageTitle>
 
@@ -46,6 +48,11 @@ else
         <li class="nav-item" role="presentation">
             <button class="nav-link @(activeTab == "students" ? "active" : "")" @onclick='() => activeTab = "students"'>
                 <span class="oi oi-people me-2"></span>Danh sách Học viên
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(activeTab == "documents" ? "active" : "")" @onclick='() => SetActiveTab("documents")'>
+                <span class="oi oi-document me-2"></span>Tài liệu
             </button>
         </li>
     </ul>
@@ -105,6 +112,34 @@ else
                         </tbody>
                     </table>
                 </div>
+            }
+            else if (activeTab == "documents")
+            {
+                <h5>Tài liệu của lớp</h5>
+                @if (documents == null)
+                {
+                    <p><em>Đang tải...</em></p>
+                }
+                else if (!documents.Any())
+                {
+                    <p>Chưa có tài liệu nào cho lớp này.</p>
+                }
+                else
+                {
+                    <div class="list-group">
+                        @foreach (var doc in documents)
+                        {
+                            <a href="@(Http.BaseAddress.ToString() + doc.FileUrl.Replace('\\', '/'))" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="oi oi-file me-2"></span>
+                                    <strong>@doc.FileName</strong>
+                                    <small class="d-block text-muted">@doc.Description</small>
+                                </div>
+                                <span class="badge bg-primary rounded-pill">@((doc.FileSize / 1024.0).ToString("F1")) KB</span>
+                            </a>
+                        }
+                    </div>
+                }
             }
         </div>
     </div>
@@ -182,6 +217,9 @@ else
     private List<AttendanceStudentDto>? attendanceSheet;
     private bool isSaving = false;
     private string lessonComment = "";
+
+	// Biến cho Tài liệu
+    private List<TeachingDocumentDto> documents;
 
     protected override async Task OnInitializedAsync()
     {
@@ -278,5 +316,37 @@ else
         }
 
         isSaving = false;
+    }
+
+    private async Task SetActiveTab(string tabName)
+    {
+        activeTab = tabName;
+        if (activeTab == "documents" && documents == null) // Chỉ tải lần đầu
+        {
+            try
+            {
+                documents = await DocumentService.GetDocumentsForClassAsync(ClassId);
+            }
+            catch (Exception ex)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Lỗi khi tải danh sách tài liệu.");
+            }
+        }
+    }
+
+    private async Task DeleteDocument(int docId)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc muốn xóa tài liệu này?");
+        if (!confirmed) return;
+
+        var response = await DocumentService.DeleteDocumentAsync(docId);
+        if (response.IsSuccessStatusCode)
+        {
+            documents.RemoveAll(d => d.Id == docId);
+        }
+        else
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Lỗi! Không thể xóa tài liệu.");
+        }
     }
 }

@@ -3,8 +3,10 @@
 
 @inject HttpClient Http
 @inject IJSRuntime JSRuntime
+@inject ITeachingDocumentService DocumentService
 @using NETZONE_Shared.DTOs
 @using System.Text.Json
+@using Microsoft.AspNetCore.Components.Forms
 
 <PageTitle>Quản lý Lớp học</PageTitle>
 
@@ -170,6 +172,59 @@ else
                 </div>
             }
         </div>
+        <div class="card shadow-sm mt-4">
+            <div class="card-header">
+                <h4><span class="oi oi-document me-2"></span>4. Quản lý Tài liệu</h4>
+            </div>
+            <div class="card-body">
+                <div class="card bg-light p-3 mb-4">
+                    <h5>Tải lên tài liệu mới</h5>
+                    <InputFile OnChange="OnFileSelection" class="form-control mb-2" />
+                    @if (selectedFile != null)
+                    {
+                        <div class="mt-2">
+                            <p><strong>File đã chọn:</strong> @selectedFile.Name</p>
+                            <textarea @bind="documentDescription" class="form-control mb-2" placeholder="Nhập mô tả cho tài liệu..."></textarea>
+                            <button class="btn btn-success" @onclick="UploadFile" disabled="@isUploading">
+                                @if (isUploading)
+                                {
+                                    <span class="spinner-border spinner-border-sm"></span>
+                                }
+                                else
+                                {
+                                    <span>Tải lên</span>
+                                }
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                <h5>Tài liệu hiện có của lớp</h5>
+                @if (documents == null)
+                {
+                    <p><em>Đang tải...</em></p>
+                }
+                else if (!documents.Any())
+                {
+                    <p>Chưa có tài liệu nào.</p>
+                }
+                else
+                {
+                    <ul class="list-group">
+                        @foreach (var doc in documents)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <a href="@(Http.BaseAddress.ToString() + doc.FileUrl.Replace('\\', '/'))" target="_blank">@doc.FileName</a>
+                                    <small class="d-block text-muted">@doc.Description</small>
+                                </div>
+                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteDocument(doc.Id)">Xóa</button>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
     </div>
 }
 
@@ -206,6 +261,11 @@ else
     private int selectedCourtId;
     private GenerateResultDto? generateResult;
 
+    private List<TeachingDocumentDto> documents = new();
+    private IBrowserFile selectedFile;
+    private string documentDescription;
+    private bool isUploading;
+
     // --- Time input binding ---
     private DateTime StartTimeValue { get => DateTime.Today + newPatternModel.StartTime; set => newPatternModel.StartTime = value.TimeOfDay; }
     private DateTime EndTimeValue { get => DateTime.Today + newPatternModel.EndTime; set => newPatternModel.EndTime = value.TimeOfDay; }
@@ -223,11 +283,16 @@ else
         {
             var classTask = Http.GetFromJsonAsync<CourseClassDto>($"api/courseclasses/{ClassId}");
             var courtsTask = Http.GetFromJsonAsync<List<CourtDto>>("api/courts");
-            await Task.WhenAll(classTask, courtsTask);
+
+            var documentsTask = DocumentService.GetDocumentsForClassAsync(ClassId);
+
+            await Task.WhenAll(classTask, courtsTask, documentsTask);
 
             courseClass = classTask.Result;
             courts = courtsTask.Result ?? new();
+            documents = documentsTask.Result ?? new(); 
 
+            // Hai dòng này giữ nguyên
             await LoadPatterns();
             await LoadSchedules();
         }
@@ -359,6 +424,55 @@ else
         catch (Exception ex)
         {
             await JSRuntime.InvokeVoidAsync("alert", $"Đã xảy ra lỗi: {ex.Message}");
+        }
+    }
+
+    private void OnFileSelection(InputFileChangeEventArgs e)
+    {
+        selectedFile = e.File;
+        documentDescription = "";
+    }
+
+    private async Task UploadFile()
+    {
+        if (selectedFile == null) return;
+        isUploading = true;
+
+        using var content = new MultipartFormDataContent();
+        using var fileStream = selectedFile.OpenReadStream(maxAllowedSize: 10_000_000);
+
+        content.Add(new StreamContent(fileStream), "file", selectedFile.Name);
+        content.Add(new StringContent(ClassId.ToString()), "courseClassId");
+        content.Add(new StringContent(documentDescription ?? ""), "description");
+
+        var response = await DocumentService.UploadDocumentAsync(content);
+
+        if (response.IsSuccessStatusCode)
+        {
+            // Tải lại danh sách tài liệu để cập nhật
+            documents = await DocumentService.GetDocumentsForClassAsync(ClassId);
+            selectedFile = null;
+            documentDescription = "";
+        }
+        else
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Lỗi! Không thể tải file lên.");
+        }
+        isUploading = false;
+    }
+
+    private async Task DeleteDocument(int docId)
+    {
+        if (!await JSRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc muốn xóa tài liệu này?")) return;
+
+        var response = await DocumentService.DeleteDocumentAsync(docId);
+        if (response.IsSuccessStatusCode)
+        {
+            documents.RemoveAll(d => d.Id == docId);
+        }
+        else
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Lỗi! Không thể xóa tài liệu.");
         }
     }
 }
