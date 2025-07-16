@@ -8,51 +8,373 @@
 
 <PageTitle>Gửi Thông Báo</PageTitle>
 
-<h3>Gửi Thông Báo Mới</h3>
-<p>Soạn và gửi thông báo đến người dùng trong hệ thống.</p>
+<div class="send-notification-page-wrapper">
+    <div class="page-header-container">
+        <h3 class="page-title"><i class="fas fa-bullhorn me-3"></i> Gửi Thông Báo Mới</h3>
+        <p class="page-subtitle">Soạn thảo và gửi thông báo đến các nhóm người dùng cụ thể trong hệ thống.</p>
+    </div>
 
-<div class="card shadow-sm">
-    <div class="card-body">
-        <EditForm Model="@notificationModel" OnValidSubmit="HandleSendNotification">
-            <DataAnnotationsValidator />
+    <div class="notification-form-card shadow-lg">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="@notificationModel" OnValidSubmit="HandleSendNotification">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger mb-4" />
 
-            <div class="mb-3">
-                <label for="targetRole" class="form-label">Gửi đến:</label>
-                <InputSelect id="targetRole" class="form-select" @bind-Value="notificationModel.TargetRole">
-                    <option value="All">Tất cả người dùng</option>
-                    <option value="Student">Chỉ Học viên</option>
-                    <option value="Coach">Chỉ Huấn luyện viên</option>
-                    <option value="Employee">Chỉ Nhân viên</option>
-                </InputSelect>
-            </div>
+                <div class="mb-4">
+                    <label for="targetRole" class="form-label d-flex align-items-center"><i class="fas fa-users-cog me-2"></i> Gửi đến:</label>
+                    <InputSelect id="targetRole" class="form-select form-control-lg" @bind-Value="notificationModel.TargetRole">
+                        <option value="All">Tất cả người dùng</option>
+                        <option value="Student">Chỉ Học viên</option>
+                        <option value="Coach">Chỉ Huấn luyện viên</option>
+                        <option value="Employee">Chỉ Nhân viên</option>
+                    </InputSelect>
+                    <ValidationMessage For="@(() => notificationModel.TargetRole)" />
+                </div>
 
-            <div class="mb-3">
-                <label for="title" class="form-label">Tiêu đề:</label>
-                <InputText id="title" class="form-control" @bind-Value="notificationModel.Title" />
-                <ValidationMessage For="@(() => notificationModel.Title)" />
-            </div>
+                <div class="mb-4">
+                    <label for="title" class="form-label d-flex align-items-center"><i class="fas fa-heading me-2"></i> Tiêu đề:</label>
+                    <InputText id="title" class="form-control form-control-lg" @bind-Value="notificationModel.Title" placeholder="Nhập tiêu đề thông báo" />
+                    <ValidationMessage For="@(() => notificationModel.Title)" class="text-danger" />
+                </div>
 
-            <div class="mb-3">
-                <label for="message" class="form-label">Nội dung:</label>
-                <InputTextArea id="message" class="form-control" @bind-Value="notificationModel.Message" rows="5" />
-                <ValidationMessage For="@(() => notificationModel.Message)" />
-            </div>
+                <div class="mb-4">
+                    <label for="message" class="form-label d-flex align-items-center"><i class="fas fa-pencil-alt me-2"></i> Nội dung:</label>
+                    <InputTextArea id="message" class="form-control form-control-lg" @bind-Value="notificationModel.Message" rows="7" placeholder="Soạn nội dung thông báo chi tiết..." />
+                    <ValidationMessage For="@(() => notificationModel.Message)" class="text-danger" />
+                </div>
 
-            <button type="submit" class="btn btn-primary" disabled="@isSending">
-                @if (isSending)
-                {
-                    <span class="spinner-border spinner-border-sm"></span>
-                    <span> Đang gửi...</span>
-                }
-                else
-                {
-                    <span class="oi oi-bullhorn"></span>
-                    <span>Gửi Thông Báo</span>
-                }
-            </button>
-        </EditForm>
+                <div class="d-grid mt-5">
+                    <button type="submit" class="btn btn-primary btn-lg" disabled="@isSending">
+                        @if (isSending)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            <span class="ms-2"> Đang gửi thông báo...</span>
+                        }
+                        else
+                        {
+                            <i class="fas fa-paper-plane me-2"></i>
+                            <span>Gửi Thông Báo</span>
+                        }
+                    </button>
+                </div>
+            </EditForm>
+        </div>
     </div>
 </div>
+
+<style>
+    :root {
+        /* Main Brand Colors */
+        --primary-color: #007bff; /* Standard Blue */
+        --primary-hover-color: #0056b3; /* Darker Blue on Hover */
+        --primary-light: #e0f2ff; /* Very Light Blue for accents */
+        /* Neutral Colors */
+        --secondary-color: #6c757d; /* Muted Grey */
+        --text-dark: #343a40; /* Dark Grey for Headings/Main Text */
+        --text-medium: #495057; /* Medium Grey for Subtitles/Labels */
+        --text-light: #adb5bd; /* Light Grey for Placeholders/Muted Text */
+        --border-color: #dee2e6; /* Light Grey for Borders */
+        --input-border-focus: #80bdff; /* Blue for input focus */
+        /* Feedback Colors */
+        --success-color: #28a745; /* Green */
+        --danger-color: #dc3545; /* Red */
+        --warning-color: #ffc107; /* Yellow */
+        --info-color: #17a2b8; /* Cyan */
+        /* Backgrounds */
+        --background-page: #f5f7fa; /* A very light, calming background grey */
+        --background-card: #ffffff; /* Pure white for cards */
+        /* Shadows (More refined) */
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+        --shadow-md: 0 4px 10px rgba(0, 0, 0, 0.12);
+        --shadow-lg: 0 8px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    body {
+        background-color: var(--background-page); /* Apply the new background color */
+        font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* Prioritize Inter if available, then Segoe UI */
+        color: var(--text-dark);
+        margin: 0;
+        padding: 0;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased; /* Better font rendering */
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    .send-notification-page-wrapper {
+        max-width: 850px; /* Slightly wider for better content flow */
+        margin: 60px auto; /* More vertical margin */
+        padding: 0 25px; /* More horizontal padding */
+    }
+
+    /* Page Header */
+    .page-header-container {
+        text-align: center;
+        margin-bottom: 50px; /* More space below header */
+        padding-bottom: 25px;
+        border-bottom: 2px solid var(--primary-light); /* Softer border */
+    }
+
+    .page-title {
+        font-size: 2.8rem; /* Larger, more impactful title */
+        font-weight: 800; /* Extra bold */
+        color: var(--primary-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px; /* Space between title and subtitle */
+        letter-spacing: -0.8px; /* Tighter letter spacing */
+    }
+
+        .page-title i {
+            font-size: 2.6rem; /* Icon size consistent with title */
+            color: var(--primary-color);
+            margin-right: 18px; /* Increased space for icon */
+        }
+
+    .page-subtitle {
+        font-size: 1.15rem; /* Slightly larger subtitle */
+        color: var(--text-medium);
+        max-width: 650px; /* Wider for better readability */
+        margin: 0 auto;
+        line-height: 1.7;
+        opacity: 0.9; /* Slightly transparent for softness */
+    }
+
+    /* Notification Form Card */
+    .notification-form-card {
+        background-color: var(--background-card);
+        border-radius: 18px; /* More rounded corners for a modern look */
+        box-shadow: var(--shadow-md); /* Apply medium shadow */
+        border: 1px solid var(--border-color); /* Subtle border */
+        transition: transform 0.3s ease, box-shadow 0.3s ease; /* Smooth transition */
+    }
+
+        .notification-form-card:hover {
+            transform: translateY(-5px); /* Lift card slightly on hover */
+            box-shadow: var(--shadow-lg); /* Deeper shadow on hover */
+        }
+
+        .notification-form-card .card-body {
+            padding: 45px 50px; /* Increased padding inside the card */
+        }
+
+    /* Form Elements */
+    .mb-4 {
+        margin-bottom: 2rem !important; /* Consistent larger margin */
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--text-dark); /* Darker label for better contrast */
+        margin-bottom: 12px; /* More space below label */
+        font-size: 1.05rem; /* Slightly larger label font */
+    }
+
+        .form-label i {
+            color: var(--primary-color);
+            font-size: 1.15em; /* Slightly larger icon */
+            margin-right: 10px; /* More space */
+            opacity: 0.8; /* Subtle icon */
+        }
+
+    .form-control-lg {
+        padding: 14px 20px; /* More padding inside input fields */
+        font-size: 1.05rem; /* Slightly larger input text */
+        border-radius: 12px; /* More rounded input fields */
+        border: 1px solid var(--border-color);
+        transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+        background-color: #fcfcfc; /* Very light off-white background for inputs */
+        color: var(--text-dark);
+    }
+
+        .form-control-lg::placeholder {
+            color: var(--text-light); /* Lighter placeholder text */
+            opacity: 0.8;
+        }
+
+        .form-control-lg:focus {
+            border-color: var(--primary-color); /* Primary color border on focus */
+            box-shadow: 0 0 0 0.3rem rgba(0, 123, 255, 0.2); /* Softer, larger focus shadow */
+            background-color: var(--background-card); /* White background on focus */
+            outline: none;
+        }
+
+    /* Validation Messages */
+    .validation-message {
+        color: var(--danger-color);
+        font-size: 0.95rem; /* Slightly larger validation text */
+        margin-top: 8px; /* More space above message */
+        display: block;
+        font-weight: 500;
+    }
+
+    .text-danger.mb-4 {
+        background-color: #fde8ea; /* Lighter red background */
+        color: #a30000 !important; /* Darker red text for contrast */
+        border: 1px solid #fbd0d6; /* Softer border */
+        border-radius: 10px; /* More rounded */
+        padding: 18px; /* More padding */
+        font-size: 0.98rem; /* Slightly larger */
+        box-shadow: var(--shadow-sm); /* Subtle shadow for error block */
+    }
+
+        .text-danger.mb-4 ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .text-danger.mb-4 li {
+            margin-bottom: 5px;
+        }
+
+    /* Submit Button */
+    .btn-primary {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: white;
+        padding: 18px 35px; /* Larger button */
+        border-radius: 12px; /* More rounded button */
+        font-weight: 700; /* Bolder text */
+        font-size: 1.25rem; /* Larger font size */
+        transition: all 0.3s ease; /* Smoother transition */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px; /* More space between icon and text */
+        box-shadow: 0 6px 15px rgba(0, 123, 255, 0.3); /* Deeper button shadow */
+    }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-hover-color);
+            border-color: var(--primary-hover-color);
+            transform: translateY(-4px); /* More pronounced lift */
+            box-shadow: 0 10px 25px rgba(0, 123, 255, 0.45); /* Deeper shadow on hover */
+        }
+
+        .btn-primary:disabled {
+            background-color: #d1e7dd; /* Lighter background for disabled */
+            border-color: #d1e7dd;
+            color: #558766; /* Muted text color for disabled */
+            cursor: not-allowed;
+            opacity: 0.9; /* Keep some opacity */
+            box-shadow: none;
+            transform: none;
+        }
+
+    .spinner-border-sm {
+        width: 1.25rem; /* Slightly larger spinner */
+        height: 1.25rem;
+        border-width: 0.2em; /* Thicker spinner border */
+    }
+
+    .ms-2 {
+        margin-left: 0.75rem !important; /* Adjust margin for spinner text */
+    }
+
+    /* Responsive Adjustments */
+  
+        .send-notification-page-wrapper
+
+    {
+        margin: 40px auto;
+        padding: 0 20px;
+    }
+
+    .page-header-container {
+        margin-bottom: 35px;
+        padding-bottom: 20px;
+    }
+
+    .page-title {
+        font-size: 2.2rem;
+        flex-direction: column; /* Stack icon and text */
+        gap: 8px; /* Small gap when stacked */
+        text-align: center;
+        letter-spacing: -0.5px;
+    }
+
+        .page-title i {
+            font-size: 2rem;
+            margin-right: 0; /* Remove right margin */
+        }
+
+    .page-subtitle {
+        font-size: 1.05rem;
+        padding: 0 15px;
+    }
+
+    .notification-form-card .card-body {
+        padding: 30px; /* Reduced padding for smaller screens */
+    }
+
+    .form-label {
+        font-size: 1rem;
+        margin-bottom: 10px;
+    }
+
+    .form-control-lg {
+        padding: 12px 18px;
+        font-size: 1rem;
+        border-radius: 10px;
+    }
+
+    .btn-primary {
+        font-size: 1.1rem;
+        padding: 15px 25px;
+        border-radius: 10px;
+        gap: 10px;
+    }
+
+    }
+
+    
+        .send-notification-page-wrapper
+
+    {
+        margin: 25px auto;
+        padding: 0 15px;
+    }
+
+    .page-header-container {
+        margin-bottom: 30px;
+    }
+
+    .page-title {
+        font-size: 1.8rem;
+    }
+
+        .page-title i {
+            font-size: 1.6rem;
+        }
+
+    .page-subtitle {
+        font-size: 0.95rem;
+        padding: 0 10px;
+    }
+
+    .notification-form-card .card-body {
+        padding: 20px;
+    }
+
+    .mb-4 {
+        margin-bottom: 1.5rem !important;
+    }
+
+    .form-control-lg {
+        padding: 10px 15px;
+        font-size: 0.95rem;
+    }
+
+    .btn-primary {
+        font-size: 1rem;
+        padding: 12px 20px;
+        border-radius: 8px;
+        gap: 8px;
+    }
+
+    }
+</style>
 
 @code {
     private NotificationCreateDto notificationModel = new() { TargetRole = "All" };
@@ -62,20 +384,49 @@
     {
         isSending = true;
 
-        var response = await NotificationService.SendNotificationAsync(notificationModel);
-
-        if (response.IsSuccessStatusCode)
+        try
         {
-            var result = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
-            await JSRuntime.InvokeVoidAsync("alert", result?["message"] ?? "Gửi thông báo thành công!");
-            notificationModel = new() { TargetRole = "All" }; // Reset form
-        }
-        else
-        {
-            var error = await response.Content.ReadAsStringAsync();
-            await JSRuntime.InvokeVoidAsync("alert", $"Gửi thất bại: {error}");
-        }
+            var response = await NotificationService.SendNotificationAsync(notificationModel);
 
-        isSending = false;
+            if (response.IsSuccessStatusCode)
+            {
+                await JSRuntime.InvokeVoidAsync("showSuccessToast", "Thành công!", "Thông báo đã được gửi thành công.");
+                notificationModel = new() { TargetRole = "All" };
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                var friendlyError = "Gửi thất bại!";
+                if (!string.IsNullOrEmpty(errorContent))
+                {
+                    try
+                    {
+                        var errorObj = System.Text.Json.JsonDocument.Parse(errorContent);
+                        if (errorObj.RootElement.TryGetProperty("message", out var messageElement))
+                        {
+                            friendlyError = messageElement.GetString() ?? friendlyError;
+                        }
+                        else
+                        {
+                            friendlyError += $" Chi tiết: {errorContent}";
+                        }
+                    }
+                    catch
+                    {
+                        friendlyError += $" Chi tiết: {errorContent}";
+                    }
+                }
+                await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi!", friendlyError);
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi Hệ Thống!", $"Đã xảy ra lỗi: {ex.Message}");
+            Console.WriteLine($"Lỗi hệ thống khi gửi thông báo: {ex.Message}");
+        }
+        finally
+        {
+            isSending = false;
+        }
     }
 }
