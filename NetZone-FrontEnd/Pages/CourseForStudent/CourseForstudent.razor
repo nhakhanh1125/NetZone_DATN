@@ -1,0 +1,650 @@
+﻿@page "/courses"
+@using System.Net.Http.Json
+@inject HttpClient Http
+@implements IDisposable
+
+<PageTitle>Danh sách Khóa học</PageTitle>
+
+<div class="courses-page-wrapper">
+    <div class="page-header-banner">
+        <img src="/images/banner.jpg" alt="Online Learning Courses" class="header-image" />
+        <div class="header-content">
+            <h3 class="header-title">
+                <i class="fas fa-book-open me-3"></i>Khám phá các Khóa học hấp dẫn
+            </h3>
+            <p class="header-subtitle">Nâng cao kỹ năng của bạn với các chuyên gia hàng đầu và đạt được mục tiêu học tập</p>
+        </div>
+    </div>
+
+    <div class="filters-container mb-4">
+        <h4 class="filter-heading mb-4"><i class="fas fa-filter me-2"></i>Bộ lọc tìm kiếm</h4>
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label"><i class="fas fa-tags me-2"></i>Danh mục:</label>
+                <select class="form-select" @bind="Query.CategoryId">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var cat in Categories)
+                    {
+                        <option value="@cat.Id">@cat.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label"><i class="fas fa-star me-2"></i>Rating tối thiểu:</label>
+                <select class="form-select" @bind="Query.MinRating">
+                    <option value="">-- Tất cả --</option>
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        <option value="@i">@i sao</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label"><i class="fas fa-signal me-2"></i>Level:</label>
+                <select class="form-select" @bind="Query.Level">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (var lvl in Levels)
+                    {
+                        <option value="@lvl">@lvl</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <div class="form-check form-check-inline pt-md-4">
+                    <input class="form-check-input" type="checkbox" @bind="Query.IsRegistrationOpen" id="isRegistrationOpenCheckbox" />
+                    <label class="form-check-label" for="isRegistrationOpenCheckbox">Đang mở đăng ký</label>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label"><i class="fas fa-search me-2"></i>Tìm kiếm:</label>
+                <input type="text" class="form-control" placeholder="Tên khóa học..." @bind="Query.SearchTerm" @oninput="DelayedSearch" />
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2 justify-content-end">
+            <button class="btn btn-primary" @onclick="LoadCourses">
+                <i class="fas fa-filter"></i> Lọc
+            </button>
+            <button class="btn btn-secondary" @onclick="ClearFilters">
+                <i class="fas fa-times-circle"></i> Xóa
+            </button>
+        </div>
+    </div>
+
+    @if (Courses == null)
+    {
+        <p class="loading-message"><i class="fas fa-spinner fa-spin me-2"></i> <em>Đang tải dữ liệu...</em></p>
+    }
+    else if (!Courses.Any())
+    {
+        <p class="no-courses-message"><i class="fas fa-exclamation-circle me-2"></i> Không có khóa học nào được tìm thấy với tiêu chí này.</p>
+    }
+    else
+    {
+        <div class="row g-4 courses-grid">
+            @foreach (var c in Courses)
+            {
+                <div class="col-lg-4 col-md-6">
+                    <div class="course-card h-100">
+                        <img src="@(!string.IsNullOrEmpty(c.ImageUrl) ? c.ImageUrl : "/images/khoa1.jpg")"
+                             class="card-img-top"
+                             alt="@c.Name" />
+
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">@c.Name</h5>
+                            <p class="card-text description-truncate">@c.Description</p>
+                            <div class="course-meta mt-auto">
+                                <p><i class="fas fa-chart-bar me-2"></i>Level: <strong>@c.Level</strong></p>
+                                <p>
+                                    <i class="fas fa-star me-2"></i>Rating:
+                                    <strong>@c.AverageRating.ToString("0.0")</strong>
+                                    <span class="stars">
+                                        @RenderStars(c.AverageRating)
+                                    </span>
+                                </p>
+                                <p><i class="fas fa-money-bill-wave me-2"></i>Giá: <strong>@c.Price.ToString("N0") VNĐ</strong></p>
+                            </div>
+                            <a href="/courses/@c.Id/classes" class="btn btn-primary-outline">
+                                <i class="fas fa-eye me-2"></i>Xem các lớp
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+---
+
+<style>
+    /* CSS Variables for consistent styling */
+    :root {
+        --primary-color: #007bff; /* Blue */
+        --primary-hover-color: #0056b3;
+        --secondary-color: #6c757d; /* Grey */
+        --background-light: #e0f7fa; /* Light cyan - from layout */
+        --background-paper: #ffffff; /* White */
+        --border-color: #dee2e6; /* Light grey border */
+        --text-dark: #343a40; /* Dark grey text */
+        --text-medium: #495057; /* Medium grey text */
+        --text-light: #6c757d; /* Lighter grey text */
+        --star-color: #ffc107; /* Gold for stars */
+        --shadow-light: 0 4px 8px rgba(0, 0, 0, 0.08);
+        --shadow-medium: 0 6px 12px rgba(0, 0, 0, 0.12);
+        --shadow-strong: 0 8px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Base Body Styling - Should be in your main CSS or _Layout */
+    body {
+        background-color: var(--background-light); /* Matched with Layout's background color */
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--text-dark);
+        margin: 0;
+        padding: 0;
+    }
+
+    .courses-page-wrapper {
+        max-width: 1400px;
+        margin: 0 auto 30px auto;
+        padding: 0 20px;
+    }
+
+    /* Header Banner Styling */
+    .page-header-banner {
+        position: relative;
+        width: 100%;
+        height: 280px;
+        margin-bottom: 40px;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: var(--shadow-strong);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+        .page-header-banner .header-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            filter: brightness(0.6); /* Slightly darker for better text contrast */
+        }
+
+        .page-header-banner .header-content {
+            position: relative;
+            z-index: 2;
+            color: white;
+            padding: 20px 40px;
+            background: rgba(0, 0, 0, 0.45); /* Slightly darker overlay */
+            border-radius: 10px;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9); /* Stronger text shadow */
+        }
+
+        .page-header-banner .header-title {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+            color: white;
+            line-height: 1.2;
+        }
+
+        .page-header-banner .header-subtitle {
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.95);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+    /* Filters Section Styling */
+    .filters-container {
+        background-color: var(--background-paper);
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: var(--shadow-medium);
+        margin-bottom: 40px !important;
+        border: 1px solid var(--border-color);
+    }
+
+    .filter-heading {
+        color: var(--primary-color);
+        font-weight: 700;
+        font-size: 1.8rem;
+        margin-bottom: 25px;
+        border-bottom: 2px solid rgba(0, 123, 255, 0.1);
+        padding-bottom: 15px;
+        display: flex;
+        align-items: center;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--text-medium);
+        margin-bottom: 8px;
+        display: block;
+        font-size: 0.95rem;
+    }
+
+    .form-select,
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        padding: 10px 15px;
+        font-size: 1rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        background-color: var(--background-paper);
+        color: var(--text-dark); /* Ensure text color is dark */
+    }
+
+        .form-select:focus,
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.25);
+            outline: none;
+        }
+
+    .form-check-input {
+        width: 1.2rem;
+        height: 1.2rem;
+        border-radius: 0.25em;
+        border: 1px solid var(--border-color);
+        margin-top: 0.25em;
+        vertical-align: top;
+        background-color: var(--background-paper);
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+        .form-check-input:checked {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+    .form-check-label {
+        font-weight: 500;
+        color: var(--text-dark);
+        margin-left: 0.5rem;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+        padding: 10px 25px;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none; /* Ensure no underline for button links */
+        cursor: pointer;
+    }
+
+    .btn-primary {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: white;
+        box-shadow: 0 4px 8px rgba(0, 123, 255, 0.2);
+    }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover-color);
+            border-color: var(--primary-hover-color);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 123, 255, 0.3);
+        }
+
+    .btn-secondary {
+        background-color: var(--secondary-color);
+        border-color: var(--secondary-color);
+        color: white;
+        box-shadow: 0 4px 8px rgba(108, 117, 125, 0.2);
+    }
+
+        .btn-secondary:hover {
+            background-color: #5a6268;
+            border-color: #545b62;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(108, 117, 125, 0.3);
+        }
+
+    /* Course Card Styling */
+    .courses-grid .col-lg-4,
+    .courses-grid .col-md-6 {
+        display: flex;
+    }
+
+    .course-card {
+        background-color: var(--background-paper);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: var(--shadow-light);
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .course-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-strong);
+        }
+
+        .course-card .card-img-top {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+
+        .course-card .card-body {
+            padding: 25px;
+        }
+
+        .course-card .card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 12px;
+            line-height: 1.3;
+        }
+
+        .course-card .card-text.description-truncate {
+            font-size: 0.95rem;
+            color: var(--text-light);
+            line-height: 1.6;
+            height: 4.8em; /* 3 lines * 1.6em line-height */
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            margin-bottom: 20px;
+        }
+
+        .course-card .course-meta p {
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            color: var(--text-medium);
+            display: flex; /* For aligning icon and text */
+            align-items: center;
+        }
+
+            .course-card .course-meta p strong {
+                color: var(--text-dark);
+                font-weight: 600;
+            }
+
+        .course-card .course-meta .stars i {
+            color: var(--star-color);
+            font-size: 1em;
+            /* margin-left: 5px; removed as icon is now before text */
+        }
+
+    .btn-primary-outline {
+        display: block;
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid var(--primary-color);
+        border-radius: 8px;
+        color: var(--primary-color);
+        text-align: center;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        margin-top: 25px;
+        display: flex; /* For aligning icon and text */
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+        .btn-primary-outline:hover {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 10px rgba(0, 123, 255, 0.35);
+        }
+
+    /* Messages */
+    .loading-message,
+    .no-courses-message {
+        text-align: center;
+        font-size: 1.4rem;
+        color: var(--text-light);
+        padding: 60px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        font-weight: 500;
+        background-color: var(--background-paper);
+        border-radius: 12px;
+        box-shadow: var(--shadow-light);
+        margin: 30px auto;
+        max-width: 800px;
+    }
+
+   
+ { 
+        .page-header-banner {
+            height: 220px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .page-header-banner .header-title {
+            font-size: 2.2rem;
+        }
+
+        .page-header-banner .header-subtitle {
+            font-size: 1.1rem;
+            padding: 0 15px;
+        }
+
+        .filters-container {
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .filter-heading {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .btn-primary, .btn-secondary {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .form-check-inline {
+            margin-top: 0 !important;
+        }
+
+        /* Adjust alignment for checkbox column on smaller screens */
+        .col-md-2.d-flex.align-items-end {
+            align-items: flex-start !important; /* Reset to top alignment */
+        }
+    }
+
+ 
+        .page-header-banner {
+            height: 180px;
+        }
+
+        .page-header-banner .header-title {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .page-header-banner .header-subtitle {
+            font-size: 0.9rem;
+        }
+
+        .filters-container {
+            padding: 15px;
+        }
+
+        .filter-heading {
+            font-size: 1.3rem;
+            text-align: center;
+            justify-content: center;
+        }
+
+        /* Stack filters vertically on extra small screens */
+        .filters-container .row.g-3 > div {
+            padding-left: var(--bs-gutter-x, 0.75rem);
+            padding-right: var(--bs-gutter-x, 0.75rem);
+        }
+    }
+</style>
+
+---
+
+@code {
+    // Model mapping DTO từ API
+    public class CourseDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public decimal Price { get; set; }
+        public string Level { get; set; }
+        public double AverageRating { get; set; }
+        public bool IsRegistrationOpen { get; set; }
+        public string ImageUrl { get; set; }
+        public int? CategoryId { get; set; }
+    }
+
+    // Tham số query
+    public class CourseQueryParameters
+    {
+        public int? CategoryId { get; set; }
+        public int? MinRating { get; set; }
+        public string Level { get; set; } = string.Empty;
+        public bool? IsRegistrationOpen { get; set; }
+        public string SearchTerm { get; set; } = string.Empty;
+    }
+
+    List<CourseDto> Courses;
+    CourseQueryParameters Query = new();
+
+    List<CategoryItem> Categories = new();
+    List<string> Levels = new();
+
+    private System.Threading.Timer _debounceTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Khởi tạo timer cho debounce search
+        _debounceTimer = new System.Threading.Timer(async (_) => await InvokeAsync(LoadCourses), null, Timeout.Infinite, Timeout.Infinite);
+
+        try
+        {
+            // Fetch categories from API
+            Categories = await Http.GetFromJsonAsync<List<CategoryItem>>("/api/coursecategories") ?? new List<CategoryItem>();
+            // Add a default "All" option if you want to handle it on the client side
+            // Categories.Insert(0, new CategoryItem { Id = 0, Name = "-- Tất cả --" }); // If 0 is a valid "all" ID for your API
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading categories: {ex.Message}");
+            // Consider showing an error message to the user here
+            Categories = new List<CategoryItem>(); // Ensure it's not null to prevent runtime errors
+        }
+
+        Levels = new List<string> { "Beginner", "Intermediate", "Advanced" }; // Define your fixed levels
+        await LoadCourses();
+    }
+
+    async Task LoadCourses()
+    {
+        Courses = null; // Set to null to show loading indicator
+        StateHasChanged(); // Force re-render to show loading message immediately
+
+        var qs = new List<string>();
+        if (Query.CategoryId.HasValue && Query.CategoryId.Value != 0) // Check for 0 if you add a default "All" category with ID 0
+            qs.Add($"CategoryId={Query.CategoryId.Value}");
+        if (Query.MinRating.HasValue)
+            qs.Add($"MinRating={Query.MinRating.Value}");
+        if (!string.IsNullOrWhiteSpace(Query.Level))
+            qs.Add($"Level={Query.Level}");
+        // Only add IsRegistrationOpen if it's explicitly true
+        if (Query.IsRegistrationOpen == true)
+            qs.Add("IsRegistrationOpen=true");
+        if (!string.IsNullOrWhiteSpace(Query.SearchTerm))
+            qs.Add($"SearchTerm={Uri.EscapeDataString(Query.SearchTerm)}"); // Properly escape search term
+
+        var url = "/api/courses/all" + (qs.Any() ? "?" + string.Join("&", qs) : string.Empty);
+
+        try
+        {
+            Courses = await Http.GetFromJsonAsync<List<CourseDto>>(url);
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine($"Error fetching courses: {ex.Message}");
+            // Handle API errors, e.g., show a message to the user
+            // You might want to display a user-friendly error message on the UI
+            Courses = new List<CourseDto>(); // Set to empty list on error
+        }
+        finally
+        {
+            StateHasChanged(); // Always call StateHasChanged to update UI after data loading
+        }
+    }
+
+    async Task ClearFilters()
+    {
+        Query = new CourseQueryParameters(); // Reset all query parameters to default
+        await LoadCourses(); // Reload courses with cleared filters
+    }
+
+    // Helper for star rating
+    private MarkupString RenderStars(double rating)
+    {
+        int fullStars = (int)Math.Floor(rating);
+        bool hasHalfStar = (rating - fullStars) >= 0.5;
+        int emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
+
+        var starHtml = new System.Text.StringBuilder();
+
+        for (int i = 0; i < fullStars; i++)
+        {
+            starHtml.Append("<i class=\"fas fa-star\"></i>"); // Solid star
+        }
+        if (hasHalfStar)
+        {
+            starHtml.Append("<i class=\"fas fa-star-half-alt\"></i>"); // Half star
+        }
+        for (int i = 0; i < emptyStars; i++)
+        {
+            starHtml.Append("<i class=\"far fa-star\"></i>"); // Outline star
+        }
+
+        return new MarkupString(starHtml.ToString());
+    }
+
+    // Debounce function for search input
+    private void DelayedSearch(ChangeEventArgs e)
+    {
+        Query.SearchTerm = e.Value?.ToString() ?? string.Empty;
+        _debounceTimer.Change(500, Timeout.Infinite); // Wait 500ms after last input before calling LoadCourses
+    }
+
+    public class CategoryItem
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    // Dispose the timer when the component is removed
+    public void Dispose()
+    {
+        _debounceTimer?.Dispose();
+    }
+}
+<Footer/>

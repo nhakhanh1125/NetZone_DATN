@@ -8,10 +8,18 @@ using NetZone_FrontEnd.Services;
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.Services.AddScoped<ICourtService, CourtService>();
+builder.Services.AddScoped<ICourseService, CourseService>();
 
 builder.Services.AddScoped<IMembershipService, MembershipService>();
 builder.Services.AddScoped<AuthHeaderHandler>();
 
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IScheduleService, ScheduleService>();
+builder.Services.AddScoped<ICoachService, CoachService>();
+builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+builder.Services.AddScoped<IUserManagementService, UserManagementService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<ITeachingDocumentService, TeachingDocumentService>();
 // Cấu hình HttpClient để sử dụng handler này
 builder.Services.AddScoped(sp =>
 {
@@ -20,6 +28,8 @@ builder.Services.AddScoped(sp =>
 
     // Gán handler cho HttpClient
     authHeaderHandler.InnerHandler = new HttpClientHandler();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICourseService, CourseService>();
 
     return new HttpClient(authHeaderHandler)
     {

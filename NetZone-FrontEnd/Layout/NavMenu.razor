@@ -1,95 +1,96 @@
-﻿<AuthorizeView>
-    <NotAuthorized>
-        <div class="top-row ps-3 navbar navbar-dark">
-            <div class="container-fluid">
-                <a class="navbar-brand" href="">Chưa đang nhập</a>
-                <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-            </div>
-        </div>
+﻿@* <AuthorizeView> *@
+@*     <NotAuthorized> *@
+@*         <div class="top-row ps-3 navbar navbar-dark"> *@
+@*             <div class="container-fluid"> *@
+@*                 <a class="navbar-brand" href="">Chưa đang nhập</a> *@
+@*                 <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu"> *@
+@*                     <span class="navbar-toggler-icon"></span> *@
+@*                 </button> *@
+@*             </div> *@
+@*         </div> *@
 
-        <div @onclick="ToggleNavMenu">
-            <nav>
+@*         <div @onclick="ToggleNavMenu"> *@
+@*             <nav> *@
 
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                        <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-                    </NavLink>
-                </div>
-            </nav>
-        </div>
-    </NotAuthorized>
-</AuthorizeView>
+@*                 <div class="nav-item px-3"> *@
+@*                     <NavLink class="nav-link" href="" Match="NavLinkMatch.All"> *@
+@*                         <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home *@
+@*                     </NavLink> *@
+@*                 </div> *@
+@*             </nav> *@
+@*         </div> *@
+@*     </NotAuthorized> *@
+@* </AuthorizeView> *@
 
-<AuthorizeView Roles="Student">
-    @* ////
+@* <AuthorizeView Roles="Student"> *@
+   
 
-Học Viên 
+@*     <div class="top-row ps-3 navbar navbar-dark"> *@
+@*         <div class="container-fluid"> *@
+@*             <a class="navbar-brand" href="">Chức Năng Của Học Viên</a> *@
+@*             <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu"> *@
+@*                 <span class="navbar-toggler-icon"></span> *@
+@*             </button> *@
+@*         </div> *@
+@*     </div> *@
 
-///// *@
+@*     <div @onclick="ToggleNavMenu"> *@
+@*         <nav> *@
 
-    <div class="top-row ps-3 navbar navbar-dark">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="">Chức Năng Của Học Viên</a>
-            <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-        </div>
-    </div>
 
-    <div @onclick="ToggleNavMenu">
-        <nav>
+    @* <div class="top-row ps-3 navbar navbar-dark"> *@
+    @*     <div class="container-fluid"> *@
+    @*         <a class="navbar-brand" href="">Chức Năng Của Học Viên</a> *@
+    @*         <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu"> *@
+    @*             <span class="navbar-toggler-icon"></span> *@
+    @*         </button> *@
+    @*     </div> *@
+    @* </div> *@
 
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="my-schedule">
-                    
-                    <span class="oi oi-calendar" aria-hidden="true"></span> Lịch học của tôi
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="register-course">
+    @* <div @onclick="ToggleNavMenu"> *@
+    @*     <nav> *@
 
-                    <span class="oi oi-calendar" aria-hidden="true"></span> Đăng ký lịch học
-                </NavLink>
-            </div>
+    @*         <div class="nav-item px-3"> *@
+    @*             <NavLink class="nav-link" href="" Match="NavLinkMatch.All"> *@
+    @*                 <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home *@
+    @*             </NavLink> *@
+    @*         </div> *@
+    @*         <div class="nav-item px-3"> *@
+    @*             <NavLink class="nav-link" href="my-schedules"> *@
+    @*                 <span class="oi oi-calendar" aria-hidden="true"></span> Lịch học của tôi *@
+    @*             </NavLink> *@
+    @*         </div> *@
+    @*     </nav> *@
+    @* </div> *@
 
-        </nav>
-    </div>
+    @* <div class="nav-item px-3"> *@
+    @*     <NavLink class="nav-link" href="courses"> *@
+    @*         <span class="oi oi-list-rich" aria-hidden="true"></span> Khóa Học *@
+    @*     </NavLink> *@
+    @* </div> *@
+    @* <div class="nav-item px-3"> *@
+    @*     <NavLink class="nav-link" href="my-courses"> *@
+    @*         <span class="oi oi-book" aria-hidden="true"></span> Khóa Học Của Tôi *@
+    @*     </NavLink> *@
+    @* </div> *@
+    @* <div class="nav-item px-3"> *@
+    @*     <NavLink class="nav-link" href="inbox"> *@
+    @*         <span class="oi oi-envelope-closed" aria-hidden="true"></span> Hộp thư đến *@
+    @*     </NavLink> *@
+    @* </div> *@
+    @* <div class="nav-item px-3"> *@
+    @*     <NavLink class="nav-link" href="support/create"> *@
+    @*         <span class="oi oi-plus" aria-hidden="true"></span> Gửi Yêu Cầu Hỗ Trợ *@
+    @*     </NavLink> *@
+    @* </div> *@
+    @* <div class="nav-item px-3"> *@
+    @*     <NavLink class="nav-link" href="support/mytickets"> *@
+    @*         <span class="oi oi-envelope-closed" aria-hidden="true"></span> Yêu Cầu Của Tôi *@
+    @*     </NavLink> *@
+    @* </div> *@
 
-    <div class="nav-item px-3">
-        <NavLink class="nav-link" href="courses">
-            <span class="oi oi-list-rich" aria-hidden="true"></span> Khóa Học
-        </NavLink>
-    </div>
-    <div class="nav-item px-3">
-        <NavLink class="nav-link" href="my-courses">
-            <span class="oi oi-book" aria-hidden="true"></span> Khóa Học Của Tôi
-        </NavLink>
-    </div>
 
-    <div class="nav-item px-3">
-        <NavLink class="nav-link" href="my-notifications">
-            <span class="oi oi-bell" aria-hidden="true"></span> Hộp Thư Đến
-        </NavLink>
-    </div>
-    <div class="nav-item px-3">
-        <NavLink class="nav-link" href="support/create">
-            <span class="oi oi-plus" aria-hidden="true"></span> Gửi Yêu Cầu Hỗ Trợ
-        </NavLink>
-    </div>
-    <div class="nav-item px-3">
-        <NavLink class="nav-link" href="support/mytickets">
-            <span class="oi oi-envelope-closed" aria-hidden="true"></span> Yêu Cầu Của Tôi
-        </NavLink>
-    </div>
-
-</AuthorizeView>
+@* </AuthorizeView> *@
 
 <AuthorizeView Roles="Coach">
     @* ////
@@ -126,6 +127,11 @@ HLV
                 <span class="oi oi-briefcase" aria-hidden="true"></span> Các Lớp Của Tôi
             </NavLink>
         </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="inbox">
+                <span class="oi oi-envelope-closed" aria-hidden="true"></span> Hộp thư đến
+            </NavLink>
+        </div>
     </Authorized>
     </AuthorizeView>
 
@@ -143,20 +149,41 @@ HLV
 
     <div @onclick="ToggleNavMenu">
         <nav>
-
-
-          
-          
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="course-categories">
+                    <span class="oi oi-spreadsheet" aria-hidden="true"></span> Quản lý danh mục
+                </NavLink>
+            </div>
 
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="course">
                     <span class="oi oi-spreadsheet" aria-hidden="true"></span> Quản lý khóa học
                 </NavLink>
             </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="admin/registrations">
+                    <span class="oi oi-task" aria-hidden="true"></span> Quản lý Đăng ký
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+            <NavLink class="nav-link" href="admin/classes">
+                <span class="oi oi-project" aria-hidden="true"></span> Quản lý Lịch học
+            </NavLink>
+            </div>
        
             <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/Courses/ClassroomManagement">
+                <NavLink class="nav-link" href="management">
                     <span class="oi oi-book" aria-hidden="true"></span> Quản lý Lớp học
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="admin/send-notification">
+                    <span class="oi oi-bullhorn" aria-hidden="true"></span> Gửi Thông Báo
+                </NavLink>
+            </div>
+            <div>
+                <NavLink class="nav-link" href="/court-schedule">
+                    <span class="oi oi-calendar"></span> Lịch Đặt Sân
                 </NavLink>
             </div>
             <div class="nav-item px-3">
@@ -176,7 +203,7 @@ HLV
             </div>
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="membershippackages">
-                    <i class="fas fa-gift me-2" aria-hidden="true"></i> Quản lý gói thành viên
+                    <i class="fas fa-gift me-2" aria-hidden="true"></i>  Quản lý gói thành viên
                 </NavLink>
             </div>
             <div class="nav-item px-3">

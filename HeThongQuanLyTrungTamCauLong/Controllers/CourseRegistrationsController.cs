@@ -192,11 +192,6 @@ namespace NETZONE_BackEnd.Controllers
                 return BadRequest("Học viên không tồn tại.");
             }
 
-            // Kiểm tra trạng thái duyệt tài khoản của học viên (IsApproved)
-            if (!student.IsApproved)
-            {
-                return Forbid("Tài khoản của bạn chưa được duyệt. Vui lòng liên hệ quản trị viên để tài khoản được kích hoạt.");
-            }
 
             // Kiểm tra xem CourseClass có tồn tại không
             var courseClass = await _context.CourseClasses

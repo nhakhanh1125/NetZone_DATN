@@ -1,96 +1,201 @@
-﻿@page "/my-schedule"
-@inject NetZone_FrontEnd.Services.ScheduleService ScheduleService
-@inject AuthenticationStateProvider AuthStateProvider
-@inject NavigationManager NavigationManager
-<h3>Lịch học của tôi</h3>
+﻿@page "/my-schedules"
+@attribute [Authorize(Roles = "Student")]
 
-@* Sử dụng AuthorizeView để hiển thị nội dung tùy theo trạng thái xác thực *@
-<AuthorizeView>
-    @* Nội dung hiển thị khi người dùng ĐÃ đăng nhập *@
-    <Authorized>
-        @if (isLoading)
+@using NetZone_FrontEnd.Services
+@using NETZONE_Shared.DTOs
+@inject IScheduleService ScheduleService
+
+<PageTitle>Lịch học của tôi</PageTitle>
+
+<h3>Lịch học của tôi</h3>
+<p>Chọn một lớp học để xem chi tiết lịch trình các buổi học.</p>
+
+@if (isLoading)
+{
+    <div class="text-center mt-4">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2">Đang tải các lớp học đã đăng ký...</p>
+    </div>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+else if (schedulesByClass == null || !schedulesByClass.Any())
+{
+    <div class="alert alert-info">
+        Bạn chưa có lịch học nào. Hãy chắc chắn rằng bạn đã <a href="/register-course">đăng ký lớp học</a> và đã được quản trị viên duyệt.
+    </div>
+}
+else
+{
+    <div class="row">
+        @foreach (var classGroup in schedulesByClass)
         {
-            <p><em>Đang tải lịch học...</em></p>
-        }
-        else if (errorMessage != null)
-        {
-            <div class="alert alert-danger">
-                <p>Đã xảy ra lỗi khi tải lịch học: @errorMessage</p>
-                <p>Vui lòng thử lại. Nếu vấn đề tiếp diễn, có thể bạn cần đăng nhập lại.</p>
-                @* Không cần nút đăng nhập nếu dùng AuthorizeView và nó tự chuyển hướng *@
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary">@classGroup.Key</h5>
+                        <p class="card-text">
+                            <strong>Khóa học:</strong> @classGroup.Value.First().CourseName <br />
+                            <strong>HLV:</strong> @classGroup.Value.First().CoachName
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0">
+                        <button class="btn btn-outline-primary w-100" @onclick="() => ShowScheduleDetails(classGroup.Key, classGroup.Value)">
+                            <span class="oi oi-calendar me-2"></span>Xem lịch học
+                        </button>
+                    </div>
+                </div>
             </div>
         }
-        else if (schedules == null || !schedules.Any())
-        {
-            <p>Bạn hiện không có lịch học nào được phê duyệt.</p>
-        }
-        else
-        {
-            <table class="table table-striped table-bordered">
-                <thead class="thead-dark">
-                    <tr>
-                        <th>Lớp học</th>
-                        <th>Môn học</th>
-                        <th>Ngày</th>
-                        <th>Thời gian</th>
-                        <th>Giảng viên</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var schedule in schedules)
+    </div>
+}
+
+@if (isModalVisible)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Lịch học: @selectedClassName</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (selectedClassSchedules != null && selectedClassSchedules.Any())
                     {
-                        <tr>
-                            <td>@schedule.CourseClassName</td>
-                            <td>@schedule.CourseName</td>
-                            <td>@schedule.ScheduleDate.ToShortDateString()</td>
-                            <td>@schedule.StartTime.ToString(@"hh\:mm") - @schedule.EndTime.ToString(@"hh\:mm")</td>
-                            <td>@schedule.CoachName</td>
-                        </tr>
+                        @foreach (var group in selectedClassSchedules.GroupBy(s => s.ScheduleDate.Date).OrderBy(g => g.Key))
+                        {
+                            <div class="mb-3">
+                                <h6 class="mb-2" style="border-bottom: 1px solid #eee; padding-bottom: 5px;">
+                                    @group.Key.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))
+                                </h6>
+                                <ul class="list-unstyled">
+                                    @foreach (var schedule in group.OrderBy(s => s.StartTime))
+                                    {
+                                        <li class="mb-2 p-2 rounded @GetAttendanceRowClass(schedule)">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span>
+                                                    <span class="oi oi-clock me-2"></span>
+                                                    @schedule.StartTime.ToString(@"hh\:mm") - @schedule.EndTime.ToString(@"hh\:mm")
+                                                </span>
+
+                                                @if (schedule.CurrentUserIsPresent.HasValue)
+                                                {
+                                                    if (schedule.CurrentUserIsPresent.Value)
+                                                    {
+                                                        <span class="badge bg-success">Có mặt</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-danger">Vắng mặt</span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">Chưa điểm danh</span>
+                                                }
+                                            </div>
+
+                                            @* << HIỂN THỊ THÊM THÔNG TIN SÂN >> *@
+                                            <div class="small text-muted mt-1">
+                                                <span class="oi oi-map-marker me-1"></span>
+                                                Sân: @schedule.CourtName (@schedule.CourtLocation)
+                                            </div>
+
+                                            @* << HIỂN THỊ THÊM NHẬN XÉT CỦA COACH >> *@
+                                            @if (!string.IsNullOrWhiteSpace(schedule.LessonComment))
+                                            {
+                                                <div class="mt-2 p-2 bg-light border rounded">
+                                                    <strong class="text-primary"><span class="oi oi-comment-square me-2"></span>Nhận xét của HLV:</strong>
+                                                    <p class="mb-0 ms-1">"@schedule.LessonComment"</p>
+                                                </div>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        }
                     }
-                </tbody>
-            </table>
-        }
-    </Authorized>
-    @* Nội dung hiển thị khi người dùng CHƯA đăng nhập *@
-    <NotAuthorized>
-        <p>Vui lòng <NavLink href="/login">đăng nhập</NavLink> để xem lịch học của bạn.</p>
-    </NotAuthorized>
-</AuthorizeView>
+                    else
+                    {
+                        <p>Không có lịch học chi tiết cho lớp này.</p>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseModal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @code {
-    private List<NETZONE_Shared.DTOs.ClassScheduleDto> schedules;
+    private Dictionary<string, List<ClassScheduleDto>>? schedulesByClass;
     private bool isLoading = true;
-    private string errorMessage;
+    private string? errorMessage;
+
+    // Biến cho Modal
+    private bool isModalVisible = false;
+    private string selectedClassName = string.Empty;
+    private List<ClassScheduleDto>? selectedClassSchedules;
 
     protected override async Task OnInitializedAsync()
     {
-        // Lấy trạng thái xác thực hiện tại của người dùng
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var user = authState.User;
+        try
+        {
+            var allSchedules = await ScheduleService.GetMySchedulesAsync();
 
-        // Chỉ tải dữ liệu nếu người dùng đã được xác thực
-        if (user.Identity.IsAuthenticated)
-        {
-            try
+            if (allSchedules != null && allSchedules.Any())
             {
-                schedules = await ScheduleService.GetMySchedule();
-                if (schedules == null)
-                {
-                    // Nếu ScheduleService trả về null (do lỗi hoặc không được cấp quyền)
-                    errorMessage = "Không thể tải lịch học. Phiên đăng nhập của bạn có thể đã hết hạn hoặc có lỗi xảy ra.";
-                }
+                schedulesByClass = allSchedules
+                    .GroupBy(s => s.CourseClassName ?? "Không xác định")
+                    .ToDictionary(g => g.Key, g => g.ToList());
             }
-            catch (Exception ex)
+            else
             {
-                // Bắt các lỗi không mong muốn khác
-                errorMessage = $"Đã xảy ra lỗi hệ thống: {ex.Message}";
+                schedulesByClass = new Dictionary<string, List<ClassScheduleDto>>();
             }
         }
-        else
+        catch (System.Net.Http.HttpRequestException ex)
         {
-            // Người dùng chưa xác thực, không cần tải dữ liệu, AuthorizeView sẽ xử lý hiển thị thông báo.
-            // errorMessage = "Bạn cần đăng nhập để xem lịch học."; // Có thể bỏ qua dòng này nếu AuthorizeView đã hiển thị thông báo.
+            if (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                schedulesByClass = new Dictionary<string, List<ClassScheduleDto>>();
+            }
+            else
+            {
+                errorMessage = $"Không thể tải lịch học. Lỗi: {ex.StatusCode}";
+            }
         }
-        isLoading = false;
+        catch (Exception ex)
+        {
+            errorMessage = $"Đã xảy ra lỗi không mong muốn: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void ShowScheduleDetails(string className, List<ClassScheduleDto> schedules)
+    {
+        selectedClassName = className;
+        selectedClassSchedules = schedules;
+        isModalVisible = true;
+    }
+
+    private void CloseModal()
+    {
+        isModalVisible = false;
+        selectedClassName = string.Empty;
+        selectedClassSchedules = null;
+    }
+
+    // Hàm tiện ích để thêm màu nền cho dòng lịch học
+    private string GetAttendanceRowClass(ClassScheduleDto schedule)
+    {
+        if (!schedule.CurrentUserIsPresent.HasValue) return ""; // Không có màu nếu chưa điểm danh
+        return schedule.CurrentUserIsPresent.Value ? "bg-success-light" : "bg-danger-light";
     }
 }

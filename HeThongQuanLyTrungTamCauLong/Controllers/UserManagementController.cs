@@ -76,7 +76,8 @@ namespace NETZONE_BackEnd.API.Controllers
                         RoleName = userRoleName,
                         IsActive = user.IsActive,
                         IsApproved = user.IsApproved, // Đảm bảo trả về trạng thái duyệt
-                        ApprovedAt = user.ApprovedAt // Đảm bảo trả về thời điểm duyệt
+                        ApprovedAt = user.ApprovedAt, // Đảm bảo trả về thời điểm duyệt
+                        AvatarUrl = user.AvatarUrl
                     });
                 }
             }
@@ -423,6 +424,55 @@ namespace NETZONE_BackEnd.API.Controllers
             }
 
             return Ok(bookings);
+        }
+
+        [HttpGet("details/{id}")]
+        public async Task<IActionResult> GetUserDetailsForAdmin(Guid id)
+        {
+            var user = await _userManager.Users
+                .Include(u => u.CourtBookings!).ThenInclude(cb => cb.Court)
+                .Include(u => u.CourseRegistrations!).ThenInclude(cr => cr.CourseClass).ThenInclude(cc => cc.Course)
+                .FirstOrDefaultAsync(u => u.Id == id);
+
+            if (user == null)
+            {
+                return NotFound("Không tìm thấy người dùng.");
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+
+            var userDetailDto = new AdminUserDetailDto
+            {
+                Id = user.Id,
+                FullName = user.FullName,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                AvatarUrl = user.AvatarUrl,
+                IsActive = user.IsActive,
+                CreatedAt = user.CreatedAt,
+                RoleName = roles.FirstOrDefault() ?? "N/A",
+
+                BookingHistory = user.CourtBookings!.Select(cb => new BookingHistoryDto
+                {
+                    BookingId = cb.Id,
+                    CourtName = cb.Court.Name,
+                    BookingDate = cb.BookingDate,
+                    TimeSlot = $"{cb.StartTime:hh\\:mm} - {cb.EndTime:hh\\:mm}",
+                    Price = cb.Price,
+                    Status = cb.Status.ToString()
+                }).OrderByDescending(b => b.BookingDate).ToList(),
+
+                RegistrationHistory = user.CourseRegistrations!.Select(cr => new RegistrationHistoryDto
+                {
+                    RegistrationId = cr.Id,
+                    CourseName = cr.CourseClass.Course.Name,
+                    ClassName = cr.CourseClass.Name,
+                    RegisteredAt = cr.RegisteredAt,
+                    Status = cr.Status
+                }).OrderByDescending(r => r.RegisteredAt).ToList()
+            };
+
+            return Ok(userDetailDto);
         }
     }
 }

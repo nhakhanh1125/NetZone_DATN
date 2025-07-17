@@ -1,11 +1,18 @@
 ﻿@page "/course"
+
+
 <h3>Quản lý khóa học</h3>
 
 <div class="mb-3">
+    <!-- Tên và mô tả -->
     <input class="form-control mb-2" placeholder="Tên khóa học" @bind="newCourse.Name" />
     <textarea class="form-control mb-2" placeholder="Mô tả" @bind="newCourse.Description"></textarea>
+
+    <!-- Giá và thời gian -->
     <input class="form-control mb-2" type="number" placeholder="Giá" @bind="newCourse.Price" />
     <input class="form-control mb-2" type="number" placeholder="Số tháng học" @bind="newCourse.DurationMonths" />
+
+    <!-- Danh mục và cấp độ -->
     <select class="form-control mb-2" @bind="newCourse.CategoryId">
         <option value="0">-- Chọn danh mục --</option>
         @foreach (var cat in categories)
@@ -15,16 +22,26 @@
     </select>
     <input class="form-control mb-2" placeholder="Cấp độ (Beginner, Intermediate, Advanced)" @bind="newCourse.Level" />
 
+    <!-- Upload ảnh và preview -->
+    <InputFile OnChange="HandleImageUpload" accept="image/*" class="form-control mb-2" />
+    @if (!string.IsNullOrEmpty(newCourse.ImageUrl))
+    {
+        <div class="mb-2">
+            <img src="@newCourse.ImageUrl" alt="Ảnh khóa học" style="max-height:150px;" />
+        </div>
+    }
+
+    <!-- Trạng thái hoạt động -->
     <div class="form-check mb-2">
         <input type="checkbox" class="form-check-input" id="isActiveCheck" @bind="newCourse.IsActive" />
         <label class="form-check-label" for="isActiveCheck">Hoạt động</label>
     </div>
 
-    <button class="btn btn-primary" @onclick="SaveCourse">@(editingId == 0 ? "Thêm mới" : "Cập nhật")</button>
-    <a class="btn btn-primary" href="course-categories">
-        Quản lý danh mục
-    </a>
-
+    <!-- Nút Thêm/Cập nhật và quản lý danh mục -->
+    <button class="btn btn-primary" @onclick="SaveCourse">
+        @(editingId == 0 ? "Thêm mới" : "Cập nhật")
+    </button>
+    <a class="btn btn-primary ms-2" href="course-categories">Quản lý danh mục</a>
 
     @if (editingId != 0)
     {
@@ -36,6 +53,7 @@
     <thead>
         <tr>
             <th>#</th>
+            <th>Ảnh</th>
             <th>Tên</th>
             <th>Mô tả</th>
             <th>Giá</th>
@@ -49,11 +67,11 @@
     <tbody>
         @if (courses == null)
         {
-            <tr><td colspan="9">Đang tải...</td></tr>
+            <tr><td colspan="10">Đang tải...</td></tr>
         }
         else if (!courses.Any())
         {
-            <tr><td colspan="9">Chưa có khóa học nào.</td></tr>
+            <tr><td colspan="10">Chưa có khóa học nào.</td></tr>
         }
         else
         {
@@ -61,6 +79,12 @@
             {
                 <tr>
                     <td>@c.Id</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(c.ImageUrl))
+                        {
+                            <img src="@c.ImageUrl" alt="Ảnh @c.Name" style="height:50px;" />
+                        }
+                    </td>
                     <td>@c.Name</td>
                     <td>@c.Description</td>
                     <td>@c.Price</td>
@@ -77,4 +101,3 @@
         }
     </tbody>
 </table>
-

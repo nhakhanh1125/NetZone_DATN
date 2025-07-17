@@ -23,7 +23,8 @@ namespace NETZONE_BackEnd.Data
         public DbSet<Certificate> Certificates { get; set; }
         public DbSet<ClassSchedule> ClassSchedules { get; set; }
         public DbSet<Attendance> Attendances { get; set; }
-
+        public DbSet<TeachingDocument> TeachingDocuments { get; set; }
+        public DbSet<LessonComment> LessonComments { get; set; }
         public DbSet<Court> Courts { get; set; }
         public DbSet<CourtBooking> CourtBookings { get; set; }
 
@@ -103,6 +104,12 @@ namespace NETZONE_BackEnd.Data
                 .WithMany()
                 .HasForeignKey(cs => cs.CoachId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<LessonComment>()
+            .HasOne(lc => lc.ClassSchedule)
+            .WithMany() // Giả định ClassSchedule không có ICollection<LessonComment>
+            .HasForeignKey(lc => lc.ClassScheduleId)
+            .OnDelete(DeleteBehavior.Restrict); // hoặc .NoAction
 
             // CourseRegistration
             builder.Entity<CourseRegistration>()
@@ -184,18 +191,22 @@ namespace NETZONE_BackEnd.Data
                 .HasForeignKey(sr => sr.ResponderId)
                 .OnDelete(DeleteBehavior.Cascade);
             builder.Entity<ClassSchedule>()
-    .HasOne(cs => cs.Court)
-    .WithMany()
-    .HasForeignKey(cs => cs.CourtId)
-    .OnDelete(DeleteBehavior.Restrict);
+                .HasOne(cs => cs.Court)
+                .WithMany()
+                .HasForeignKey(cs => cs.CourtId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.Entity<ClassSchedule>()
-    .HasOne(cs => cs.Pattern)
-    .WithMany()
-    .HasForeignKey(cs => cs.PatternId)
-    .OnDelete(DeleteBehavior.Restrict);
+                .HasOne(cs => cs.Pattern)
+                .WithMany()
+                .HasForeignKey(cs => cs.PatternId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-      
+            builder.Entity<TeachingDocument>()
+                .HasOne(td => td.CourseClass)
+                .WithMany() // Giả định CourseClass không có ICollection<TeachingDocument>
+                .HasForeignKey(td => td.CourseClassId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

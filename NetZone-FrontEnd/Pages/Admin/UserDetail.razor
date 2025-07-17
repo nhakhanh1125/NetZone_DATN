@@ -1,0 +1,152 @@
+﻿@page "/admin/user-details/{UserId:guid}"
+@attribute [Authorize(Roles = "Admin, System Administrator")]
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@using NETZONE_Shared.DTOs
+
+<PageTitle>Chi tiết: @(userDetail?.FullName ?? "...")</PageTitle>
+
+@if (userDetail == null)
+{
+    <p><em>Đang tải thông tin...</em></p>
+}
+else
+{
+    <div class="d-flex align-items-center mb-4">
+        <button class="btn btn-outline-secondary me-3" @onclick="GoBack"><span class="oi oi-arrow-left"></span> Quay lại</button>
+        <h3>Chi tiết Người dùng: @userDetail.FullName</h3>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-body text-center p-4">
+                    <img src="@(string.IsNullOrEmpty(userDetail.AvatarUrl) ? "/images/default-avatar.png" : (Http.BaseAddress + userDetail.AvatarUrl.TrimStart('/')))"
+                         class="rounded-circle mb-3 shadow-sm"
+                         style="width: 150px; height: 150px; object-fit: cover; border: 3px solid #0d6efd;" alt="Avatar" />
+                    <h4>@userDetail.FullName</h4>
+                    <p class="text-muted">@userDetail.RoleName</p>
+                    <span class="badge @(userDetail.IsActive ? "bg-success" : "bg-danger")">
+                        @(userDetail.IsActive ? "Hoạt động" : "Đã BAN")
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <ul class="nav nav-tabs card-header-tabs">
+                        <li class="nav-item">
+                            <button class="nav-link @(activeTab == "info" ? "active" : "")" @onclick="@(() => activeTab = "info")">Thông tin liên hệ</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link @(activeTab == "bookings" ? "active" : "")" @onclick="@(() => activeTab = "bookings")">Lịch sử Đặt sân</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link @(activeTab == "registrations" ? "active" : "")" @onclick="@(() => activeTab = "registrations")">Lịch sử Đăng ký</button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body">
+                    <div class="tab-content">
+                        @if (activeTab == "info")
+                        {
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item"><strong>Email:</strong> @userDetail.Email</li>
+                                <li class="list-group-item"><strong>Số điện thoại:</strong> @(userDetail.PhoneNumber ?? "Chưa cập nhật")</li>
+                                <li class="list-group-item"><strong>Ngày tham gia:</strong> @userDetail.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</li>
+                            </ul>
+                        }
+                        else if (activeTab == "bookings")
+                        {
+                            @if (!userDetail.BookingHistory.Any())
+                            {
+                                <p>Người dùng này chưa có lịch sử đặt sân.</p>
+                            }
+                            else
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover">
+                                        <thead><tr><th>Sân</th><th>Ngày</th><th>Thời gian</th><th>Trạng thái</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var booking in userDetail.BookingHistory)
+                                            {
+                                                <tr>
+                                                    <td>@booking.CourtName</td>
+                                                    <td>@booking.BookingDate.ToString("dd/MM/yyyy")</td>
+                                                    <td>@booking.TimeSlot</td>
+                                                    <td><span class="badge @GetStatusBadge(booking.Status)">@booking.Status</span></td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        }
+                        else if (activeTab == "registrations")
+                        {
+                            @if (!userDetail.RegistrationHistory.Any())
+                            {
+                                <p>Người dùng này chưa có lịch sử đăng ký khóa học.</p>
+                            }
+                            else
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover">
+                                        <thead><tr><th>Khóa học</th><th>Lớp</th><th>Ngày ĐK</th><th>Trạng thái</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var reg in userDetail.RegistrationHistory)
+                                            {
+                                                <tr>
+                                                    <td>@reg.CourseName</td>
+                                                    <td>@reg.ClassName</td>
+                                                    <td>@reg.RegisteredAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                                    <td><span class="badge @GetStatusBadge(reg.Status)">@reg.Status</span></td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid UserId { get; set; }
+
+    private AdminUserDetailDto? userDetail;
+    private string activeTab = "info"; // Tab mặc định là thông tin
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            userDetail = await Http.GetFromJsonAsync<AdminUserDetailDto>($"api/usermanagement/details/{UserId}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải chi tiết người dùng: {ex.Message}");
+        }
+    }
+
+    private void GoBack()
+    {
+        NavManager.NavigateTo("/usermanagement");
+    }
+
+    private string GetStatusBadge(string status) => status.ToLower() switch
+    {
+        "confirmed" => "bg-success",
+        "approved" => "bg-success",
+        "pending" => "bg-warning text-dark",
+        "cancelled" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}

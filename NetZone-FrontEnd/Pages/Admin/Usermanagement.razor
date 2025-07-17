@@ -1,19 +1,24 @@
 ﻿@page "/usermanagement"
+@attribute [Authorize(Roles = "Admin, System Administrator")]
+
 @inject HttpClient Http
 @inject NavigationManager NavManager
-@using NETZONE_Shared.Models 
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime JSRuntime
+@using NETZONE_Shared.Models
+@using NETZONE_Shared.DTOs
+@using System.Security.Claims
 
 <h3>Quản lý Người Dùng</h3>
 
 <div class="mb-3">
     <input type="text" @bind="searchKeyword" placeholder="Tìm kiếm theo tên hoặc email" class="form-control" />
-    <select class="form-control mt-2" @bind="selectedRoleName"> @* <-- Thay đổi từ selectedUserType sang selectedRoleName *@
+    <select class="form-control mt-2" @bind="selectedRoleName">
         <option value="">Tất cả vai trò</option>
         <option value="Admin">Quản trị viên</option>
         <option value="Coach">Huấn luyện viên</option>
         <option value="Student">Học viên</option>
         <option value="Employee">Nhân viên</option>
-        @* Thêm các vai trò khác nếu có trong hệ thống của bạn *@
     </select>
 
     <button class="btn btn-primary mt-2 me-2" @onclick="SearchUsers">Tìm kiếm</button>
@@ -26,34 +31,43 @@
 }
 else
 {
-    <table class="table table-bordered">
+    <table class="table table-bordered align-middle">
         <thead>
             <tr>
+                <th style="width: 5%;">Avatar</th>
                 <th>Tên</th>
                 <th>Email</th>
-                <th>Vai trò</th> @* <-- Tiêu đề cột vai trò *@
+                <th>Vai trò</th>
                 <th>Trạng thái</th>
-                <th>Hành động</th>
+                <th style="width: 25%;">Hành động</th>
             </tr>
         </thead>
         <tbody>
-            @foreach (var user in users)
+            @foreach (var user in users.Where(u => u.Id != _currentUserId))
             {
                 <tr>
+                    <td>
+                        <img src="@(string.IsNullOrEmpty(user.AvatarUrl) ? "/images/default-avatar.png" : (Http.BaseAddress + user.AvatarUrl.TrimStart('/')))"
+                             class="rounded-circle"
+                             style="width: 40px; height: 40px; object-fit: cover;"
+                             alt="Avatar" />
+                    </td>
                     <td>@user.FullName</td>
                     <td>@user.Email</td>
-                    <td>@user.RoleName</td> @* <-- Hiển thị RoleName trực tiếp *@
-                    <td>@(user.IsActive ? "Đang hoạt động" : "Đã nghỉ việc")</td>
+                    <td>@user.RoleName</td>
+                    <td><span class="badge @(user.IsActive ? "bg-success" : "bg-danger")">@(user.IsActive ? "Hoạt động" : "Đã BAN")</span></td>
+
+                    @* <<<< CÁC NÚT HÀNH ĐỘNG ĐÃ ĐƯỢC CẬP NHẬT >>>> *@
                     <td>
-                        <button class="btn btn-sm btn-info me-1" @onclick="() => ShowEditUserForm(user)">Sửa</button>
-                        <button class="btn btn-sm btn-danger" @onclick="() => DeactivateUser(user.Id)">Cho nghỉ</button>
-                        @* Điều kiện để xem lịch sân có thể cần được điều chỉnh nếu bạn không còn UserType nữa.
-                           Nếu UserType vẫn tồn tại trên ApplicationUser cho mục đích khác, bạn có thể giữ nguyên.
-                           Nếu không, bạn cần kiểm tra RoleName ở đây.
-                        *@
-                        @if (user.RoleName == "Student") @* <-- Thay đổi điều kiện kiểm tra vai trò *@
+                        <button class="btn btn-sm btn-info me-1" @onclick="() => ViewUserDetails(user.Id)">Xem chi tiết</button>
+
+                        @if (user.IsActive)
                         {
-                            <button class="btn btn-sm btn-secondary ms-1" @onclick="() => ViewCourtBookings(user.Id)">Xem lịch sân</button>
+                            <button class="btn btn-sm btn-danger" @onclick="() => DeactivateUser(user.Id)">BAN tài khoản</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-success" @onclick="() => ActivateUser(user.Id)">Khôi phục</button>
                         }
                     </td>
                 </tr>
@@ -62,10 +76,11 @@ else
     </table>
 }
 
+@* Form này giờ chỉ dùng cho việc "Thêm người dùng mới" *@
 @if (showForm)
 {
     <div class="card mt-4 p-3">
-        <h5>@(editingUser.Id == Guid.Empty ? "➕ Thêm người dùng" : "✏️ Chỉnh sửa người dùng")</h5>
+        <h5>➕ Thêm người dùng</h5>
         <EditForm Model="editingUser" OnValidSubmit="SaveUser">
             <DataAnnotationsValidator />
             <ValidationSummary />
@@ -81,17 +96,7 @@ else
                 </div>
                 <div class="col-md-6">
                     <label>Mật khẩu:</label>
-                    @* Mật khẩu chỉ nên nhập khi thêm mới, hoặc có một form riêng để đổi mật khẩu.
-                       Khi sửa, bạn không nên cho phép chỉnh sửa mật khẩu ở đây trừ khi có lý do đặc biệt. *@
-                    @if (editingUser.Id == Guid.Empty)
-                    {
-                        <InputText class="form-control" @bind-Value="editingUser.Password" type="password" />
-                    }
-                    else
-                    {
-                        <input type="password" class="form-control" value="********" disabled /> @* Hiển thị sao và vô hiệu hóa khi sửa *@
-                        <small class="form-text text-muted">Không thể thay đổi mật khẩu tại đây. Vui lòng sử dụng chức năng đổi mật khẩu riêng.</small>
-                    }
+                    <InputText class="form-control" @bind-Value="editingUser.Password" type="password" />
                 </div>
                 <div class="col-md-6">
                     <label>Giới tính:</label>
@@ -112,30 +117,29 @@ else
                 </div>
                 <div class="col-md-6">
                     <label>Ngày sinh:</label>
-                    <InputDate class="form-control" @bind-Value="editingUser.DateOfBirth" /> @* Thêm InputDate cho ngày sinh *@
+                    <InputDate class="form-control" @bind-Value="editingUser.DateOfBirth" />
                 </div>
                 <div class="col-md-6">
                     <label>Quốc gia:</label>
-                    <InputText class="form-control" @bind-Value="editingUser.Country" /> @* Thêm InputText cho quốc gia *@
+                    <InputText class="form-control" @bind-Value="editingUser.Country" />
                 </div>
-                 <div class="col-md-6">
+                <div class="col-md-6">
                     <label>Thành phố:</label>
-                    <InputText class="form-control" @bind-Value="editingUser.City" /> @* Thêm InputText cho thành phố *@
+                    <InputText class="form-control" @bind-Value="editingUser.City" />
                 </div>
                 <div class="col-md-6">
                     <label>Vai trò:</label>
-                    <select class="form-control" @bind="editingUser.RoleName"> @* <-- Liên kết với RoleName (chuỗi) *@
+                    <select class="form-control" @bind="editingUser.RoleName">
                         <option value="Admin">Quản trị viên</option>
                         <option value="Coach">Huấn luyện viên</option>
                         <option value="Student">Học viên</option>
                         <option value="Employee">Nhân viên</option>
-                        @* Đảm bảo các giá trị value khớp với tên vai trò trong Identity *@
                     </select>
                 </div>
             </div>
 
             <button class="btn btn-primary mt-3" type="submit">Lưu</button>
-            <button class="btn btn-secondary mt-3 ms-2" type="button" @onclick="CancelEdit">Hủy</button>
+            <button class="btn btn-secondary mt-3 ms-2" type="button" @onclick="CancelAdd">Hủy</button>
         </EditForm>
     </div>
 }
@@ -143,112 +147,79 @@ else
 @code {
     private List<UserDto> users;
     private string searchKeyword;
-    private string selectedRoleName = string.Empty; // <-- Đổi thành selectedRoleName
+    private string selectedRoleName = string.Empty;
     private bool showForm = false;
     private UserDto editingUser = new();
+    private Guid _currentUserId;
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (user.Identity.IsAuthenticated)
+        {
+            _currentUserId = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier));
+        }
         await SearchUsers();
     }
 
     private async Task SearchUsers()
     {
-        // Gửi tham số roleName thay vì type
         var url = $"api/UserManagement/search?keyword={searchKeyword}&roleName={selectedRoleName}";
         users = await Http.GetFromJsonAsync<List<UserDto>>(url);
     }
 
-    private void ShowEditUserForm(UserDto user)
+    // << THAY ĐỔI: Chuyển sang điều hướng, không còn form sửa >>
+    private void ViewUserDetails(Guid userId)
     {
-        // Sao chép thông tin người dùng từ bảng vào form chỉnh sửa
-        editingUser = new UserDto
-        {
-            Id = user.Id,
-            FullName = user.FullName,
-            Email = user.Email,
-            Gender = user.Gender,
-            RoleName = user.RoleName, // <-- Sao chép RoleName
-            Address = user.Address,
-            PhoneNumber = user.PhoneNumber,
-            City = user.City,        // Đảm bảo copy các trường mới nếu có
-            Country = user.Country,  // Đảm bảo copy các trường mới nếu có
-            DateOfBirth = user.DateOfBirth, // Đảm bảo copy các trường mới nếu có
-            IsActive = user.IsActive
-            // Không copy mật khẩu ở đây vì nó không được trả về từ API và không nên được chỉnh sửa trực tiếp
-        };
-        showForm = true;
+        NavManager.NavigateTo($"/admin/user-details/{userId}");
     }
 
+    // << THAY ĐỔI: Thêm hộp thoại xác nhận cho nút BAN >>
+    private async Task DeactivateUser(Guid id)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc muốn BAN tài khoản này?");
+        if (confirmed)
+        {
+            await Http.PutAsync($"api/UserManagement/deactivate/{id}", null);
+            await SearchUsers(); // Tải lại danh sách
+        }
+    }
+
+    // << THÊM HÀM MỚI >>
+    private async Task ActivateUser(Guid id)
+    {
+        await Http.PutAsync($"api/UserManagement/activate/{id}", null);
+        await SearchUsers(); // Tải lại danh sách
+    }
+
+    // Giữ nguyên các hàm cho form "Thêm người dùng"
     private void ShowAddUserForm()
     {
         editingUser = new UserDto();
         showForm = true;
     }
 
-    private async Task SaveUser()
-    {
-        if (editingUser.Id == Guid.Empty)
-        {
-            // Thêm người dùng mới
-            var response = await Http.PostAsJsonAsync("api/UserManagement/add", editingUser);
-            if (!response.IsSuccessStatusCode)
-            {
-                // Xử lý lỗi nếu cần
-                var errors = await response.Content.ReadAsStringAsync();
-                Console.WriteLine($"Lỗi khi thêm người dùng: {errors}");
-                // Có thể hiển thị thông báo lỗi cho người dùng
-            }
-        }
-        else
-        {
-            // Cập nhật người dùng hiện có
-            var response = await Http.PutAsJsonAsync($"api/UserManagement/edit/{editingUser.Id}", editingUser);
-            if (!response.IsSuccessStatusCode)
-            {
-                // Xử lý lỗi nếu cần
-                var errors = await response.Content.ReadAsStringAsync();
-                Console.WriteLine($"Lỗi khi cập nhật người dùng: {errors}");
-                // Có thể hiển thị thông báo lỗi cho người dùng
-            }
-        }
-        showForm = false;
-        await SearchUsers(); // Tải lại danh sách sau khi lưu
-    }
-
-    private void CancelEdit()
+    private void CancelAdd()
     {
         editingUser = new();
         showForm = false;
     }
 
-    private async Task DeactivateUser(Guid id)
+    private async Task SaveUser()
     {
-        var response = await Http.PutAsync($"api/UserManagement/deactivate/{id}", null);
-        if (!response.IsSuccessStatusCode)
+        // Logic này giờ chỉ dùng để thêm mới
+        if (editingUser.Id == Guid.Empty)
         {
-            var errors = await response.Content.ReadAsStringAsync();
-            Console.WriteLine($"Lỗi khi cho nghỉ việc người dùng: {errors}");
+            var response = await Http.PostAsJsonAsync("api/UserManagement/add", editingUser);
+            if (!response.IsSuccessStatusCode)
+            {
+                var errors = await response.Content.ReadAsStringAsync();
+                await JSRuntime.InvokeVoidAsync("alert", $"Lỗi khi thêm người dùng: {errors}");
+                return;
+            }
         }
+        showForm = false;
         await SearchUsers();
     }
-
-    private void ViewCourtBookings(Guid userId)
-    {
-        NavManager.NavigateTo($"/courtbookings/{userId}");
-    }
-
-    // Hàm này không còn cần thiết nếu bạn chỉ hiển thị RoleName trực tiếp
-    // Tuy nhiên, nếu bạn muốn chuyển đổi RoleName thành chuỗi hiển thị thân thiện hơn (vd: "Admin" -> "Quản trị viên"),
-    // bạn có thể giữ nó và điều chỉnh logic tương ứng.
-    // Ví dụ:
-    // private string GetRoleDisplayName(string roleName) => roleName switch
-    // {
-    //     "Admin" => "Quản trị viên",
-    //     "Coach" => "Huấn luyện viên",
-    //     "Student" => "Học viên",
-    //     "Employee" => "Nhân viên",
-    //     _ => roleName // Trả về chính nó nếu không khớp
-    // };
-    // Sau đó gọi @GetRoleDisplayName(user.RoleName) trong bảng
 }

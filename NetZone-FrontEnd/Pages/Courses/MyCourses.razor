@@ -1,4 +1,6 @@
 ﻿@page "/my-courses"
+@attribute [Authorize(Roles = "Student")]
+
 @inject HttpClient Http
 @inject NavigationManager Navigation
 @using NETZONE_Shared.DTOs
@@ -20,27 +22,35 @@ else if (_myCourses == null || !_myCourses.Any())
 }
 else
 {
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Tên Khóa Học</th>
-                <th>Lớp Đã Đăng Ký</th>
-                <th>Ngày Đăng Ký</th>
-                <th>Trạng thái</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var course in _myCourses)
-            {
-                <tr @onclick="() => GoToCourse(course.CourseId)" style="cursor: pointer;">
-                    <td>@course.CourseName</td>
-                    <td>@course.ClassName</td>
-                    <td>@course.RegistrationDate.ToLocalTime().ToString("dd/MM/yyyy")</td>
-                    <td><span class="badge bg-success">@course.RegistrationStatus</span></td>
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>Tên Khóa Học</th>
+                    <th>Lớp Đã Đăng Ký</th>
+                    <th>Ngày Đăng Ký</th>
+                    <th>Trạng thái</th>
+                    <th class="text-center">Hành động</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var course in _myCourses)
+                {
+                    <tr>
+                        <td @onclick="() => GoToCourseDetails(course.CourseId)" style="cursor: pointer;">@course.CourseName</td>
+                        <td>@course.ClassName</td>
+                        <td>@course.RegistrationDate.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                        <td><span class="badge bg-success">@course.RegistrationStatus</span></td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => GoToReview(course.CourseId)">
+                                <span class="oi oi-star"></span> Viết đánh giá
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }
 
 @code {
@@ -68,8 +78,15 @@ else
         }
     }
 
-    private void GoToCourse(int courseId)
+    private void GoToCourseDetails(int courseId)
     {
-        Navigation.NavigateTo($"/courses/{courseId}");
+        // Giữ nguyên logic cũ khi click vào tên khóa học
+        Navigation.NavigateTo($"/course-details/{courseId}");
+    }
+
+    private void GoToReview(int courseId)
+    {
+        // Điều hướng đến trang viết đánh giá
+        Navigation.NavigateTo($"/courses/{courseId}/review");
     }
 }

@@ -1,0 +1,865 @@
+﻿@page "/profile"
+@using System.ComponentModel.DataAnnotations
+@using System.IO
+@using System.Net.Http.Json
+@using System.Text.Json
+@using System.Text
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@layout StudentLayout
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+    body {
+        background-color: #e0f7fa; /* Light cyan background for the body */
+        color: #004d40; /* Dark teal text color */
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    /* New style for the greeting area above the main navigation bar */
+    .header-greeting {
+        background-color: #b2ebf2; /* Light cyan for the greeting background */
+        color: #004d40; /* Dark teal for text */
+        padding: 1rem 0;
+        text-align: center;
+        font-size: 1.5rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        border-bottom: 1px solid rgba(0, 77, 64, 0.1); /* Subtle border matching theme */
+    }
+
+    .top-navigation {
+        background-color: #004d40; /* Dark teal for the navigation bar */
+        padding: 0.8rem 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #e0f7fa; /* Light cyan text for navigation */
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); /* Softer shadow */
+        margin-bottom: 2.5rem;
+        border-radius: 0 0 8px 8px;
+    }
+
+        .top-navigation .nav-link-item {
+            text-decoration: none;
+            padding: 0.8rem 1.5rem;
+            position: relative;
+            font-weight: 500;
+            color: #b2ebf2; /* Light cyan for inactive links */
+            transition: color 0.3s ease, background-color 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            border-radius: 5px;
+            white-space: nowrap;
+        }
+
+            .top-navigation .nav-link-item i {
+                font-size: 1.1rem;
+            }
+
+            .top-navigation .nav-link-item:hover {
+                color: #ffffff; /* White on hover for better contrast */
+                background-color: #006064; /* Slightly darker teal on hover */
+            }
+
+            .top-navigation .nav-link-item.active {
+                color: #ffffff; /* White for active link */
+                font-weight: 600;
+                background-color: #006064; /* Darker teal for active link background */
+            }
+
+                .top-navigation .nav-link-item.active::after {
+                    content: '';
+                    position: absolute;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    bottom: 0;
+                    width: calc(100% - 2rem);
+                    height: 3px;
+                    background-color: #e0f7fa; /* Very light cyan underline for active link */
+                    border-radius: 2px;
+                }
+
+            /* Specific style for the Logout button in the navigation (if uncommented) */
+            .top-navigation .nav-link-item.logout {
+                color: #ef5350; /* Softer red for logout */
+            }
+
+                .top-navigation .nav-link-item.logout:hover {
+                    background-color: #c62828; /* Darker red on hover */
+                    color: #ffffff;
+                }
+
+    .profile-container {
+        background-color: #f5f5f5; /* Very light grey/off-white for form container */
+        padding: 2.5rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); /* Softer shadow */
+        max-width: 900px;
+        margin: 2rem auto;
+        color: #004d40; /* Dark teal text for content inside the form */
+    }
+
+    h3 {
+        color: #006064; /* Darker cyan for headings */
+        text-align: left;
+        margin-bottom: 2.5rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 1.8rem;
+    }
+
+    .form-label {
+        color: #004d40; /* Dark teal for labels */
+        font-weight: 500;
+        margin-bottom: 0.3rem;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    .form-control, .form-select {
+        background-color: #ffffff; /* White background for inputs */
+        border: 1px solid #b2ebf2; /* Light cyan border for inputs */
+        color: #004d40; /* Dark teal text for input values */
+        padding: 0.75rem 1rem;
+        border-radius: 4px;
+        width: 100%;
+    }
+
+        .form-control:focus, .form-select:focus {
+            background-color: #ffffff;
+            border-color: #0097a7; /* Deeper cyan on focus */
+            box-shadow: 0 0 0 0.25rem rgba(0, 151, 167, 0.25); /* Focus shadow with deeper cyan */
+            color: #004d40;
+        }
+
+    .btn-primary {
+        background-color: #00695c; /* Mid-dark teal for primary button */
+        border-color: #00695c;
+        padding: 0.8rem 1.8rem;
+        font-weight: 600;
+        border-radius: 5px;
+        transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+        width: auto;
+        margin-left: auto;
+        margin-right: 0;
+    }
+
+        .btn-primary:hover {
+            background-color: #004d40; /* Darker teal on hover */
+            border-color: #004d40;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+    .avatar-wrapper {
+        width: 160px;
+        height: 160px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 4px solid #0097a7; /* Deeper cyan border for avatar */
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-color: #b2ebf2; /* Light cyan background for empty avatar area */
+    }
+
+    .avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .form-control[type="file"] {
+        padding: 0.6rem 0.9rem;
+        height: auto;
+        border: 1px solid #b2ebf2; /* Ensure file input matches other inputs */
+        background-color: #ffffff; /* White background for file input */
+        color: #004d40;
+    }
+
+    .alert {
+        padding: 0.8rem 1.5rem;
+        margin-bottom: 1.5rem;
+        border-radius: 6px;
+        font-size: 0.95rem;
+    }
+
+    .alert-danger {
+        background-color: #ef9a9a; /* Lighter red for danger alert */
+        color: #c62828; /* Darker red text */
+        border-color: #ef5350; /* Red border */
+    }
+
+    .alert-success {
+        background-color: #a7d9a7; /* Lighter green for success alert */
+        color: #2e7d32; /* Darker green text */
+        border-color: #43a047; /* Green border */
+    }
+
+    .email-info-text {
+        color: #006064; /* Darker cyan for info text */
+        font-size: 0.85rem;
+        margin-top: 0.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .email-status {
+        background-color: #e0f7fa; /* Very light cyan for status box */
+        border-radius: 6px;
+        padding: 1.2rem;
+        margin-top: 0.5rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.7rem;
+        font-size: 0.9rem;
+        border: 1px solid #b2ebf2; /* Light cyan border */
+    }
+
+        .email-status .status-line {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            width: 100%;
+        }
+
+        .email-status .icon {
+            color: #ffb300; /* Amber for warning icon */
+            font-size: 1.2rem;
+        }
+
+        .email-status p {
+            margin: 0;
+            color: #004d40; /* Dark teal for text */
+        }
+
+            .email-status p strong {
+                color: #004d40; /* Dark teal for strong text */
+            }
+
+        .email-status a {
+            color: #006064; /* Deeper cyan for links */
+            text-decoration: underline;
+            font-weight: 500;
+            margin-left: calc(1.2rem + 0.7rem);
+        }
+
+            .email-status a:hover {
+                color: #004d40; /* Dark teal on hover */
+            }
+
+    .form-group-custom {
+        margin-bottom: 2rem;
+    }
+
+    .info-label {
+        color: #004d40; /* Dark teal for info labels */
+        font-size: 0.9rem;
+        margin-bottom: 0.3rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    .info-value {
+        color: #004d40; /* Dark teal for info values */
+        font-weight: 500;
+        font-size: 1rem;
+        background-color: #ffffff; /* White background for info values */
+        border: 1px solid #b2ebf2; /* Light cyan border */
+        padding: 0.75rem 1rem;
+        border-radius: 4px;
+        min-height: calc(1.5em + 0.75rem + 2px);
+        display: flex;
+        align-items: center;
+    }
+
+    .link-button {
+        color: #006064; /* Deeper cyan for link buttons */
+        text-decoration: none;
+        font-weight: 500;
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        transition: color 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 1rem;
+        margin-left: auto;
+        margin-right: 0;
+        font-size: 0.95rem;
+    }
+
+        .link-button:hover {
+            color: #004d40; /* Dark teal on hover */
+        }
+
+        .link-button i {
+            font-size: 1.05rem;
+        }
+</style>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="header-greeting">
+            Chào mừng, @(userName ?? "Khách")
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <div class="header-greeting">
+            Chào mừng, Khách!
+        </div>
+    </NotAuthorized>
+</AuthorizeView>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="top-navigation">
+            <a href="#" @onclick="@(() => NavigateToPage("/profile"))" class="nav-link-item @GetNavLinkClass("/profile")">
+                <i class="fas fa-user"></i> Hồ sơ
+            </a>
+            <a href="#" @onclick="@(() => NavigateToPage("/feedback"))" class="nav-link-item @GetNavLinkClass("/feedback")">
+                <i class="fas fa-comment"></i> Phản hồi
+            </a>
+            <a href="#" @onclick="@(() => NavigateToPage("/checkout"))" class="nav-link-item @GetNavLinkClass("/checkout")">
+                <i class="fas fa-shopping-cart"></i> Thanh toán
+            </a>
+            <a href="#" @onclick="@(() => NavigateToPage("/inbox"))" class="nav-link-item @GetNavLinkClass("/inbox")">
+                <i class="fas fa-bell"></i> Thông báo
+            </a>
+            <a href="#" @onclick="@(() => NavigateToPage("/admin/support-tickets"))" class="nav-link-item @GetNavLinkClass("/admin/support-tickets")">
+                <i class="fas fa-bell"></i> Hỗ trợ
+            </a>
+           
+            @* <a href="#" @onclick="Logout" class="nav-link-item logout"> *@
+            @* <i class="fas fa-sign-out-alt"></i> Đăng xuất *@
+            @* </a> *@
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <div class="top-navigation">
+            <a href="/authentication/login" class="nav-link-item">Đăng nhập</a>
+            <a href="/authentication/register" class="nav-link-item">Đăng ký</a>
+        </div>
+    </NotAuthorized>
+</AuthorizeView>
+
+
+<div class="profile-container">
+    <h3 class="">
+        <i class="fas fa-user"></i> Chỉnh sửa Hồ sơ
+    </h3>
+
+    @if (userProfile == null)
+    {
+        <p class="text-center" style="color: #004d40;">Đang tải...</p>
+    }
+    else
+    {
+        <div class="row gx-4 gy-3 align-items-start">
+            <div class="col-md-8">
+                <EditForm Model="userProfile" OnValidSubmit="HandleValidSubmit">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="text-danger small mb-3" />
+
+                    @if (!string.IsNullOrEmpty(successMessage))
+                    {
+                        <div class="alert alert-success">@successMessage</div>
+                    }
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-danger">@errorMessage</div>
+                    }
+
+                    <div class="form-group-custom">
+                        <label class="form-label">Địa chỉ Email</label>
+                        <InputText class="form-control" @bind-Value="userProfile.Email" ReadOnly="true" />
+                        <p class="email-info-text">Bạn chỉ có thể thay đổi email MỘT LẦN DUY NHẤT. Vui lòng cập nhật tài khoản của bạn với địa chỉ email chính xác.</p>
+
+                        @if (!userProfile.IsEmailVerified)
+                        {
+                            <div class="email-status">
+                                <div class="status-line">
+                                    <i class="fas fa-exclamation-triangle icon"></i>
+                                    <p><strong>Chưa xác minh</strong></p>
+                                </div>
+                                <p>Tài khoản của bạn chưa được xác minh. <a href="#" @onclick="@ResendVerificationEmail">Bấm vào đây để gửi lại email xác minh.</a></p>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="form-group-custom">
+                        <label class="form-label">Tên của bạn</label>
+                        <InputText class="form-control" @bind-Value="userProfile.FullName" />
+                    </div>
+
+                    <div class="form-group-custom">
+                        <label class="form-label">Số điện thoại</label>
+                        <InputText class="form-control" @bind-Value="userProfile.PhoneNumber" />
+                    </div>
+
+                    <div class="form-group-custom">
+                        <label class="form-label">Giới tính</label>
+                        <InputSelect class="form-control" @bind-Value="userProfile.Gender">
+                            <option value="">-- Chọn giới tính --</option>
+                            <option value="Male">Nam</option>
+                            <option value="Female">Nữ</option>
+                            <option value="Other">Khác</option>
+                        </InputSelect>
+                    </div>
+
+                    <div class="form-group-custom">
+                        <label class="form-label">Ngày sinh</label>
+                        <InputDate class="form-control" @bind-Value="userProfile.DateOfBirth" />
+                    </div>
+
+                    <div class="form-group-custom">
+                        <label class="info-label">Tham gia từ</label>
+                        <div class="info-value">
+                            @(userProfile.JoinedDate.HasValue ? userProfile.JoinedDate.Value.ToString("dd/MM/yyyy HH:mm") : "N/A")
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary mt-3" disabled="@isSaving">
+                        @if (isSaving)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                        }
+                        Lưu thay đổi
+                    </button>
+                    <button type="button" class="link-button mt-3" @onclick="NavigateToChangePassword">
+                        <i class="fas fa-key"></i> Đổi mật khẩu
+                    </button>
+                </EditForm>
+            </div>
+
+            <div class="col-md-4 d-flex flex-column align-items-center">
+                <div class="avatar-wrapper mb-3">
+                    <img src="@(previewImage ?? GetAvatarUrl())" alt="Ảnh đại diện" class="avatar-img" />
+                </div>
+                <InputFile OnChange="OnInputFileChange" accept="image/*" class="form-control" />
+                @if (!string.IsNullOrEmpty(uploadError))
+                {
+                    <div class="text-danger mt-2 small">@uploadError</div>
+                }
+                @if (!string.IsNullOrEmpty(avatarSuccessMessage))
+                {
+                    <div class="text-success mt-2 small">@avatarSuccessMessage</div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Inject] private HttpClient Http { get; set; }
+    [Inject] private NavigationManager Navigation { get; set; }
+    [Inject] private IConfiguration Configuration { get; set; }
+    [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; }
+    // Thêm SignOutManager để xử lý đăng xuất (nếu cần)
+    // [Inject] private SignOutManager SignOutManager { get; set; }
+
+
+    private UserProfileDto userProfile; // Đã đổi tên từ 'profile' để giải quyết lỗi mơ hồ
+    private string previewImage;
+    private string uploadError;
+    private string successMessage;
+    private string errorMessage;
+    private string avatarSuccessMessage;
+    private bool isSaving = false;
+    private string userName;
+    private string currentRoute;
+
+    // Base URL cho các cuộc gọi API
+    private string ApiBaseUrl => Configuration["ApiSettings:BaseUrl"] ?? "https://localhost:7168/";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Đăng ký sự kiện thay đổi vị trí để cập nhật liên kết điều hướng đang hoạt động
+        currentRoute = Navigation.ToBaseRelativePath(Navigation.Uri);
+        Navigation.LocationChanged += HandleLocationChanged;
+
+        // Tải hồ sơ người dùng và tên người dùng khi khởi tạo component
+        await LoadProfile();
+        await GetUserName();
+    }
+
+    // Phương thức Dispose để hủy đăng ký sự kiện
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= HandleLocationChanged;
+    }
+
+    // Xử lý các thay đổi vị trí để tạo kiểu liên kết điều hướng đang hoạt động
+    private void HandleLocationChanged(object sender, LocationChangedEventArgs e)
+    {
+        currentRoute = Navigation.ToBaseRelativePath(e.Location);
+        StateHasChanged();
+    }
+
+    // Lấy tên người dùng để hiển thị trong lời chào
+    private async Task GetUserName()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            // Ưu tiên tên đầy đủ từ userProfile nếu có, nếu không thì lấy từ claims
+            if (userProfile != null && !string.IsNullOrEmpty(userProfile.FullName))
+            {
+                userName = userProfile.FullName;
+            }
+            else
+            {
+                userName = user.FindFirst(ClaimTypes.Name)?.Value
+                                ?? user.FindFirst("name")?.Value
+                                ?? user.FindFirst(ClaimTypes.GivenName)?.Value
+                                ?? user.FindFirst(ClaimTypes.Email)?.Value
+                                ?? user.Identity.Name;
+            }
+        }
+        else
+        {
+            userName = "Khách"; // Mặc định cho người dùng chưa xác thực
+        }
+    }
+
+    // Tải dữ liệu hồ sơ người dùng từ API
+    private async Task LoadProfile()
+    {
+        try
+        {
+            var response = await Http.GetAsync($"{ApiBaseUrl}api/Auth/profile");
+            if (response.IsSuccessStatusCode)
+            {
+                userProfile = await response.Content.ReadFromJsonAsync<UserProfileDto>();
+                // Cập nhật userName nếu tên đầy đủ của userProfile có sẵn
+                if (userProfile != null && !string.IsNullOrEmpty(userProfile.FullName))
+                {
+                    userName = userProfile.FullName;
+                }
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                errorMessage = ParseApiError(errorContent, "Không thể tải thông tin hồ sơ. Vui lòng thử lại.");
+                Console.WriteLine($"Error loading userProfile: {errorContent}");
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Lỗi kết nối mạng: {ex.Message}. Vui lòng kiểm tra kết nối.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Đã xảy ra lỗi không mong muốn khi tải hồ sơ: {ex.Message}.";
+        }
+    }
+
+    // Xử lý gửi biểu mẫu để cập nhật dữ liệu hồ sơ
+    private async Task HandleValidSubmit()
+    {
+        isSaving = true;
+        successMessage = null;
+        errorMessage = null;
+
+        try
+        {
+            var response = await Http.PutAsJsonAsync($"{ApiBaseUrl}api/Auth/UpdateProfile", userProfile);
+            if (response.IsSuccessStatusCode)
+            {
+                successMessage = "Cập nhật hồ sơ thành công!";
+                await LoadProfile(); // Tải lại userProfile để phản ánh mọi cập nhật phía máy chủ
+            }
+            else
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                errorMessage = ParseApiError(content, "Cập nhật hồ sơ thất bại.");
+                Console.WriteLine($"Update userProfile error: {content}");
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Lỗi kết nối mạng: {ex.Message}. Vui lòng kiểm tra kết nối.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Đã xảy ra lỗi không mong muốn khi cập nhật hồ sơ: {ex.Message}.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    // Lấy URL cho ảnh đại diện của người dùng, nếu không có thì mặc định
+    private string GetAvatarUrl()
+    {
+        return !string.IsNullOrEmpty(userProfile?.AvatarUrl) ? userProfile.AvatarUrl : "/images/default-avatar.png";
+    }
+
+    // Xử lý thay đổi đầu vào tệp cho việc tải lên ảnh đại diện
+    private async Task OnInputFileChange(InputFileChangeEventArgs e)
+    {
+        uploadError = null;
+        avatarSuccessMessage = null;
+
+        var file = e.File;
+        if (file != null)
+        {
+            // Xác thực kích thước tệp
+            if (file.Size > 5 * 1024 * 1024) // Giới hạn 5 MB
+            {
+                uploadError = "Kích thước ảnh tối đa là 5MB.";
+                return;
+            }
+
+            // Xác thực loại tệp
+            if (!file.ContentType.Contains("image"))
+            {
+                uploadError = "Chỉ chấp nhận tệp ảnh.";
+                return;
+            }
+
+            try
+            {
+                // Tạo nội dung dữ liệu biểu mẫu multipart để tải lên tệp
+                var content = new MultipartFormDataContent();
+                var streamContent = new StreamContent(file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024));
+                streamContent.Headers.Add("Content-Type", file.ContentType);
+                content.Add(streamContent, "avatar", file.Name); // "avatar" phải khớp với tên tham số trong API của bạn
+
+                var response = await Http.PostAsync($"{ApiBaseUrl}api/Auth/upload-avatar", content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseData = await response.Content.ReadFromJsonAsync<UploadAvatarResponse>();
+                    if (responseData != null && !string.IsNullOrEmpty(responseData.AvatarUrl))
+                    {
+                        userProfile.AvatarUrl = responseData.AvatarUrl; // Cập nhật URL ảnh đại diện trong mô hình hồ sơ cục bộ
+                        previewImage = responseData.AvatarUrl; // Cập nhật bản xem trước ngay lập tức
+                        avatarSuccessMessage = responseData.Message ?? "Ảnh đại diện đã được cập nhật.";
+                    }
+                    else
+                    {
+                        avatarSuccessMessage = "Cập nhật ảnh đại diện thành công nhưng không nhận được URL mới. Đang tải lại hồ sơ...";
+                        await LoadProfile(); // Tải lại userProfile nếu URL không được trả về
+                    }
+                }
+                else
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    uploadError = ParseApiError(errorContent, "Không thể tải ảnh đại diện lên.");
+                    Console.WriteLine($"Upload avatar error response: {errorContent}");
+                }
+            }
+            catch (Exception ex)
+            {
+                uploadError = $"Lỗi khi tải ảnh lên: {ex.Message}";
+                Console.WriteLine($"Avatar upload exception: {ex.Message}");
+            }
+        }
+    }
+
+    // Gửi lại liên kết xác minh email
+    private async Task ResendVerificationEmail()
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync($"{ApiBaseUrl}api/Auth/resend-verification-email", new { Email = userProfile.Email });
+
+            if (response.IsSuccessStatusCode)
+            {
+                successMessage = "Email xác minh đã được gửi lại. Vui lòng kiểm tra hộp thư đến của bạn.";
+                errorMessage = null;
+            }
+            else
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                errorMessage = ParseApiError(content, "Không thể gửi lại email xác minh.");
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Lỗi kết nối mạng: {ex.Message}. Vui lòng kiểm tra kết nối.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Đã xảy ra lỗi không mong muốn khi gửi lại email xác minh: {ex.Message}.";
+        }
+    }
+
+    // Điều hướng đến trang đổi mật khẩu
+    private void NavigateToChangePassword()
+    {
+        Navigation.NavigateTo("/forgot-password");
+    }
+
+    // Phương thức chung để điều hướng đến một trang được chỉ định
+    private void NavigateToPage(string path)
+    {
+        Navigation.NavigateTo(path);
+    }
+
+    // Phương thức đăng xuất ví dụ (bỏ ghi chú và triển khai nếu sử dụng SignOutManager)
+    // private async Task Logout()
+    // {
+    //     await SignOutManager.Set.SignOut();
+    // }
+
+    // Trợ giúp để xác định xem liên kết điều hướng có nên hoạt động không
+    private string GetNavLinkClass(string path)
+    {
+        // Chuẩn hóa đường dẫn để đảm bảo so sánh chính xác (xóa dấu gạch chéo đầu cho thư mục gốc)
+        var normalizedCurrentRoute = currentRoute.TrimStart('/');
+        var normalizedPath = path.TrimStart('/');
+
+        if (string.Equals(normalizedCurrentRoute, normalizedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return "active";
+        }
+        return "";
+    }
+
+
+    // Phương thức trợ giúp để phân tích cú pháp phản hồi lỗi API
+    private string ParseApiError(string content, string defaultMessage)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(content);
+            var errorBuilder = new StringBuilder();
+
+            if (doc.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                if (doc.RootElement.TryGetProperty("message", out var msgElement) && msgElement.ValueKind == JsonValueKind.String)
+                {
+                    errorBuilder.AppendLine(msgElement.GetString());
+                }
+                else if (doc.RootElement.TryGetProperty("errors", out var errorsElement) && errorsElement.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var property in errorsElement.EnumerateObject())
+                    {
+                        if (property.Value.ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var errorArray in property.Value.EnumerateArray())
+                            {
+                                if (errorArray.ValueKind == JsonValueKind.String)
+                                {
+                                    errorBuilder.AppendLine($"- {errorArray.GetString()}");
+                                }
+                            }
+                        }
+                        else if (property.Value.ValueKind == JsonValueKind.String)
+                        {
+                            errorBuilder.AppendLine($"- {property.Value.GetString()}");
+                        }
+                    }
+                }
+                else
+                {
+                    return $"{defaultMessage} (Chi tiết: {content})";
+                }
+            }
+            else if (doc.RootElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var element in doc.RootElement.EnumerateArray())
+                {
+                    if (element.ValueKind == JsonValueKind.String)
+                    {
+                        errorBuilder.AppendLine($"- {element.GetString()}");
+                    }
+                }
+            }
+            else if (doc.RootElement.ValueKind == JsonValueKind.String)
+            {
+                return doc.RootElement.GetString();
+            }
+
+            return errorBuilder.Length > 0 ? errorBuilder.ToString().Trim() : defaultMessage;
+        }
+        catch (JsonException)
+        {
+            return $"{defaultMessage} (Phản hồi không phải JSON hợp lệ hoặc không mong muốn: {content})";
+        }
+        catch (Exception ex)
+        {
+            return $"{defaultMessage} (Lỗi phân tích phản hồi API: {ex.Message})";
+        }
+    }
+
+    // DTO for User Profile data
+    public class UserProfileDto
+    {
+        public string Id { get; set; }
+        [Required(ErrorMessage = "Tên đầy đủ là bắt buộc.")]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email là bắt buộc.")]
+        [EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+        public string Email { get; set; } = string.Empty;
+
+        public string AvatarUrl { get; set; }
+
+        [Phone(ErrorMessage = "Số điện thoại không hợp lệ.")]
+        [RegularExpression(@"^\(?([0-9]{3})\)?[-. ]?([0-9]{3})[-. ]?([0-9]{4})$", ErrorMessage = "Định dạng số điện thoại không hợp lệ.")]
+        public string PhoneNumber { get; set; } = string.Empty;
+
+        public string Gender { get; set; } = string.Empty;
+
+        [DataType(DataType.Date)]
+        public DateTime? DateOfBirth { get; set; }
+
+        public string RoleName { get; set; }
+        public bool IsEmailVerified { get; set; } = true;
+        public DateTime? JoinedDate { get; set; }
+    }
+
+    // Model for updating profile (if different fields are allowed for update)
+    public class UpdateProfileModel
+    {
+        [Required(ErrorMessage = "Họ tên là bắt buộc.")]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email là bắt buộc.")]
+        [EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Phone(ErrorMessage = "Số điện thoại không hợp lệ.")]
+        [RegularExpression(@"^\(?([0-9]{3})\)?[-. ]?([0-9]{3})[-. ]?([0-9]{4})$", ErrorMessage = "Định dạng số điện thoại không hợp lệ.")]
+        public string PhoneNumber { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Giới tính là bắt buộc.")]
+        public string Gender { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Ngày sinh là bắt buộc.")]
+        [DataType(DataType.Date)]
+        public DateTime? DateOfBirth { get; set; }
+    }
+
+    // Response model for avatar upload
+    public class UploadAvatarResponse
+    {
+        public string AvatarUrl { get; set; }
+        public string Message { get; set; }
+    }
+}
+<Footer/>

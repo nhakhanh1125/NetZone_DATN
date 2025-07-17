@@ -1,0 +1,45 @@
+﻿@inherits LayoutComponentBase
+@inject AuthenticationStateProvider AuthStateProvider
+@using Microsoft.AspNetCore.Components.Authorization
+
+<AuthorizeView>
+    <Authorized>
+        @if (layoutToUse != null)
+        {
+            <LayoutView Layout="@layoutToUse">
+                @Body
+            </LayoutView>
+        }
+    </Authorized>
+    <NotAuthorized>
+        <LayoutView Layout="@typeof(MainLayout)">
+            @Body
+        </LayoutView>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private Type? layoutToUse;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated ?? false)
+        {
+            if (user.IsInRole("Student"))
+            {
+                layoutToUse = typeof(StudentLayout);
+            }
+            else
+            {
+                layoutToUse = typeof(MainLayout);
+            }
+        }
+        else
+        {
+            layoutToUse = typeof(MainLayout); // fallback
+        }
+    }
+}

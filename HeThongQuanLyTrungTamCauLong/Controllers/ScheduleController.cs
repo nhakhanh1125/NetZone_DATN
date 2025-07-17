@@ -37,9 +37,14 @@ namespace NETZONE_BackEnd.Controllers
                                     .FirstOrDefaultAsync(c => c.Id == classId);
             if (cls == null) return NotFound();
 
-            // … your conflict checks …
-
             var court = await _context.Courts.FindAsync(courtId);
+            if (court == null) return NotFound();
+
+            // Tính 1 lần: loại bỏ các pattern trùng hệt nhau
+            var distinctPatterns = cls.Patterns
+                .GroupBy(p => new { p.DayOfWeek, p.StartTime, p.EndTime })
+                .Select(g => g.First())
+                .ToList();
 
             var schedules = new List<ClassSchedule>();
             var current = cls.StartDate.Date;
@@ -47,19 +52,30 @@ namespace NETZONE_BackEnd.Controllers
 
             while (current <= end)
             {
-                foreach (var pat in cls.Patterns.Where(p => p.DayOfWeek == current.DayOfWeek))
+                // Chỉ lặp qua các pattern đã distinct cho ngày đó
+                var todays = distinctPatterns
+                    .Where(p => p.DayOfWeek == current.DayOfWeek);
+
+                foreach (var pat in todays)
                 {
-                    bool conflict = await _context.CourtBookings.AnyAsync(b =>
+                    bool conflictDb = await _context.CourtBookings.AnyAsync(b =>
                         b.CourtId == courtId &&
-                        b.BookingDate == current &&
+                        b.BookingDate >= current &&
+                        b.BookingDate < current.AddDays(1) &&
                         b.StartTime < pat.EndTime &&
                         b.EndTime > pat.StartTime &&
                         b.Status != BookingStatus.Cancelled);
 
-                    if (conflict)
-                        return BadRequest($"Conflict on {current:yyyy-MM-dd} {pat.StartTime}–{pat.EndTime}");
+                    bool conflictBatch = schedules.Any(s =>
+                        s.CourtId == courtId &&
+                        s.ScheduleDate == current &&
+                        s.CourtBooking.StartTime < pat.EndTime &&
+                        s.CourtBooking.EndTime > pat.StartTime);
 
-                    // create the booking
+                    if (conflictDb || conflictBatch)
+                        return BadRequest($"Conflict on {current:yyyy-MM-dd} " +
+                                          $"{pat.StartTime:hh\\:mm}–{pat.EndTime:hh\\:mm}");
+
                     var booking = new CourtBooking
                     {
                         CourtId = courtId,
@@ -68,30 +84,31 @@ namespace NETZONE_BackEnd.Controllers
                         StartTime = pat.StartTime,
                         EndTime = pat.EndTime,
                         Status = BookingStatus.Confirmed,
-                        Price = court.Price
+                        Price = 0
                     };
+                    _context.CourtBookings.Add(booking);
 
-                    // create the schedule and hook up the booking
-                    var sch = new ClassSchedule
+                    schedules.Add(new ClassSchedule
                     {
                         CourseClassId = classId,
                         ScheduleDate = current,
                         PatternId = pat.Id,
                         CoachId = cls.CoachId,
                         CourtId = courtId,
-                        CourtBooking = booking      // ← navigation link
-                    };
-
-                    schedules.Add(sch);
+                        CourtBooking = booking
+                    });
                 }
+
                 current = current.AddDays(1);
             }
 
             _context.ClassSchedules.AddRange(schedules);
             await _context.SaveChangesAsync();
-
             return Ok(new { count = schedules.Count });
         }
+
+
+
 
         // GET: api/schedules/by-class/{classId}
         /// <summary>
@@ -101,35 +118,44 @@ namespace NETZONE_BackEnd.Controllers
         /// <returns>Danh sách ClassScheduleDto.</returns>
         // Trong ScheduleController.cs, phương thức GetClassSchedulesByClass
         [HttpGet("by-class/{classId}")]
-        [Authorize(Roles = "Admin,Coach,Student")]
+        [Authorize(Roles = "Admin,Coach,Student")] // Cho phép Admin, Coach, Student xem
         public async Task<ActionResult<IEnumerable<ClassScheduleDto>>> GetClassSchedulesByClass(int classId)
         {
-            var list = await _context.ClassSchedules
-                .Where(cs => cs.CourseClassId == classId)
-                .Include(cs => cs.Pattern)
-                .Include(cs => cs.Court)
-                .Include(cs => cs.Coach)
-                .OrderBy(cs => cs.ScheduleDate).ThenBy(cs => cs.Pattern.StartTime)
-                .Select(cs => new ClassScheduleDto
-                {
-                    Id = cs.Id,
-                    CourseClassId = cs.CourseClassId,
-                    CourseClassName = cs.CourseClass.Name,
-                    CourseName = cs.CourseClass.Course!.Name,
-                    CoachId = cs.CoachId,
-                    CoachName = cs.Coach.FullName,
-                    ScheduleDate = cs.ScheduleDate,
-                    StartTime = cs.Pattern.StartTime,
-                    EndTime = cs.Pattern.EndTime,
-                    CourtName = cs.Court.Name,         // ←
-                    CourtLocation = cs.Court.Location      // ←
-                })
-                .ToListAsync();
+            var schedules = await _context.ClassSchedules
+                  .Where(cs => cs.CourseClassId == classId)
+                  .Include(cs => cs.CourseClass)
+                      .ThenInclude(cc => cc.Course)
+                  .Include(cs => cs.Coach) // Cần include Coach để lấy FullName
+                  .Include(cs => cs.Court)
+                  .Include(cs => cs.Pattern) // Cần Pattern để lấy StartTime, EndTime
+                  .Select(cs => new ClassScheduleDto
+                  {
+                      Id = cs.Id,
+                      CourseClassId = cs.CourseClassId,
+                      CourseClassName = cs.CourseClass.Name,
+                      CourseName = cs.CourseClass.Course != null ? cs.CourseClass.Course.Name : "N/A",
+                      CoachId = cs.CoachId,
+                      CoachName = cs.Coach != null ? cs.Coach.FullName : "N/A",
+                      CourtLocation = cs.Court != null ? cs.Court.Location : "N/A",
+                      ScheduleDate = cs.ScheduleDate,
 
-            if (!list.Any())
-                return Ok(Array.Empty<ClassScheduleDto>());
+                      // StartTime và EndTime đã được ánh xạ vào ClassScheduleDto
+                      StartTime = cs.Pattern.StartTime,
+                      EndTime = cs.Pattern.EndTime,
 
-            return Ok(list);
+                      //Location = cs.Location // Ánh xạ Location nếu có trong ClassSchedule entity
+                  })
+                  .OrderBy(cs => cs.ScheduleDate)
+                  // SỬA DÒNG NÀY: Sắp xếp theo thuộc tính StartTime CỦA ClassScheduleDto
+                  .ThenBy(cs => cs.StartTime) // <-- CHÍNH XÁC LÀ cs.StartTime (của DTO)
+                  .ToListAsync();
+
+            if (!schedules.Any())
+            {
+                return NotFound("Không tìm thấy lịch học nào cho lớp này.");
+            }
+
+            return Ok(schedules);
         }
 
 
@@ -196,6 +222,7 @@ namespace NETZONE_BackEnd.Controllers
                     .ThenInclude(cc => cc.Course)
                 .Include(cs => cs.Coach) // Include Coach để lấy FullName
                 .Include(cs => cs.Pattern) // Cần Pattern để lấy StartTime, EndTime
+                .Include(cs => cs.Attendances)
                 .Where(cs => cs.CourseClass.Registrations.Any(cr =>
                     cr.StudentId == studentId &&
                     cr.Status == "Approved")) // CHỈ LẤY LỊCH HỌC TỪ CÁC ĐĂNG KÝ ĐÃ ĐƯỢC DUYỆT
@@ -210,7 +237,18 @@ namespace NETZONE_BackEnd.Controllers
                     ScheduleDate = cs.ScheduleDate,
                     StartTime = cs.Pattern.StartTime, // Lấy từ Pattern
                     EndTime = cs.Pattern.EndTime,     // Lấy từ Pattern
-              
+                    CourtName = cs.Court.Name,             // << LẤY TÊN SÂN >>
+                    CourtLocation = cs.Court.Location,
+                    //Location = cs.Location,            // Ánh xạ Location nếu có trong ClassSchedule entity
+                    CurrentUserIsPresent = cs.Attendances  // logic để lấy trạng thái điểm danh của học viên hiện tại
+                                             .Where(a => a.StudentId == studentId)
+                                             .Select(a => (bool?)a.IsPresent)
+                                             .FirstOrDefault(),
+                    // << LẤY NHẬN XÉT CỦA BUỔI HỌC >>
+                    LessonComment = _context.LessonComments
+                                .Where(lc => lc.ClassScheduleId == cs.Id)
+                                .Select(lc => lc.Content)
+                                .FirstOrDefault()
                 })
                 .OrderBy(cs => cs.ScheduleDate) // Sắp xếp theo ngày để dễ xem
                 .ThenBy(cs => cs.StartTime)      // Sắp xếp theo thời gian bắt đầu
@@ -222,6 +260,34 @@ namespace NETZONE_BackEnd.Controllers
             }
 
             return Ok(mySchedules);
+        }
+
+        [HttpDelete("{scheduleId}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteSchedule(int scheduleId)
+        {
+            // Tìm buổi học cần xóa, bao gồm cả booking liên quan
+            var schedule = await _context.ClassSchedules
+                .Include(s => s.CourtBooking)
+                .FirstOrDefaultAsync(s => s.Id == scheduleId);
+
+            if (schedule == null)
+            {
+                return NotFound("Không tìm thấy buổi học.");
+            }
+
+            // Xóa booking liên quan trước để tránh lỗi khóa ngoại
+            if (schedule.CourtBooking != null)
+            {
+                _context.CourtBookings.Remove(schedule.CourtBooking);
+            }
+
+            // Xóa bản thân buổi học
+            _context.ClassSchedules.Remove(schedule);
+
+            await _context.SaveChangesAsync();
+
+            return NoContent(); // Trả về 204 No Content khi thành công
         }
     }
 }
