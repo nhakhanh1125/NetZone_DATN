@@ -1,151 +1,163 @@
-﻿@page "/book-court"
+﻿@page "/booking-confirmation"
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
-@using NETZONE_Shared.Models
-@using NETZONE_Shared.DTOs.CourtBooking
-@using NETZONE_Shared.DTOs.PayOS
+@using System.Net.Http.Json
 
-<PageTitle>Xác nhận đặt sân</PageTitle>
+<PageTitle>Xác nhận Đặt sân</PageTitle>
 
-<h3>Xác nhận thông tin đặt sân</h3>
+<h3>Xác nhận thông tin</h3>
 
-@if (isLoading)
+@if (bookingRequest != null)
 {
-    <p><em>Đang tải thông tin...</em></p>
-}
-else if (court != null)
-{
-    <div class="card">
+    <div class="card shadow-sm">
         <div class="card-body">
-            <h5 class="card-title">Sân: @court.Name</h5>
-            <p class="card-text">Địa điểm: @court.Location</p>
-            <p class="card-text">Ngày đặt: <strong>@bookingDate.ToString("dd/MM/yyyy")</strong></p>
-            <p class="card-text">Thời gian: <strong>@startTime.ToString(@"hh\:mm") - @endTime.ToString(@"hh\:mm")</strong></p>
-            <hr />
-            <p class="card-text h4">Tổng chi phí: <strong>@totalPrice.ToString("N0") VNĐ</strong></p>
+            <h5 class="card-title">Tóm tắt đơn hàng</h5>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><strong>Mã Sân:</strong> @bookingRequest.CourtId</li>
+                <li class="list-group-item"><strong>Ngày:</strong> @bookingRequest.BookingDate.ToString("dd/MM/yyyy")</li>
+                <li class="list-group-item"><strong>Thời gian:</strong> @bookingRequest.StartTime.ToString(@"hh\:mm") - @bookingRequest.EndTime.ToString(@"hh\:mm")</li>
+            </ul>
         </div>
         <div class="card-footer">
-            @if (!string.IsNullOrEmpty(errorMessage))
+            @if (isProcessing)
             {
-                <div class="alert alert-danger">@errorMessage</div>
-            }
-            <button class="btn btn-success w-100" @onclick="ProceedToPayment" disabled="@isProcessing">
-                @if (isProcessing)
-                {
+                <button class="btn btn-success w-100" disabled>
                     <span class="spinner-border spinner-border-sm"></span>
-                    <span>Đang tạo link thanh toán...</span>
-                }
-                else
-                {
-                    <span>Thanh toán qua PayOS</span>
-                }
-            </button>
+                    Đang xử lý, vui lòng chờ...
+                </button>
+            }
+            else
+            {
+                <button class="btn btn-success w-100" @onclick="ConfirmAndPay">
+                    Xác nhận và Thanh toán
+                </button>
+            }
         </div>
     </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger mt-3">@errorMessage</div>
+    }
 }
 else
 {
-    <div class="alert alert-danger">Không thể tải thông tin đặt sân. Vui lòng thử lại.</div>
+    <p>Đang tải thông tin đặt sân...</p>
 }
 
 
 @code {
+    // Các thuộc tính này sẽ tự động nhận giá trị từ URL
     [SupplyParameterFromQuery]
     public int CourtId { get; set; }
 
     [SupplyParameterFromQuery]
-    public string Date { get; set; }
+    public string? Date { get; set; }
 
     [SupplyParameterFromQuery]
-    public string StartTime { get; set; }
+    public string? StartTime { get; set; }
 
     [SupplyParameterFromQuery]
-    public string EndTime { get; set; }
+    public string? EndTime { get; set; }
 
-    private Court? court;
-    private DateTime bookingDate;
-    private TimeSpan startTime, endTime;
-    private decimal totalPrice;
-    private bool isLoading = true;
+    // DTO để gửi đi
+    private CreateBookingRequestDto? bookingRequest;
     private bool isProcessing = false;
     private string? errorMessage;
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        if (CourtId > 0 && !string.IsNullOrEmpty(Date) && !string.IsNullOrEmpty(StartTime) && !string.IsNullOrEmpty(EndTime))
+        try
         {
-            try
+            // Tạo đối tượng để gửi đi API tạo booking
+            bookingRequest = new()
             {
-                court = await Http.GetFromJsonAsync<Court>($"api/Courts/{CourtId}");
-                bookingDate = DateTime.Parse(Date);
-                startTime = TimeSpan.Parse(StartTime);
-                endTime = TimeSpan.Parse(EndTime);
-
-                if (court != null)
-                {
-                    var durationHours = (endTime - startTime).TotalHours;
-                    totalPrice = (decimal)durationHours * court.Price;
-                }
-            }
-            catch (Exception ex)
-            {
-                errorMessage = "Lỗi khi lấy thông tin chi tiết: " + ex.Message;
-            }
+                CourtId = this.CourtId,
+                BookingDate = DateTime.Parse(this.Date!),
+                StartTime = TimeSpan.Parse(this.StartTime!),
+                EndTime = TimeSpan.Parse(this.EndTime!)
+            };
         }
-        isLoading = false;
+        catch (Exception ex)
+        {
+            errorMessage = "Lỗi: Dữ liệu đặt sân từ URL không hợp lệ.";
+            Console.WriteLine(ex.Message);
+        }
     }
 
-    private async Task ProceedToPayment()
+    private async Task ConfirmAndPay()
     {
         isProcessing = true;
         errorMessage = null;
 
-        var bookingRequest = new CourtBookingCreateRequestDto
-        {
-            CourtId = this.CourtId,
-            BookingDate = this.bookingDate,
-            StartTime = this.startTime,
-            EndTime = this.endTime
-        };
-
         try
         {
-            // Bước 1: Tạo booking "Pending"
-            var bookingResponse = await Http.PostAsJsonAsync("api/CourtBookings", bookingRequest);
+            // BƯỚC 1: TẠO BOOKING TRONG HỆ THỐNG
+            var bookingResponse = await Http.PostAsJsonAsync("api/courtbookings", bookingRequest);
+
             if (!bookingResponse.IsSuccessStatusCode)
             {
-                errorMessage = "Đặt sân thất bại. Khung giờ này có thể đã được người khác đặt.";
+                errorMessage = $"Lỗi tạo đơn: {await bookingResponse.Content.ReadAsStringAsync()}";
                 isProcessing = false;
                 return;
             }
-            var bookingId = await bookingResponse.Content.ReadFromJsonAsync<int>();
 
-            // Bước 2: Tạo link thanh toán PayOS
-            var paymentRequestBody = new { BookingId = bookingId, Amount = totalPrice };
-            var paymentResponse = await Http.PostAsJsonAsync("api/Pay/create-payment", paymentRequestBody);
+            var newBooking = await bookingResponse.Content.ReadFromJsonAsync<CourtBookingResponse>();
+            if (newBooking == null)
+            {
+                errorMessage = "Không nhận được phản hồi booking hợp lệ từ server.";
+                isProcessing = false;
+                return;
+            }
+
+            // BƯỚC 2: DÙNG BOOKING ID ĐỂ TẠO LINK THANH TOÁN
+            var paymentRequest = new { BookingId = newBooking.Id };
+            var paymentResponse = await Http.PostAsJsonAsync("api/pay/create-payment-link", paymentRequest);
+
             if (!paymentResponse.IsSuccessStatusCode)
             {
-                errorMessage = "Không thể tạo link thanh toán.";
+                errorMessage = $"Lỗi tạo link thanh toán: {await paymentResponse.Content.ReadAsStringAsync()}";
                 isProcessing = false;
                 return;
             }
-            var payosResponseData = await paymentResponse.Content.ReadFromJsonAsync<PaymentResponseDto>();
 
-            // Bước 3: Điều hướng đến trang thanh toán
-            if (!string.IsNullOrEmpty(payosResponseData?.Data?.CheckoutUrl))
+            // BƯỚC 3: ĐỌC LINK VÀ CHUYỂN HƯỚNG
+            var paymentResult = await paymentResponse.Content.ReadFromJsonAsync<PaymentLinkResponse>();
+            if (!string.IsNullOrEmpty(paymentResult?.CheckoutUrl))
             {
-                NavigationManager.NavigateTo(payosResponseData.Data.CheckoutUrl, forceLoad: true);
+                // Chuyển hướng người dùng đến trang thanh toán của PayOS
+                NavigationManager.NavigateTo(paymentResult.CheckoutUrl, forceLoad: true);
             }
             else
             {
-                errorMessage = "Lỗi khi nhận link thanh toán từ PayOS.";
-                isProcessing = false;
+                errorMessage = "Không nhận được link thanh toán từ PayOS.";
             }
         }
         catch (Exception ex)
         {
-            errorMessage = "Đã xảy ra lỗi hệ thống: " + ex.Message;
-            isProcessing = false;
+            errorMessage = $"Đã xảy ra lỗi hệ thống: {ex.Message}";
         }
+
+        isProcessing = false;
+    }
+
+    // Các class nhỏ để hứng dữ liệu trả về từ API
+    public class CreateBookingRequestDto
+    {
+        public int CourtId { get; set; }
+        public DateTime BookingDate { get; set; }
+        public TimeSpan StartTime { get; set; }
+        public TimeSpan EndTime { get; set; }
+    }
+
+    public class CourtBookingResponse
+    {
+        public int Id { get; set; }
+    }
+
+    public class PaymentLinkResponse
+    {
+        public string? CheckoutUrl { get; set; }
+        public long OrderId { get; set; }
     }
 }

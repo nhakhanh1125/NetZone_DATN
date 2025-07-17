@@ -26,12 +26,14 @@ namespace NETZONE_BackEnd.Data
 
         public DbSet<Court> Courts { get; set; }
         public DbSet<CourtBooking> CourtBookings { get; set; }
+
         public DbSet<RecurringBookingPackage> RecurringBookingPackages { get; set; }
 
         public DbSet<Payment> Payments { get; set; }
         public DbSet<Refund> Refunds { get; set; }
 
         public DbSet<MembershipPackage> MembershipPackages { get; set; }
+        public DbSet<UserMembership> UserMemberships { get; set; }
         public DbSet<MembershipBenefit> MembershipBenefits { get; set; }
         public DbSet<RewardPoint> RewardPoints { get; set; }
         public DbSet<TransactionHistory> TransactionHistories { get; set; }
@@ -53,6 +55,7 @@ namespace NETZONE_BackEnd.Data
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<UserNotification> UserNotifications { get; set; }
         public DbSet<Achievement> Achievements { get; set; }
+
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

@@ -1,0 +1,143 @@
+﻿@page "/employee/create-customer"
+@layout EmployeeLayout
+@inject HttpClient Http
+@using NETZONE_Shared.DTOs.UserManagement
+@using System.ComponentModel.DataAnnotations
+
+<PageTitle>Tạo tài khoản khách hàng</PageTitle>
+
+<div class="page-container">
+    <h3 class="page-title">Tạo tài khoản khách hàng mới</h3>
+    <p class="page-description">Dùng cho khách hàng đăng ký trực tiếp tại trung tâm.</p>
+
+    <div class="card form-card">
+        <div class="card-body">
+            <EditForm Model="model" OnValidSubmit="HandleCreateCustomer">
+                <DataAnnotationsValidator />
+
+                @if (!string.IsNullOrEmpty(message))
+                {
+                    <div class="alert @(isSuccess ? "alert-success" : "alert-danger")" role="alert">
+                        @message
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label class="form-label">Họ và tên</label>
+                    <InputText class="form-control" @bind-Value="model.FullName" />
+                    <ValidationMessage For="@(() => model.FullName)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <InputText type="email" class="form-control" @bind-Value="model.Email" />
+                    <ValidationMessage For="@(() => model.Email)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Số điện thoại</label>
+                    <InputText class="form-control" @bind-Value="model.PhoneNumber" />
+                    <ValidationMessage For="@(() => model.PhoneNumber)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Mật khẩu</label>
+                    <InputText type="password" class="form-control" @bind-Value="model.Password" />
+                    <ValidationMessage For="@(() => model.Password)" />
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
+                    @if (isProcessing)
+                    {
+                        <span class="spinner-border spinner-border-sm"></span>
+                        <span>Đang xử lý...</span>
+                    }
+                    else
+                    {
+                        <span class="oi oi-person me-2"></span>
+                        <span>Tạo tài khoản</span>
+                    }
+                </button>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-container {
+        background-color: #F8F7FA; /* Màu nền tím rất nhạt */
+        min-height: 100vh;
+        padding: 2rem;
+    }
+
+    .page-title {
+        color: #483D8B; /* Tím đậm */
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+
+    .page-description {
+        color: #6c757d;
+        margin-bottom: 2rem;
+    }
+
+    .form-card {
+        max-width: 600px;
+        border: none;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        border-radius: 12px;
+    }
+
+    .form-control:focus {
+        border-color: #D8BFD8; /* Tím nhạt */
+        box-shadow: 0 0 0 0.25rem rgba(138, 43, 226, 0.25); /* Tím BlueViolet */
+    }
+
+    .btn-primary {
+        background-color: #8A2BE2; /* Tím BlueViolet */
+        border-color: #8A2BE2;
+        padding: 0.75rem;
+        font-weight: 600;
+    }
+
+        .btn-primary:hover {
+            background-color: #6A5ACD; /* Tím SlateBlue */
+            border-color: #6A5ACD;
+        }
+</style>
+
+@code {
+    private CreateCustomerRequestDto model = new();
+    private bool isProcessing = false;
+    private bool isSuccess = false;
+    private string message = "";
+
+    private async Task HandleCreateCustomer()
+    {
+        isProcessing = true;
+        message = "";
+
+        // Gọi đến StaffActionsController
+        var response = await Http.PostAsJsonAsync("api/StaffActions/create-customer", model);
+
+        if (response.IsSuccessStatusCode)
+        {
+            isSuccess = true;
+            var result = await response.Content.ReadFromJsonAsync<SuccessResult>();
+            message = result?.Message ?? "Tạo tài khoản khách hàng thành công!";
+            model = new(); // Reset form
+        }
+        else
+        {
+            isSuccess = false;
+            var errorResult = await response.Content.ReadFromJsonAsync<ErrorResult>();
+            message = errorResult?.Message ?? "Đã có lỗi không xác định xảy ra.";
+        }
+
+        isProcessing = false;
+    }
+
+    // Class để parse kết quả trả về
+    public class SuccessResult { public string? Message { get; set; } }
+    public class ErrorResult { public string? Message { get; set; } }
+}

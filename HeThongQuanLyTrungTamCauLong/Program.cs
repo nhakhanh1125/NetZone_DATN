@@ -1,30 +1,38 @@
-﻿using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using NETZONE_BackEnd.Data;
-using NETZONE_BackEnd.Configuration;
-using NETZONE_BackEnd.Services; 
-using NETZONE_Shared.DTOs.PayOS;
-using NETZONE_Shared.DTOs.Certificate;
-using NETZONE_Shared.DTOs.Feedback;
-using NETZONE_Shared.Models;
-using NETZONE_Shared.DTOs;
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
-using System.IdentityModel.Tokens.Jwt;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using System.Security.Claims;
-
-
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using Net.payOS;
+using Net.payOS.Types;
+using NETZONE_BackEnd.Configuration;
+using NETZONE_BackEnd.Data;
+using NETZONE_BackEnd.Services; 
+using NETZONE_Shared.DTOs;
+using NETZONE_Shared.DTOs.Feedback;
+using NETZONE_Shared.DTOs.PayOS;
+using NETZONE_Shared.Models;
 using System;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Thêm dịch vụ HttpClient để gọi PayOS API
-builder.Services.Configure<PayosConfig>(builder.Configuration.GetSection("PayOS"));
-builder.Services.AddHttpClient<PayosService>();
+builder.Services.AddSingleton<PayOS>(sp =>
+{
+    var configuration = sp.GetRequiredService<IConfiguration>();
+    string clientId = configuration["PayOS:ClientId"]!;
+    string apiKey = configuration["PayOS:ApiKey"]!;
+    string checksumKey = configuration["PayOS:ChecksumKey"]!;
+    return new PayOS(clientId, apiKey, checksumKey);
+});
+
 // CORS: Cho phép Blazor (https://localhost:7263) gọi đến API
 builder.Services.AddCors(options =>
 {
@@ -52,6 +60,33 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+
+builder.Services.AddSwaggerGen(option =>
+{
+    option.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, new OpenApiSecurityScheme
+    {
+        In = ParameterLocation.Header,
+        Description = "Vui lòng nhập Bearer token",
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        BearerFormat = "JWT",
+        Scheme = JwtBearerDefaults.AuthenticationScheme
+    });
+    option.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = JwtBearerDefaults.AuthenticationScheme
+                }
+            },
+            new string[]{}
+        }
+    });
+});
 // Repository custom
 
 

@@ -39,6 +39,28 @@ namespace NETZONE_BackEnd.Data
                 var student = new ApplicationUser { Id = Guid.NewGuid(), UserName = "student@netzone.com", Email = "student@netzone.com", FullName = "John Student", CreatedAt = DateTime.UtcNow, IsActive = true };
                 await userManager.CreateAsync(student, "Student@123");
                 await userManager.AddToRoleAsync(student, "Student");
+
+
+                var employeeEmail = "employee@netzone.com";
+                if (await userManager.FindByEmailAsync(employeeEmail) == null)
+                {
+                    var employee = new ApplicationUser
+                    {
+                        Id = Guid.NewGuid(),
+                        UserName = employeeEmail,
+                        Email = employeeEmail,
+                        FullName = "Hung Employee",
+                        CreatedAt = DateTime.UtcNow,
+                        IsActive = true
+                    };
+                    var result = await userManager.CreateAsync(employee, "Employee@123");
+                    if (result.Succeeded)
+                    {
+                        await userManager.AddToRoleAsync(employee, "Employee");
+                    }
+                }
+
+
             }
 
             // 3. Seed Course Categories
@@ -119,7 +141,13 @@ namespace NETZONE_BackEnd.Data
                 var package = new MembershipPackage { Name = "Gold", Description = "Gold benefits", Price = 200m, DurationMonths = 6, BonusPoints = 50 };
                 context.MembershipPackages.Add(package);
                 await context.SaveChangesAsync();
-                context.MembershipBenefits.Add(new MembershipBenefit { MembershipPackageId = package.Id, Description = "10% discount", Type = "Discount", Value = 0.1m });
+                context.MembershipBenefits.Add(new MembershipBenefit
+                {
+                    MembershipPackageId = package.Id,
+                    Description = "10% discount",
+                    Type = BenefitType.CourtDiscount, 
+                    Value = 0.1m
+                });
                 await context.SaveChangesAsync();
             }
             if (!context.RewardPoints.Any())

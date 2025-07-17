@@ -1,201 +1,259 @@
 ﻿@page "/admin/courts"
 @inject HttpClient Http
+@inject IJSRuntime JsRuntime
+@using NETZONE_Shared.Models
+@using System.ComponentModel.DataAnnotations
 
 <PageTitle>Quản Lý Sân</PageTitle>
 
-<h3>Quản Lý Sân</h3>
+<AuthorizeView Roles="Admin" Context="authState">
+    <Authorized>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3>Quản Lý Sân</h3>
+            <button class="btn btn-success" @onclick="ShowAddModal">
+                <span class="oi oi-plus me-2"></span> Thêm Sân Mới
+            </button>
+        </div>
 
-<button class="btn btn-primary mb-3" @onclick="ShowAddModal">
-    <i class="oi oi-plus"></i> Thêm Sân Mới
-</button>
+        @if (_courts == null)
+        {
+            <p><em>Đang tải dữ liệu...</em></p>
+        }
+        else
+        {
+            <div class="list-group">
+                @foreach (var court in _courts)
+                {
+                    <div class="list-group-item list-group-item-action d-flex align-items-center gap-3">
+                        <img src="@(backendUrl + court.ImageUrl)" alt="Ảnh sân" class="court-list-img" />
+                        <div class="flex-grow-1">
+                            <h5 class="mb-1">@court.Name</h5>
+                            <p class="mb-1 text-muted">@court.Location - @court.Price.ToString("N0") VNĐ/giờ</p>
+                        </div>
+                        <div>
+                            @if (court.IsActive)
+                            {
+                                <span class="badge bg-success">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Ngừng</span>
+                            }
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => ShowEditModal(court)">Sửa</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteCourt(court.Id)">Xóa</button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
 
-@if (_courts == null)
-{
-    <p><em>Đang tải dữ liệu...</em></p>
-}
-else
-{
-    <table class="table table-striped table-hover">
-        <thead class="thead-dark">
-            <tr>
-                <th>Tên Sân</th>
-                <th>Vị trí</th>
-                <th>Giá (vnđ/giờ)</th>
-                <th>Trạng thái</th>
-                <th style="width: 150px;">Hành động</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var court in _courts)
-            {
-                <tr>
-                    <td>@court.Name</td>
-                    <td>@court.Location</td>
-                    <td>@court.Price.ToString("N0")</td>
-                    <td>
-                        @if (court.IsActive)
-                        {
-                            <span class="badge bg-success">Đang hoạt động</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-danger">Ngừng hoạt động</span>
-                        }
-                    </td>
-                    <td>
-                        <button class="btn btn-sm btn-info" @onclick="() => ShowEditModal(court)">Sửa</button>
-                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteCourt(court.Id)">Xóa</button>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
-
-<!-- Modal Thêm/Sửa Sân (sử dụng Bootstrap) -->
-@if (_showModal)
-{
-    <div class="modal fade show" tabindex="-1" style="display: block;" role="dialog">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">@_modalTitle</h5>
-                    <button type="button" class="btn-close" @onclick="CloseModal"></button>
-                </div>
-                <div class="modal-body">
-                    <EditForm Model="@_courtModel" OnValidSubmit="HandleSave">
-                        <DataAnnotationsValidator />
-                        <div class="mb-3">
-                            <label class="form-label">Tên sân</label>
-                            <InputText class="form-control" @bind-Value="_courtModel.Name" />
-                            <ValidationMessage For="@(() => _courtModel.Name)" />
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Vị trí</label>
-                            <InputText class="form-control" @bind-Value="_courtModel.Location" />
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Giá (vnđ/giờ)</label>
-                            <InputNumber class="form-control" @bind-Value="_courtModel.Price" />
-                            <ValidationMessage For="@(() => _courtModel.Price)" />
-                        </div>
-                        <div class="form-check form-switch mb-3">
-                            <InputCheckbox class="form-check-input" @bind-Value="_courtModel.IsActive" id="isActiveSwitch" />
-                            <label class="form-check-label" for="isActiveSwitch">Đang hoạt động</label>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" @onclick="CloseModal">Hủy</button>
-                            <button type="submit" class="btn btn-primary">Lưu</button>
-                        </div>
-                    </EditForm>
+        @if (_showModal)
+        {
+            <div class="modal fade show" tabindex="-1" style="display: block;" role="dialog">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <EditForm Model="@_courtModel" OnValidSubmit="HandleSave" FormName="court-form">
+                            <DataAnnotationsValidator />
+                            <div class="modal-header">
+                                <h5 class="modal-title">@_modalTitle</h5>
+                                <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Tên sân</label>
+                                    <InputText class="form-control" @bind-Value="_courtModel.Name" />
+                                    <ValidationMessage For="@(() => _courtModel.Name)" />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Vị trí</label>
+                                    <InputText class="form-control" @bind-Value="_courtModel.Location" />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Giá (vnđ/giờ)</label>
+                                    <InputNumber class="form-control" @bind-Value="_courtModel.Price" />
+                                    <ValidationMessage For="@(() => _courtModel.Price)" />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Ảnh đại diện</label>
+                                    <InputFile class="form-control" OnChange="OnImageSelected" accept="image/*" />
+                                    @if (!string.IsNullOrEmpty(_imagePreviewUrl))
+                                    {
+                                        <img src="@_imagePreviewUrl" class="mt-2" style="max-width: 100px; border-radius: 5px;" />
+                                    }
+                                </div>
+                                <div class="form-check form-switch mb-3">
+                                    <InputCheckbox class="form-check-input" @bind-Value="_courtModel.IsActive" id="isActiveSwitch" />
+                                    <label class="form-check-label" for="isActiveSwitch">Đang hoạt động</label>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" @onclick="CloseModal">Hủy</button>
+                                <button type="submit" class="btn btn-success">Lưu</button>
+                            </div>
+                        </EditForm>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-    <div class="modal-backdrop fade show"></div>
-}
+            <div class="modal-backdrop fade show"></div>
+        }
+
+    </Authorized>
+    <NotAuthorized>
+        <p class="alert alert-warning">Bạn không có quyền truy cập chức năng này.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+<style>
+    h3 {
+        color: #1e4620;
+    }
+
+    .btn-success {
+        background-color: #28a745;
+        border-color: #28a745;
+    }
+
+    .btn-outline-primary {
+        border-color: #28a745;
+        color: #28a745;
+    }
+
+        .btn-outline-primary:hover {
+            background-color: #28a745;
+            color: white;
+        }
+
+    .court-list-img {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 8px;
+    }
+</style>
 
 
 @code {
-    private List<Court> _courts; // Biến để lưu danh sách sân
-    private Court _courtModel = new Court(); // Biến để binding cho form thêm/sửa
+    private List<Court>? _courts;
+    private Court _courtModel = new Court();
+    private IBrowserFile? _selectedImage;
+    private string? _imagePreviewUrl;
 
-    private bool _showModal = false; // Biến để điều khiển ẩn/hiện modal
+    private bool _showModal = false;
     private string _modalTitle = "";
+    private string backendUrl = "https://localhost:7168";
 
-    // Hàm này được chạy đầu tiên khi trang được tải
     protected override async Task OnInitializedAsync()
     {
         await LoadCourts();
     }
 
-    // Hàm để tải danh sách sân từ API
     private async Task LoadCourts()
     {
-        try
-        {
-            _courts = await Http.GetFromJsonAsync<List<Court>>("api/courts");
-        }
-        catch (Exception ex)
-        {
-            // Xử lý lỗi ở đây, có thể dùng một biến để hiển thị thông báo lỗi
-            Console.WriteLine($"Lỗi khi tải dữ liệu: {ex.Message}");
-        }
+        _courts = await Http.GetFromJsonAsync<List<Court>>("api/courts");
     }
 
-    // Hàm xử lý khi nhấn nút "Thêm Sân Mới"
     private void ShowAddModal()
     {
-        _courtModel = new Court { IsActive = true }; // Tạo một đối tượng sân mới
+        _courtModel = new Court { IsActive = true };
+        _selectedImage = null;
+        _imagePreviewUrl = null;
         _modalTitle = "Thêm Sân Mới";
-        _showModal = true; // Hiện modal
+        _showModal = true;
     }
 
-    // Hàm xử lý khi nhấn nút "Sửa"
     private void ShowEditModal(Court courtToEdit)
     {
-        // Tạo một bản sao của đối tượng để tránh sửa trực tiếp trên bảng
         _courtModel = new Court
         {
             Id = courtToEdit.Id,
             Name = courtToEdit.Name,
             Location = courtToEdit.Location,
             Price = courtToEdit.Price,
-            IsActive = courtToEdit.IsActive
+            IsActive = courtToEdit.IsActive,
+            ImageUrl = courtToEdit.ImageUrl
         };
+        _selectedImage = null;
+        _imagePreviewUrl = !string.IsNullOrEmpty(courtToEdit.ImageUrl) ? (backendUrl + courtToEdit.ImageUrl) : null;
         _modalTitle = $"Sửa Sân: {courtToEdit.Name}";
         _showModal = true;
     }
 
-    // Hàm để đóng modal
     private void CloseModal()
     {
         _showModal = false;
     }
 
-    // Hàm xử lý khi nhấn nút "Lưu" trong modal
+    private async Task OnImageSelected(InputFileChangeEventArgs e)
+    {
+        _selectedImage = e.File;
+        if (_selectedImage != null)
+        {
+            // Tăng giới hạn kích thước file cho phép lên 5MB
+            long maxFileSize = 5 * 1024 * 1024;
+            var buffer = new byte[_selectedImage.Size];
+            await _selectedImage.OpenReadStream(maxAllowedSize: maxFileSize).ReadAsync(buffer);
+            _imagePreviewUrl = $"data:{_selectedImage.ContentType};base64,{Convert.ToBase64String(buffer)}";
+        }
+    }
+
     private async Task HandleSave()
     {
-        HttpResponseMessage response;
-        if (_courtModel.Id == 0) // Nếu Id = 0, nghĩa là thêm mới
+        using var content = new MultipartFormDataContent();
+        content.Add(new StringContent(_courtModel.Name ?? ""), "Name");
+        content.Add(new StringContent(_courtModel.Location ?? ""), "Location");
+        content.Add(new StringContent(_courtModel.Price.ToString()), "Price");
+        content.Add(new StringContent(_courtModel.IsActive.ToString()), "IsActive");
+        content.Add(new StringContent(_courtModel.Id.ToString()), "Id");
+
+        if (_selectedImage != null)
         {
-            response = await Http.PostAsJsonAsync("api/courts", _courtModel);
+            // Tăng giới hạn kích thước file cho phép lên 5MB 
+            long maxFileSize = 5 * 1024 * 1024;
+            var fileContent = new StreamContent(_selectedImage.OpenReadStream(maxAllowedSize: maxFileSize));
+            content.Add(content: fileContent, name: "imageFile", fileName: _selectedImage.Name);
         }
-        else // Ngược lại, là cập nhật
+
+        HttpResponseMessage response;
+        if (_courtModel.Id == 0) // Thêm mới
         {
-            response = await Http.PutAsJsonAsync($"api/courts/{_courtModel.Id}", _courtModel);
+            response = await Http.PostAsync("api/courts", content);
+        }
+        else // Cập nhật
+        {
+            var request = new HttpRequestMessage(HttpMethod.Put, $"api/courts/{_courtModel.Id}")
+            {
+                Content = content
+            };
+            response = await Http.SendAsync(request);
         }
 
         if (response.IsSuccessStatusCode)
         {
-            CloseModal(); // Đóng modal
-            await LoadCourts(); // Tải lại danh sách sân
+            CloseModal();
+            await LoadCourts();
         }
         else
         {
-            // Xử lý lỗi khi lưu thất bại
             Console.WriteLine("Lưu thất bại!");
         }
     }
-    
-    // Hàm xử lý khi nhấn nút "Xóa"
+
     private async Task DeleteCourt(int courtId)
     {
-        // Chỗ này bạn có thể thay thế bằng một modal xác nhận của Bootstrap cho đẹp hơn
-        // Tạm thời dùng confirm của trình duyệt cho đơn giản
-        // bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc chắn muốn xóa sân này?");
-        // if (confirmed)
-        // {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc chắn muốn xóa sân này? Thao tác này không thể hoàn tác.");
+        if (confirmed)
+        {
             var response = await Http.DeleteAsync($"api/courts/{courtId}");
             if (response.IsSuccessStatusCode)
             {
-                await LoadCourts(); // Tải lại danh sách
+                await LoadCourts();
             }
             else
             {
-                // Xử lý lỗi khi xóa thất bại
                 Console.WriteLine("Xóa thất bại!");
             }
-        // }
+        }
     }
 }
