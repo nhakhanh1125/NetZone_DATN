@@ -1,16 +1,18 @@
 ﻿@page "/inbox"
 @attribute [Authorize]
 
+@using NetZone_FrontEnd.Pages.Profile
 @using NetZone_FrontEnd.Services
 @using NETZONE_Shared.DTOs
 @inject INotificationService NotificationService
 
-<PageTitle>Hộp thư đến</PageTitle>
+<ProfileNav />
+@* <PageTitle>Hộp thư đến</PageTitle> *@
 
 <div class="inbox-page-wrapper">
-    <div class="page-header-container">
+    @* <div class="page-header-container">
         <h3 class="page-title"><i class="fas fa-envelope me-3"></i> Hộp thư đến</h3>
-    </div>
+    </div> *@
 
     @if (isLoading)
     {

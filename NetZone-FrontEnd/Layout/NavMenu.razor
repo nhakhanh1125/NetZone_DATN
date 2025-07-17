@@ -109,19 +109,6 @@ HLV
         </div>
     </div>
 
-    <div @onclick="ToggleNavMenu">
-        <nav>
-
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-                </NavLink>
-            </div>
-
-        </nav>
-    </div>
-
-
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="coach/my-classes">
                 <span class="oi oi-briefcase" aria-hidden="true"></span> Các Lớp Của Tôi
@@ -144,31 +131,17 @@ HLV
             </button>
         </div>
     </div>
-
-
-
     <div @onclick="ToggleNavMenu">
         <nav>
             <div class="nav-item px-3">
-                <NavLink class="nav-link" href="course-categories">
-                    <span class="oi oi-spreadsheet" aria-hidden="true"></span> Quản lý danh mục
+                <NavLink class="nav-link" href="/admin/courts">
+                    <span class="oi oi-spreadsheet" aria-hidden="true"></span> Quản Lý Sân
                 </NavLink>
             </div>
-
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="course">
                     <span class="oi oi-spreadsheet" aria-hidden="true"></span> Quản lý khóa học
                 </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="admin/registrations">
-                    <span class="oi oi-task" aria-hidden="true"></span> Quản lý Đăng ký
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-            <NavLink class="nav-link" href="admin/classes">
-                <span class="oi oi-project" aria-hidden="true"></span> Quản lý Lịch học
-            </NavLink>
             </div>
        
             <div class="nav-item px-3">
@@ -181,11 +154,7 @@ HLV
                     <span class="oi oi-bullhorn" aria-hidden="true"></span> Gửi Thông Báo
                 </NavLink>
             </div>
-            <div>
-                <NavLink class="nav-link" href="/court-schedule">
-                    <span class="oi oi-calendar"></span> Lịch Đặt Sân
-                </NavLink>
-            </div>
+
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="usermanagement">
                     <span class="oi oi-list-rich" aria-hidden="true"></span> Quản lý Người dùng
@@ -206,11 +175,7 @@ HLV
                     <i class="fas fa-gift me-2" aria-hidden="true"></i>  Quản lý gói thành viên
                 </NavLink>
             </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/admin/courts">
-                    <span class="oi oi-spreadsheet" aria-hidden="true"></span> Quản Lý Sân
-                </NavLink>
-            </div>
+       
 
         </nav>
     </div>
@@ -239,8 +204,13 @@ Nhân Viên
         <nav>
 
             <div class="nav-item px-3">
-                <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+                <NavLink class="nav-link" href="/employee/create-customer" Match="NavLinkMatch.All">
+                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Tạo tài khoản người dùng 
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/employee/offline-booking" Match="NavLinkMatch.All">
+                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Đạt sân
                 </NavLink>
             </div>
 

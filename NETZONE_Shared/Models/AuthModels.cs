@@ -46,15 +46,32 @@ namespace NETZONE_Shared.Models
         public string Password { get; set; }
     }
 
-    [NotMapped]
+    public class UserProfileDto
+    {
+        public Guid Id { get; set; }
+        public string FullName { get; set; }
+        public string Email { get; set; }
+        public string PhoneNumber { get; set; }
+        public string Gender { get; set; }
+        public DateTime? DateOfBirth { get; set; }
+        public string Address { get; set; }
+        public string City { get; set; }
+        public string Country { get; set; }
+        public string AvatarUrl { get; set; }
+        public string RoleName { get; set; }
+    }
     public class UpdateProfileModel
     {
-        public string FullName { get; set; } = "";
-        public string? Gender { get; set; }
-        public DateTime? DateOfBirth { get; set; }
-        public string Email { get; set; } = "";
-        public string? PhoneNumber { get; set; }
+        [Required] public string FullName { get; set; }
+        [Required, EmailAddress] public string Email { get; set; }
+        [Phone] public string PhoneNumber { get; set; }
+        [Required] public string Gender { get; set; }
+        [Required] public DateTime? DateOfBirth { get; set; }
+        public string Address { get; set; }
+        public string City { get; set; }
+        public string Country { get; set; }
     }
+
     [NotMapped]
     public class RegisterModel
     {
@@ -77,16 +94,6 @@ namespace NETZONE_Shared.Models
         public List<string> PhoneNumbers { get; set; } = new();
         public List<string> Addresses { get; set; } = new();
     }
-    public class UserProfileDto
-    {
-        public Guid Id { get; set; }
-        public string FullName { get; set; } = "";
-        public string? Gender { get; set; }
-        public string? AvatarUrl { get; set; }
-        public DateTime? DateOfBirth { get; set; }
-        public string Email { get; set; } = "";
-        public string? PhoneNumber { get; set; }
-        public string? RoleName { get; set; }
-    }
+  
 
 }

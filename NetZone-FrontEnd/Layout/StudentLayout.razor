@@ -6,7 +6,7 @@
 @inject ILocalStorageService localStorage
 @inject CustomAuthStateProvider authProvider
 @inject IJSRuntime JSRuntime
-@inject HttpClient Http  
+@inject HttpClient Http
 <div class="page">
     <main>
         <nav class="navbar navbar-expand-lg navbar-dark shadow px-3" style="background-color: #b2ebf2;">
@@ -39,7 +39,6 @@
                         <li class="nav-item">
                             <NavLink class="nav-link text-dark fw-semibold" href="/send-feedback" Match="NavLinkMatch.Prefix">Liên hệ</NavLink>
                         </li>
-                       
                     </ul>
 
                     <!-- Auth Section -->
@@ -71,10 +70,10 @@
                                                 <div class="text-muted">@authContext.User.FindFirst("Email")?.Value</div>
                                             </div>
                                             <ul class="list-unstyled m-0 p-2">
-                                                <li><a class="user-link" href="/profile">👤 Trang cá nhân</a></li>
-                                                <li><a class="user-link" href="/change-password">⏩ Đổi mật khẩu</a></li>
-                                                <li><a class="user-link" href="/send-feedback">❤️ Phản hồi</a></li>
-                                                <li><a class="user-link" href="/inbox">🔔 Thông báo</a></li>
+                                                <li><a class="user-link" href="profile"><i class="fas fa-user"></i> Hồ sơ</a></li>
+                                                <li><a class="user-link" href="/my-schedules"><i class="fas fa-comment"></i> Lịch học của tôi</a></li>
+                                                <li><a class="user-link" href="inbox"><i class="fas fa-bell"></i> Thông báo</a></li>
+                                                <li><a class="user-link" href="/support/mytickets"><i class="fas fa-life-ring"></i> Hỗ trợ</a></li>
                                             </ul>
                                             <div class="border-top p-3">
                                                 <a href="#" class="text-danger fw-semibold" @onclick="Logout">Đăng xuất ⮕</a>
@@ -125,9 +124,9 @@
         transition: background 0.2s;
     }
 
-    .user-link:hover {
-        background-color: #333;
-    }
+        .user-link:hover {
+            background-color: #333;
+        }
 
     .notification-badge {
         position: absolute;

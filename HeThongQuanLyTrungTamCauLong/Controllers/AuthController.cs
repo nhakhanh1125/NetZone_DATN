@@ -26,7 +26,7 @@ namespace ASM.API.Controllers
 
 
         // Trong AuthController:
-        private readonly IWebHostEnvironment _environment;
+        private readonly IWebHostEnvironment _env;
 
         public AuthController(
             UserManager<ApplicationUser> userManager,
@@ -40,8 +40,52 @@ namespace ASM.API.Controllers
             _signInManager = signInManager;
             _configuration = configuration;
             _context = context;
-            _environment = environment;           // ← gán vào field
+            _env = environment;           // ← gán vào field
             _emailSender = emailSender;
+        }
+
+
+        [Authorize]
+        [HttpGet("profile")]
+        public async Task<IActionResult> GetProfile()
+        {
+            var user = await GetCurrentUserAsync();
+            if (user == null) return Unauthorized();
+
+            var roles = await _userManager.GetRolesAsync(user);
+            return Ok(new UserProfileDto
+            {
+                FullName = user.FullName,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                Gender = user.Gender,
+                DateOfBirth = user.DateOfBirth,
+                AvatarUrl = user.AvatarUrl
+            });
+        }
+
+        [Authorize]
+        [HttpPut("update-profile")]
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileModel model)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var user = await GetCurrentUserAsync();
+            if (user == null) return Unauthorized();
+
+            // cập nhật các trường
+            user.FullName = model.FullName;
+            user.PhoneNumber = model.PhoneNumber;
+            user.Gender = model.Gender;
+            user.DateOfBirth = model.DateOfBirth;
+            user.AvatarUrl = model.AvatarUrl;
+
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            return Ok(new { message = "Cập nhật hồ sơ thành công." });
         }
 
         [Authorize]
@@ -49,33 +93,54 @@ namespace ASM.API.Controllers
         public async Task<IActionResult> UploadAvatar(IFormFile avatar)
         {
             if (avatar == null || avatar.Length == 0)
-                return BadRequest("Chưa chọn file.");
+                return BadRequest(new { message = "Chưa chọn file." });
 
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userId))
-                return Unauthorized();
+            var user = await GetCurrentUserAsync();
+            if (user == null) return Unauthorized();
 
-            // Đường dẫn wwwroot/uploads/avatars
-            var uploadsFolder = Path.Combine(_environment.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"), "uploads", "avatars");
-            if (!Directory.Exists(uploadsFolder))
-                Directory.CreateDirectory(uploadsFolder);
-
+            var uploads = Path.Combine(_env.WebRootPath, "uploads", "avatars");
+            Directory.CreateDirectory(uploads);
             var ext = Path.GetExtension(avatar.FileName);
-            var fileName = $"{userId}{ext}";
-            var filePath = Path.Combine(uploadsFolder, fileName);
+            var fileName = $"{user.Id}{ext}";
+            var path = Path.Combine(uploads, fileName);
 
-            await using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await avatar.CopyToAsync(stream);
-            }
+            using var stream = new FileStream(path, FileMode.Create);
+            await avatar.CopyToAsync(stream);
 
-            // Cập nhật URL trong DB
-            var user = await _userManager.FindByIdAsync(userId);
             user.AvatarUrl = $"/uploads/avatars/{fileName}";
             await _userManager.UpdateAsync(user);
 
-            return Ok(user.AvatarUrl);
+            return Ok(new { AvatarUrl = user.AvatarUrl });
         }
+
+        // helper lấy user hiện tại
+        private Task<ApplicationUser> GetCurrentUserAsync()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            return _userManager.FindByIdAsync(userId);
+        }
+
+        // DTOs
+        public class UserProfileDto
+        {
+            public string FullName { get; set; }
+            public string Email { get; set; }
+            public string PhoneNumber { get; set; }
+            public string Gender { get; set; }
+            public DateTime? DateOfBirth { get; set; }
+            public string AvatarUrl { get; set; }
+        }
+
+        public class UpdateProfileModel
+        {
+            [Required] public string FullName { get; set; }
+            [Required][EmailAddress] public string Email { get; set; }
+            [Phone] public string PhoneNumber { get; set; }
+            [Required] public string Gender { get; set; }
+            [Required] public DateTime? DateOfBirth { get; set; }
+            public string AvatarUrl { get; set; }
+        }
+
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterModel model)
         {
@@ -160,94 +225,6 @@ namespace ASM.API.Controllers
         // Lấy thông tin cá nhân của user hiện tại
         // DTO để trả về thông tin profile
     
-        [Authorize]
-        [HttpGet("profile")]
-        public async Task<IActionResult> GetProfile()
-        {
-            // 1. Lấy claim NameIdentifier hoặc sub
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)
-                              ?? User.FindFirst(JwtRegisteredClaimNames.Sub);
-            if (userIdClaim is null)
-            {
-                return Unauthorized(new { message = "Token không chứa user id." });
-            }
-
-            // 2. Parse Guid an toàn
-            if (!Guid.TryParse(userIdClaim.Value, out var userId))
-            {
-                return Unauthorized(new { message = "User id không hợp lệ trong token." });
-            }
-
-            // 3. Lấy user từ database
-            var user = await _userManager.FindByIdAsync(userId.ToString());
-            if (user is null)
-            {
-                return NotFound(new { message = "User không tồn tại." });
-            }
-
-            // 4. Lấy role (nếu có)
-            var roles = await _userManager.GetRolesAsync(user);
-            var roleName = roles.FirstOrDefault();
-
-            // 5. Map sang DTO và trả về
-            var profile = new UserProfileDto
-            {
-                Id = user.Id,
-                FullName = user.FullName ?? "",
-                Email = user.Email ?? "",
-                AvatarUrl = user.AvatarUrl ,
-                PhoneNumber = user.PhoneNumber,
-                Gender = user.Gender,
-                DateOfBirth = user.DateOfBirth,
-                RoleName = roleName
-            };
-
-            return Ok(profile);
-        }
-
-
-
-        // Cập nhật thông tin cá nhân
-        [Authorize]
-        [HttpPut("UpdateProfile")]
-        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileModel model)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)
-                            ?? User.FindFirst(JwtRegisteredClaimNames.Sub);
-            if (userId is null)
-            {
-                return Unauthorized(new { message = "Token không chứa user id." });
-            }
-            var user = await _userManager.FindByIdAsync(userId.Value);
-            if (user == null)
-                return NotFound();
-
-            // Kiểm tra trùng email
-            var existingUser = await _userManager.FindByEmailAsync(model.Email);
-            if (existingUser != null && existingUser.Id != user.Id)
-                return BadRequest(new { message = "Email đã tồn tại." });
-            if (ModelState.IsValid)
-            {
-                user.FullName = model.FullName;
-                user.Email = model.Email;
-                user.Gender = model.Gender;
-                user.DateOfBirth = model.DateOfBirth;
-
-                user.PhoneNumber = model.PhoneNumber;
-            }
-            else
-            {
-                return BadRequest(ModelState);
-            }
-            var result = await _userManager.UpdateAsync(user);
-            if (!result.Succeeded)
-                return BadRequest(result.Errors);
-
-            return Ok(new { message = "Thông tin cá nhân đã được cập nhật thành công." });
-        }
 
         // Đổi mật khẩu
         [HttpPost("changepassword")]

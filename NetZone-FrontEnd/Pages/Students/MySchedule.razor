@@ -1,10 +1,11 @@
 ﻿@page "/my-schedules"
 @attribute [Authorize(Roles = "Student")]
 
+@using NetZone_FrontEnd.Pages.Profile
 @using NetZone_FrontEnd.Services
 @using NETZONE_Shared.DTOs
 @inject IScheduleService ScheduleService
-
+<ProfileNav />
 <PageTitle>Lịch học của tôi</PageTitle>
 
 <h3>Lịch học của tôi</h3>
