@@ -1,173 +1,163 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options; 
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Net.payOS;
+using Net.payOS.Types;
 using NETZONE_BackEnd.Data;
-using NETZONE_BackEnd.Services;
-using NETZONE_Shared.DTOs.PayOS; 
+using NETZONE_Shared.DTOs.CourtBooking;
+using NETZONE_Shared.DTOs.PayOS;
 using NETZONE_Shared.Models;
-using NETZONE_BackEnd.Configuration;
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Linq;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-[Route("api/[controller]")]
+namespace NETZONE_BackEnd.Controllers;
+
+[Route("api/pay")]
 [ApiController]
 public class PayController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
-    private readonly PayosService _payosService;
-    private readonly PayosConfig _payosConfig; // << THÊM DÒNG NÀY: Khai báo biến để giữ cấu hình >>
     private readonly ILogger<PayController> _logger;
+    private readonly PayOS _payOS;
+    private readonly string _returnUrl;
+    private readonly string _checksumKey;
+    private readonly UserManager<ApplicationUser> _userManager;
 
     public PayController(
-        ApplicationDbContext context,
-        PayosService payosService,
-        IOptions<PayosConfig> payosConfigOptions, // << THAY ĐỔI: Nhận IOptions<PayosConfig> >>
-        ILogger<PayController> logger)
+       ApplicationDbContext context,
+       ILogger<PayController> logger,
+       IConfiguration configuration,
+       UserManager<ApplicationUser> userManager) 
     {
         _context = context;
-        _payosService = payosService;
-        _payosConfig = payosConfigOptions.Value; // << THAY ĐỔI: Gán giá trị cấu hình >>
         _logger = logger;
+        _returnUrl = configuration["PayOS:ReturnUrl"];
+        _userManager = userManager; 
+
+        string clientId = configuration["PayOS:ClientId"];
+        string apiKey = configuration["PayOS:ApiKey"];
+        string checksumKey = configuration["PayOS:ChecksumKey"];
+        _payOS = new PayOS(clientId, apiKey, checksumKey);
     }
 
-    // DTO cho request tạo thanh toán từ Frontend
-    public class PayosCreatePaymentRequestDto
-    {
-        public int BookingId { get; set; }
-        public decimal Amount { get; set; }
-    }
-
-
-    // POST: api/Pay/create-payment - Tạo yêu cầu thanh toán PayOS (gọi từ Frontend)
-    [HttpPost("create-payment")]
+    [HttpPost("create-payment-link")]
     [Authorize]
-    public async Task<ActionResult<PaymentResponseDto>> CreatePayment([FromBody] PayosCreatePaymentRequestDto requestDto)
+    public async Task<ActionResult<CreatePaymentLinkResponseDto>> CreatePaymentLink([FromBody] CreatePaymentLinkRequestDto requestDto)
     {
-        if (requestDto.Amount <= 0 || requestDto.BookingId <= 0)
+        var booking = await _context.CourtBookings
+            .Include(b => b.Court)
+            .FirstOrDefaultAsync(b => b.Id == requestDto.BookingId);
+
+        if (booking == null) return NotFound("Booking không tồn tại.");
+        if (booking.Status != BookingStatus.Pending) return BadRequest("Booking không ở trạng thái chờ thanh toán.");
+
+        try
         {
-            return BadRequest("Số tiền hoặc Booking ID không hợp lệ.");
-        }
+            var items = new List<ItemData> { new ItemData(booking.Court.Name, 1, (int)booking.Price) };
+            var paymentData = new PaymentData(booking.Id, (int)booking.Price, $"TT don #{booking.Id}", items, _returnUrl, _returnUrl);
 
-        var booking = await _context.CourtBookings.FindAsync(requestDto.BookingId);
-        if (booking == null || booking.Status != BookingStatus.Pending)
-        {
-            return BadRequest("Booking không tồn tại hoặc không ở trạng thái chờ thanh toán.");
-        }
+            CreatePaymentResult paymentResult = await _payOS.createPaymentLink(paymentData);
 
-        long orderCode = booking.Id;
-
-        var description = $"Thanh toan dat san #{booking.Id}";
-        var bookingName = $"Dat san #{booking.Id} - {booking.BookingDate.ToShortDateString()}";
-
-        // Chuẩn bị CreatePaymentRequestDto cho PayOS Service
-        var payosRequest = new CreatePaymentRequestDto
-        {
-            OrderCode = orderCode,
-            Amount = (long)requestDto.Amount,
-            Description = description,
-            CancelUrl = _payosConfig.ReturnUrl + "?status=cancelled&orderCode=" + orderCode, // << THAY ĐỔI: Sử dụng _payosConfig >>
-            ReturnUrl = _payosConfig.ReturnUrl + "?status=success&orderCode=" + orderCode,   // << THAY ĐỔI: Sử dụng _payosConfig >>
-            WebhookUrl = _payosConfig.WebhookUrl,                                           // << THAY ĐỔI: Sử dụng _payosConfig >>
-            Items = new List<Item> { new Item { Name = bookingName, Quantity = 1, Price = (long)requestDto.Amount } },
-            // Thêm thông tin người mua nếu có từ User (lấy từ booking.User hoặc từ Claims)
-        };
-
-        var payosResponse = await _payosService.CreatePaymentLink(payosRequest);
-
-        if (payosResponse.Code == "00" && payosResponse.Data != null)
-        {
-            // Cập nhật PayosPaymentId và PayosPaymentLink vào booking
-            booking.PayosPaymentId = payosResponse.Data.OrderCode.ToString();
-            booking.PayosPaymentLink = payosResponse.Data.CheckoutUrl; // Bây giờ CheckoutUrl đã có trong DTO
-            booking.PayosOrderStatus = payosResponse.Data.Status;     // Bây giờ Status đã có trong DTO
-
-            _context.Entry(booking).State = EntityState.Modified;
+            booking.PayosPaymentLink = paymentResult.checkoutUrl;
             await _context.SaveChangesAsync();
 
-            return Ok(payosResponse);
+            var response = new CreatePaymentLinkResponseDto
+            {
+                CheckoutUrl = paymentResult.checkoutUrl,
+                OrderId = paymentResult.orderCode
+            };
+            return Ok(response);
         }
-        else
+        catch (Exception ex)
         {
-            _logger.LogError($"Failed to create PayOS payment link for booking {booking.Id}: {payosResponse.Desc}");
-            return StatusCode(500, payosResponse);
+            _logger.LogError(ex, "Lỗi khi tạo link thanh toán PayOS cho booking ID: {BookingId}", booking.Id);
+            return StatusCode(500, new { message = "Lỗi hệ thống khi tạo link thanh toán.", error = ex.Message });
         }
     }
 
-    // POST: api/Pay/payos-webhook - Endpoint nhận Webhook/IPN từ PayOS
-    [HttpPost("payos-webhook")]
-    public async Task<IActionResult> HandlePayosWebhook()
+    // membership
+    public class MembershipPaymentRequestDto { public int PackageId { get; set; } }
+
+    // Thêm phương thức API này vào PayController
+    [HttpPost("create-membership-payment")]
+    [Authorize]
+    public async Task<ActionResult<CreatePaymentResult>> CreateMembershipPayment([FromBody] MembershipPaymentRequestDto request)
     {
-        // PayOS gửi webhook dưới dạng JSON body
-        string rawBody;
-        using (var reader = new StreamReader(Request.Body, leaveOpen: true))
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var user = await _userManager.FindByIdAsync(userId);
+        var package = await _context.MembershipPackages.FindAsync(request.PackageId);
+        if (package == null) return NotFound("Gói membership không tồn tại.");
+
+        // Tạo một đơn hàng tạm thời, hoặc dùng một logic tạo orderCode duy nhất
+        int orderCode = (int)DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+        try
         {
-            rawBody = await reader.ReadToEndAsync();
+            var items = new List<ItemData> { new ItemData(package.Name, 1, (int)package.Price) };
+            var paymentData = new PaymentData(orderCode, (int)package.Price, $"Mua goi {package.Name}", items, _returnUrl, _returnUrl);
+            CreatePaymentResult paymentResult = await _payOS.createPaymentLink(paymentData);
+
+            // Lưu lại thông tin đơn hàng/thanh toán đang chờ
+            // Ví dụ: bạn có thể tạo một bản ghi UserMembership với trạng thái "Pending"
+
+            return Ok(paymentResult);
         }
-
-        // Lấy signature từ header
-        if (!Request.Headers.TryGetValue("x-payos-signature", out var signatureHeader))
+        catch (Exception ex)
         {
-            _logger.LogWarning("Webhook received without x-payos-signature header.");
-            return BadRequest("Missing signature header.");
+            _logger.LogError(ex, "Lỗi khi tạo link thanh toán cho membership.");
+            return StatusCode(500, ex.Message);
         }
-        string payosSignature = signatureHeader.ToString();
+    }
 
-        // Xác thực chữ ký
-        if (!_payosService.VerifyWebhookSignature(rawBody, payosSignature))
+
+    [HttpPost("webhook")]
+    [AllowAnonymous]
+    public async Task<IActionResult> HandlePayosWebhook([FromBody] WebhookType webhookBody)
+    {
+        try
         {
-            _logger.LogWarning($"Invalid PayOS webhook signature. RawBody: {rawBody}");
-            return Unauthorized("Invalid webhook signature.");
-        }
+            WebhookData webhookData = _payOS.verifyPaymentWebhookData(webhookBody);
 
-        // Phân tích dữ liệu webhook
-        var webhookData = JsonSerializer.Deserialize<WebhookDataDto>(rawBody);
-
-        if (webhookData?.Data?.OrderCode == null) // Kiểm tra Data.OrderCode trong webhook
-        {
-            _logger.LogWarning("Webhook data missing OrderCode in Data field.");
-            return BadRequest("Missing OrderCode in webhook data.");
-        }
-
-        long bookingId = webhookData.Data.OrderCode.Value;
-
-        var booking = await _context.CourtBookings.FindAsync((int)bookingId);
-        if (booking == null)
-        {
-            _logger.LogWarning($"Webhook received for non-existent booking ID: {bookingId}");
-            return NotFound("Booking not found.");
-        }
-
-        // Cập nhật trạng thái booking dựa trên webhook từ PayOS
-        booking.PayosOrderStatus = webhookData.Data.Status; // Lưu trạng thái từ webhook
-        booking.PayosWebhookStatus = "COMPLETED"; // Đánh dấu webhook đã được xử lý thành công
-        booking.PayosTransactionId = webhookData.Data.PaymentLinkId.ToString(); // Hoặc trường khác nếu có transactionId cụ thể
-
-        if (webhookData.Data.Status == "PAID")
-        {
-            if (booking.Status != BookingStatus.Confirmed) // Tránh cập nhật nhiều lần
+            if (webhookData.code == "00") // Thanh toán thành công
             {
-                booking.Status = BookingStatus.Confirmed;
-                // Chuyển đổi Unix timestamp (ms) sang DateTime
-                booking.PayosPaidAt = DateTimeOffset.FromUnixTimeMilliseconds(webhookData.Data.TransactionDateTime ?? 0).DateTime;
-                _logger.LogInformation($"Booking {booking.Id} confirmed via PayOS webhook.");
+                var booking = await _context.CourtBookings.FindAsync((int)webhookData.orderCode);
+                if (booking != null && booking.Status == BookingStatus.Pending)
+                {
+                    // Cập nhật trạng thái booking
+                    booking.Status = BookingStatus.Confirmed;
+                    booking.PayosOrderStatus = "PAID";
+                    booking.PayosPaidAt = DateTime.UtcNow;
+
+                    // TÌM VÀ CẬP NHẬT TRANSACTIONHISTORY ĐÃ CÓ
+                    var existingTransaction = await _context.TransactionHistories
+                        .FirstOrDefaultAsync(t => t.CourtBookingId == booking.Id);
+
+                    if (existingTransaction != null)
+                    {
+                        existingTransaction.Type = "CourtBookingOnline";
+                        existingTransaction.Description = $"Thanh toán online PayOS cho booking #{booking.Id}";
+                        existingTransaction.PaymentMethod = "PayOS";
+                        existingTransaction.TransactionDate = DateTime.UtcNow;
+                    }
+
+                    await _context.SaveChangesAsync();
+                }
             }
+            return Ok();
         }
-        else if (webhookData.Data.Status == "CANCELLED" || webhookData.Data.Status == "EXPIRED")
+        catch (Exception ex)
         {
-            if (booking.Status != BookingStatus.Cancelled) // Tránh cập nhật nhiều lần
-            {
-                booking.Status = BookingStatus.Cancelled;
-                _logger.LogInformation($"Booking {booking.Id} cancelled/expired via PayOS webhook.");
-            }
+            _logger.LogError(ex, "Lỗi khi xử lý webhook từ PayOS.");
+            return BadRequest();
         }
-
-        _context.Entry(booking).State = EntityState.Modified;
-        await _context.SaveChangesAsync();
-
-        return Ok(new { success = true, message = "Webhook processed successfully." });
     }
 }

@@ -7,91 +7,98 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Hosting;
+using System.IO;
 
 [Route("api/[controller]")]
 [ApiController]
 public class CourtsController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
+    private readonly IWebHostEnvironment _environment;
 
-    public CourtsController(ApplicationDbContext context)
+    public CourtsController(ApplicationDbContext context, IWebHostEnvironment environment)
     {
         _context = context;
+        _environment = environment;
     }
 
-    // GET: api/courts - Lấy danh sách tất cả sân
+    // GET: api/courts
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Court>>> GetCourts()
     {
         return await _context.Courts.ToListAsync();
     }
 
-    // GET: api/courts/5 - Lấy một sân theo ID
+    // GET: api/courts/5
     [HttpGet("{id}")]
     public async Task<ActionResult<Court>> GetCourt(int id)
-    {
-        var court = await _context.Courts.FindAsync(id);
-
-        if (court == null)
-        {
-            return NotFound(); // Không tìm thấy sân
-        }
-
-        return court;
-    }
-
-    // POST: api/courts - Tạo một sân mới
-    [HttpPost]
-    public async Task<ActionResult<Court>> CreateCourt(Court court)
-    {
-        court.IsActive = true;
-        _context.Courts.Add(court);
-        await _context.SaveChangesAsync();
-        return CreatedAtAction(nameof(GetCourt), new { id = court.Id }, court);
-    }
-
-    // PUT: api/courts/5 - Cập nhật một sân
-    [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateCourt(int id, Court court)
-    {
-        if (id != court.Id)
-        {
-            return BadRequest();
-        }
-        _context.Entry(court).State = EntityState.Modified;
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            if (!_context.Courts.Any(e => e.Id == id))
-            {
-                return NotFound();
-            }
-            else
-            {
-                throw;
-            }
-        }
-        return NoContent();
-    }
-
-    // DELETE: api/courts/5 - Xóa một sân
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteCourt(int id)
     {
         var court = await _context.Courts.FindAsync(id);
         if (court == null)
         {
             return NotFound();
         }
+        return court;
+    }
+
+    // POST: api/courts
+    [HttpPost]
+    public async Task<ActionResult<Court>> CreateCourt([FromForm] Court court, IFormFile? imageFile)
+    {
+        if (imageFile != null)
+        {
+            var imageUrl = await SaveImage(imageFile);
+            court.ImageUrl = imageUrl;
+        }
+        court.IsActive = true;
+        _context.Courts.Add(court);
+        await _context.SaveChangesAsync();
+        return CreatedAtAction(nameof(GetCourt), new { id = court.Id }, court);
+    }
+
+    // PUT: api/courts/5
+    [HttpPut("{id}")]
+    public async Task<IActionResult> UpdateCourt(int id, [FromForm] Court court, IFormFile? imageFile)
+    {
+        if (id != court.Id) return BadRequest();
+        var existingCourt = await _context.Courts.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+        if (existingCourt == null) return NotFound();
+
+        existingCourt.Name = court.Name;
+        existingCourt.Location = court.Location;
+        existingCourt.Price = court.Price;
+        existingCourt.IsActive = court.IsActive;
+
+        if (imageFile != null)
+        {
+            if (!string.IsNullOrEmpty(existingCourt.ImageUrl))
+            {
+                DeleteImage(existingCourt.ImageUrl);
+            }
+            existingCourt.ImageUrl = await SaveImage(imageFile);
+        }
+        _context.Entry(existingCourt).State = EntityState.Modified;
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
+    // DELETE: api/courts/5
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteCourt(int id)
+    {
+        var court = await _context.Courts.FindAsync(id);
+        if (court == null) return NotFound();
+        if (!string.IsNullOrEmpty(court.ImageUrl))
+        {
+            DeleteImage(court.ImageUrl);
+        }
         _context.Courts.Remove(court);
         await _context.SaveChangesAsync();
         return NoContent();
     }
 
-   
+    // GET: api/Courts/schedule
     [HttpGet("schedule")]
     public async Task<ActionResult<DailyCourtScheduleDto>> GetCourtSchedule([FromQuery] DateTime date)
     {
@@ -100,7 +107,6 @@ public class CourtsController : ControllerBase
             .OrderBy(c => c.Name)
             .ToListAsync();
 
-        // SỬA 1: Lấy tất cả các trạng thái "bận" (Confirmed, Pending, Locked)
         var bookings = await _context.CourtBookings
             .Include(cb => cb.User)
             .Where(cb => cb.BookingDate.Date == date.Date &&
@@ -142,21 +148,17 @@ public class CourtsController : ControllerBase
                     b.StartTime < slot.End && b.EndTime > slot.Start
                 );
 
-                // SỬA 2: Kiểm tra trạng thái để hiển thị "Booked" hoặc "Locked"
                 if (overlappingBooking != null)
                 {
-                    if (overlappingBooking.Status == BookingStatus.Locked)
-                    {
-                        status = "Locked";
-                        // Hiển thị lý do khóa sân thay cho tên khách hàng
-                        customerName = overlappingBooking.PayosOrderStatus;
-                    }
-                    else // Các trạng thái còn lại (Pending, Confirmed) đều là "Booked"
-                    {
-                        status = "Booked";
-                        customerName = overlappingBooking.User?.FullName;
-                    }
+                    status = overlappingBooking.Status == BookingStatus.Locked ? "Locked" : "Booked";
+                    customerName = overlappingBooking.Status == BookingStatus.Locked ? overlappingBooking.PayosOrderStatus : overlappingBooking.User?.FullName;
                     bookingId = overlappingBooking.Id.ToString();
+                }
+          
+                else if (date.Date < DateTime.Today || (date.Date == DateTime.Today && slot.Start < DateTime.Now.TimeOfDay))
+                {
+                    status = "Locked";
+                    customerName = "Đã qua giờ";
                 }
 
                 courtSchedule.Schedule.Add(new TimeSlotStatus
@@ -172,5 +174,30 @@ public class CourtsController : ControllerBase
         }
 
         return Ok(dailySchedule);
+    }
+
+    // Các phương thức hỗ trợ
+    private async Task<string> SaveImage(IFormFile imageFile)
+    {
+        var originalFileName = Path.GetFileName(imageFile.FileName);
+        var randomFileName = $"{Guid.NewGuid()}{Path.GetExtension(originalFileName)}";
+        var uploadsFolder = Path.Combine(_environment.WebRootPath, "uploads", "courts");
+        if (!Directory.Exists(uploadsFolder)) Directory.CreateDirectory(uploadsFolder);
+        var filePath = Path.Combine(uploadsFolder, randomFileName);
+        await using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await imageFile.CopyToAsync(stream);
+        }
+        return $"/uploads/courts/{randomFileName}";
+    }
+
+    private void DeleteImage(string imageUrl)
+    {
+        if (string.IsNullOrEmpty(imageUrl)) return;
+        var imagePath = Path.Combine(_environment.WebRootPath, imageUrl.TrimStart('/'));
+        if (System.IO.File.Exists(imagePath))
+        {
+            System.IO.File.Delete(imagePath);
+        }
     }
 }

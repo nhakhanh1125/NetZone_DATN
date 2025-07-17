@@ -6,6 +6,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace NETZONE_Shared.Models
 {
+
+
     #region Quản lý tài khoản
    
     public class UserDto
@@ -360,8 +362,9 @@ namespace NETZONE_Shared.Models
         public string Location { get; set; }
         public decimal Price { get; set; }
         public bool IsActive { get; set; } = true; // khi tạo sân mới, mặc định sân đó sẽ ở trạng thái "đang hoạt động"
+        public string? ImageUrl { get; set; }
 
-        
+
     }
 
   
@@ -426,6 +429,17 @@ namespace NETZONE_Shared.Models
         public ICollection<CourtBooking>? Bookings { get; set; }
     }
 
+    // Time Slot: khoảng thời gian đặt sân
+    public class TimeSlot
+    {
+        [Key]
+        public int Id { get; set; }
+        public TimeSpan StartTime { get; set; }
+        public TimeSpan EndTime { get; set; }
+        public string Description { get; set; } // Ví dụ: "Giờ cao điểm", "Giờ thường"
+        public decimal PriceModifier { get; set; } // Hệ số nhân giá, ví dụ: 1.2 cho giờ cao điểm
+    }
+
     // Bảng Payment: quản lý thanh toán (đặt cọc, thanh toán)
     public class Payment
     {
@@ -437,6 +451,9 @@ namespace NETZONE_Shared.Models
         public DateTime PaidAt { get; set; }
         public string PaymentMethod { get; set; } // (tiền mặt, thẻ, ví điện tử, v.v.)
         public string Description { get; set; }
+        public int? CourtBookingId { get; set; } // Cho phép null vì có thể có các khoản thanh toán khác
+        [ForeignKey("CourtBookingId")]
+        public CourtBooking? CourtBooking { get; set; }
     }
 
     // Bảng Refund: quản lý hoàn tiền
@@ -453,7 +470,31 @@ namespace NETZONE_Shared.Models
     #endregion
 
     #region Thành viên, điểm thưởng, voucher, giao dịch
+    public enum BenefitType
+    {
+        CourtDiscount,      // Giảm giá đặt sân
+        CourseDiscount,     // Giảm giá khóa học
+        FreeDrink,          // Tặng nước miễn phí
+        FreeRacketRental    // Miễn phí thuê vợt
+    }
     // Bảng MembershipPackage: các gói thành viên
+    public class UserMembership
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public Guid UserId { get; set; }
+        public ApplicationUser User { get; set; }
+
+        public int MembershipPackageId { get; set; }
+        public MembershipPackage MembershipPackage { get; set; }
+
+        public DateTime PurchaseDate { get; set; }
+        public DateTime ExpiryDate { get; set; }
+
+        [NotMapped] // Thuộc tính này không được lưu vào database
+        public bool IsActive => DateTime.UtcNow < ExpiryDate;
+    }
     public class MembershipPackage
     {
         [Key]
@@ -477,23 +518,19 @@ namespace NETZONE_Shared.Models
         public ICollection<ApplicationUser>? Users { get; set; }
 
         // Danh sách quyền lợi gắn với gói
-        public ICollection<MembershipBenefit>? Benefits { get; set; }
+        public List<MembershipBenefit> Benefits { get; set; } = new List<MembershipBenefit>();
     }
 
     public class MembershipBenefit
     {
         public int Id { get; set; }
+        public string Description { get; set; } // Mô tả vẫn là string, ví dụ: "Giảm 15% đặt sân"
 
-        // Tên mô tả cho admin hoặc hiển thị
-        public string Description { get; set; }
+        // THAY ĐỔI Ở ĐÂY
+        public BenefitType Type { get; set; }   // Dùng enum để xác định loại quyền lợi
 
-        // Loại quyền lợi (giảm giá, ưu tiên đặt sân, tặng giờ,...)
-        public string Type { get; set; }
+        public decimal? Value { get; set; } // Ví dụ: 0.15 cho giảm giá 15%
 
-        // Giá trị đi kèm, ví dụ: 0.2 => giảm 20%
-        public decimal? Value { get; set; }
-
-        // Gắn với gói nào
         public int MembershipPackageId { get; set; }
         public MembershipPackage MembershipPackage { get; set; }
     }
@@ -521,9 +558,18 @@ namespace NETZONE_Shared.Models
         public ApplicationUser User { get; set; }
         public DateTime TransactionDate { get; set; }
         public decimal Amount { get; set; }
-        // Loại giao dịch (ví dụ: "Booking", "Order", "Membership", ...)
         public string Type { get; set; }
         public string Description { get; set; }
+        public string PaymentMethod { get; set; }
+
+        // THÊM CÁC TRƯỜNG KHÓA NGOẠI
+        public int? CourtBookingId { get; set; }
+        public CourtBooking? CourtBooking { get; set; }
+        public int? CourseRegistrationId { get; set; }
+        public CourseRegistration? CourseRegistration { get; set; }
+        // Membership 
+        public int? UserMembershipId { get; set; }
+        public UserMembership? UserMembership { get; set; }
     }
     #endregion
 
