@@ -1,10 +1,12 @@
 ﻿@page "/usermanagement"
-@attribute [Authorize(Roles = "Admin")]
+@attribute [Authorize(Roles = "Admin, System Administrator")]
 
 @inject HttpClient Http
 @inject NavigationManager NavManager
 @inject AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime JSRuntime
 @using NETZONE_Shared.Models
+@using NETZONE_Shared.DTOs
 @using System.Security.Claims
 
 <h3>Quản lý Người Dùng</h3>
@@ -37,15 +39,13 @@ else
                 <th>Email</th>
                 <th>Vai trò</th>
                 <th>Trạng thái</th>
-                <th>Hành động</th>
+                <th style="width: 25%;">Hành động</th>
             </tr>
         </thead>
         <tbody>
-            @* SỬA LẠI VÒNG LẶP: Thêm .Where để ẩn admin hiện tại *@
             @foreach (var user in users.Where(u => u.Id != _currentUserId))
             {
                 <tr>
-                    @* THÊM CỘT AVATAR *@
                     <td>
                         <img src="@(string.IsNullOrEmpty(user.AvatarUrl) ? "/images/default-avatar.png" : (Http.BaseAddress + user.AvatarUrl.TrimStart('/')))"
                              class="rounded-circle"
@@ -55,13 +55,19 @@ else
                     <td>@user.FullName</td>
                     <td>@user.Email</td>
                     <td>@user.RoleName</td>
-                    <td>@(user.IsActive ? "Đang hoạt động" : "Đã nghỉ việc")</td>
+                    <td><span class="badge @(user.IsActive ? "bg-success" : "bg-danger")">@(user.IsActive ? "Hoạt động" : "Đã BAN")</span></td>
+
+                    @* <<<< CÁC NÚT HÀNH ĐỘNG ĐÃ ĐƯỢC CẬP NHẬT >>>> *@
                     <td>
-                        <button class="btn btn-sm btn-info me-1" @onclick="() => ShowEditUserForm(user)">Sửa</button>
-                        <button class="btn btn-sm btn-danger" @onclick="() => DeactivateUser(user.Id)">Cho nghỉ</button>
-                        @if (user.RoleName == "Student")
+                        <button class="btn btn-sm btn-info me-1" @onclick="() => ViewUserDetails(user.Id)">Xem chi tiết</button>
+
+                        @if (user.IsActive)
                         {
-                            <button class="btn btn-sm btn-secondary ms-1" @onclick="() => ViewCourtBookings(user.Id)">Xem lịch sân</button>
+                            <button class="btn btn-sm btn-danger" @onclick="() => DeactivateUser(user.Id)">BAN tài khoản</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-success" @onclick="() => ActivateUser(user.Id)">Khôi phục</button>
                         }
                     </td>
                 </tr>
@@ -70,10 +76,11 @@ else
     </table>
 }
 
+@* Form này giờ chỉ dùng cho việc "Thêm người dùng mới" *@
 @if (showForm)
 {
     <div class="card mt-4 p-3">
-        <h5>@(editingUser.Id == Guid.Empty ? "➕ Thêm người dùng" : "✏️ Chỉnh sửa người dùng")</h5>
+        <h5>➕ Thêm người dùng</h5>
         <EditForm Model="editingUser" OnValidSubmit="SaveUser">
             <DataAnnotationsValidator />
             <ValidationSummary />
@@ -89,15 +96,7 @@ else
                 </div>
                 <div class="col-md-6">
                     <label>Mật khẩu:</label>
-                    @if (editingUser.Id == Guid.Empty)
-                    {
-                        <InputText class="form-control" @bind-Value="editingUser.Password" type="password" />
-                    }
-                    else
-                    {
-                        <input type="password" class="form-control" value="********" disabled />
-                        <small class="form-text text-muted">Không thể thay đổi mật khẩu tại đây. Vui lòng sử dụng chức năng đổi mật khẩu riêng.</small>
-                    }
+                    <InputText class="form-control" @bind-Value="editingUser.Password" type="password" />
                 </div>
                 <div class="col-md-6">
                     <label>Giới tính:</label>
@@ -140,7 +139,7 @@ else
             </div>
 
             <button class="btn btn-primary mt-3" type="submit">Lưu</button>
-            <button class="btn btn-secondary mt-3 ms-2" type="button" @onclick="CancelEdit">Hủy</button>
+            <button class="btn btn-secondary mt-3 ms-2" type="button" @onclick="CancelAdd">Hủy</button>
         </EditForm>
     </div>
 }
@@ -151,20 +150,16 @@ else
     private string selectedRoleName = string.Empty;
     private bool showForm = false;
     private UserDto editingUser = new();
-
-    // THÊM: Biến để lưu ID của admin hiện tại
     private Guid _currentUserId;
 
     protected override async Task OnInitializedAsync()
     {
-        // THÊM: Lấy thông tin user đang đăng nhập
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;
         if (user.Identity.IsAuthenticated)
         {
             _currentUserId = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier));
         }
-
         await SearchUsers();
     }
 
@@ -174,74 +169,57 @@ else
         users = await Http.GetFromJsonAsync<List<UserDto>>(url);
     }
 
-    private void ShowEditUserForm(UserDto user)
+    // << THAY ĐỔI: Chuyển sang điều hướng, không còn form sửa >>
+    private void ViewUserDetails(Guid userId)
     {
-        editingUser = new UserDto
-            {
-                Id = user.Id,
-                FullName = user.FullName,
-                Email = user.Email,
-                Gender = user.Gender,
-                RoleName = user.RoleName,
-                Address = user.Address,
-                PhoneNumber = user.PhoneNumber,
-                City = user.City,
-                Country = user.Country,
-                DateOfBirth = user.DateOfBirth,
-                IsActive = user.IsActive
-            };
-        showForm = true;
+        NavManager.NavigateTo($"/admin/user-details/{userId}");
     }
 
+    // << THAY ĐỔI: Thêm hộp thoại xác nhận cho nút BAN >>
+    private async Task DeactivateUser(Guid id)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc muốn BAN tài khoản này?");
+        if (confirmed)
+        {
+            await Http.PutAsync($"api/UserManagement/deactivate/{id}", null);
+            await SearchUsers(); // Tải lại danh sách
+        }
+    }
+
+    // << THÊM HÀM MỚI >>
+    private async Task ActivateUser(Guid id)
+    {
+        await Http.PutAsync($"api/UserManagement/activate/{id}", null);
+        await SearchUsers(); // Tải lại danh sách
+    }
+
+    // Giữ nguyên các hàm cho form "Thêm người dùng"
     private void ShowAddUserForm()
     {
         editingUser = new UserDto();
         showForm = true;
     }
 
+    private void CancelAdd()
+    {
+        editingUser = new();
+        showForm = false;
+    }
+
     private async Task SaveUser()
     {
+        // Logic này giờ chỉ dùng để thêm mới
         if (editingUser.Id == Guid.Empty)
         {
             var response = await Http.PostAsJsonAsync("api/UserManagement/add", editingUser);
             if (!response.IsSuccessStatusCode)
             {
                 var errors = await response.Content.ReadAsStringAsync();
-                Console.WriteLine($"Lỗi khi thêm người dùng: {errors}");
-            }
-        }
-        else
-        {
-            var response = await Http.PutAsJsonAsync($"api/UserManagement/edit/{editingUser.Id}", editingUser);
-            if (!response.IsSuccessStatusCode)
-            {
-                var errors = await response.Content.ReadAsStringAsync();
-                Console.WriteLine($"Lỗi khi cập nhật người dùng: {errors}");
+                await JSRuntime.InvokeVoidAsync("alert", $"Lỗi khi thêm người dùng: {errors}");
+                return;
             }
         }
         showForm = false;
         await SearchUsers();
-    }
-
-    private void CancelEdit()
-    {
-        editingUser = new();
-        showForm = false;
-    }
-
-    private async Task DeactivateUser(Guid id)
-    {
-        var response = await Http.PutAsync($"api/UserManagement/deactivate/{id}", null);
-        if (!response.IsSuccessStatusCode)
-        {
-            var errors = await response.Content.ReadAsStringAsync();
-            Console.WriteLine($"Lỗi khi cho nghỉ việc người dùng: {errors}");
-        }
-        await SearchUsers();
-    }
-
-    private void ViewCourtBookings(Guid userId)
-    {
-        NavManager.NavigateTo($"/courtbookings/{userId}");
     }
 }

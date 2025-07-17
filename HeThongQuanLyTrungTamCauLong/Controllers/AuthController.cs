@@ -112,7 +112,10 @@ namespace ASM.API.Controllers
             var user = await _userManager.FindByEmailAsync(model.Email);
             if (user == null)
                 return Unauthorized(new { message = "Sai email hoặc mật khẩu!" });
-
+            if (!user.IsActive)
+            {
+                return Unauthorized(new { message = "Tài khoản của bạn đã bị khóa." });
+            }
             var result = await _signInManager.PasswordSignInAsync(user, model.Password, false, false);
             if (!result.Succeeded)
                 return Unauthorized(new { message = "Sai email hoặc mật khẩu!" });
