@@ -1,6 +1,5 @@
 ﻿@page "/usermanagement"
 @attribute [Authorize(Roles = "Admin, System Administrator")]
-
 @inject HttpClient Http
 @inject NavigationManager NavManager
 @inject AuthenticationStateProvider AuthStateProvider
@@ -24,7 +23,7 @@
     <button class="btn btn-primary mt-2 me-2" @onclick="SearchUsers">Tìm kiếm</button>
     <button class="btn btn-success mt-2" @onclick="ShowAddUserForm">➕ Thêm người dùng</button>
 </div>
-
+ứ
 @if (users == null)
 {
     <p><em>Đang tải dữ liệu...</em></p>

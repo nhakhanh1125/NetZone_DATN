@@ -83,6 +83,8 @@ namespace NETZONE_BackEnd.API.Controllers
                     RegistrationEnd = cc.RegistrationEnd,
                     StartDate = cc.StartDate,
                     EndDate = cc.EndDate,
+                    SessionsPerWeek = cc.SessionsPerWeek,
+                    TimeSlot = cc.TimeSlot,
                     Status = cc.Status
                 })
                 .ToListAsync();
@@ -120,7 +122,9 @@ namespace NETZONE_BackEnd.API.Controllers
                 RegistrationEnd = dto.RegistrationEnd,
                 StartDate = dto.StartDate,
                 EndDate = dto.EndDate,
-                Status = dto.Status
+                Status = dto.Status,
+                  SessionsPerWeek = dto.SessionsPerWeek,
+                TimeSlot = dto.TimeSlot
             };
 
             _context.CourseClasses.Add(courseClass);
@@ -143,7 +147,9 @@ namespace NETZONE_BackEnd.API.Controllers
                                                         RegistrationEnd = cc.RegistrationEnd,
                                                         StartDate = cc.StartDate,
                                                         EndDate = cc.EndDate,
-                                                        Status = cc.Status
+                                                        Status = cc.Status,
+                                                          SessionsPerWeek = cc.SessionsPerWeek,
+                                                        TimeSlot = cc.TimeSlot
                                                     })
                                                     .FirstOrDefaultAsync();
 
@@ -178,6 +184,8 @@ namespace NETZONE_BackEnd.API.Controllers
                 RegistrationEnd = courseClass.RegistrationEnd,
                 StartDate = courseClass.StartDate,
                 EndDate = courseClass.EndDate,
+                       SessionsPerWeek = courseClass.SessionsPerWeek,
+                TimeSlot = courseClass.TimeSlot,
                 Status = courseClass.Status
             };
 
@@ -222,6 +230,8 @@ namespace NETZONE_BackEnd.API.Controllers
             courseClass.StartDate = courseClassDto.StartDate;
             courseClass.EndDate = courseClassDto.EndDate;
             courseClass.Status = courseClassDto.Status;
+            courseClass.SessionsPerWeek = courseClassDto.SessionsPerWeek;
+            courseClass.TimeSlot = courseClassDto.TimeSlot;
 
             _context.Entry(courseClass).State = EntityState.Modified;
 

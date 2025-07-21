@@ -28,7 +28,7 @@
 
     @if (isLoading)
     {
-        <div class="loading-message mt-5">
+        <div class="loading-message mt-5 text-center">
             <i class="fas fa-spinner fa-spin"></i>
             <p>Đang tải chi tiết khóa học...</p>
         </div>
@@ -45,7 +45,8 @@
             <div class="card-body p-4 p-md-5">
                 <div class="row align-items-center">
                     <div class="col-md-5 mb-4 mb-md-0">
-                        <img src="@courseDetails.ImageUrl" alt="Course image" class="img-fluid rounded-lg course-main-image" />
+                        <img src="@(string.IsNullOrEmpty(courseDetails.ImageUrl) ? "/images/Zani.jpg" : $"{courseDetails.ImageUrl}")"
+                             alt="Course image" class="img-fluid rounded-lg course-main-image" />
                     </div>
                     <div class="col-md-7">
                         <h2 class="course-name-title mb-3">@courseDetails.Name</h2>
@@ -82,13 +83,29 @@
                         <div class="class-item-card shadow-sm h-100">
                             <div class="row g-0">
                                 <div class="col-4">
-                                    <img src="/images/khoa1.jpg" alt="Class image" class="img-fluid rounded-start class-item-image">
+                                    <img src="@(string.IsNullOrEmpty(cls.CoachAvatarUrl) ? "/images/default-avatar.png" : $"{Http.BaseAddress}{cls.CoachAvatarUrl}")"
+                                         alt="Avatar @cls.CoachName"
+                                         class="img-fluid rounded-start class-item-image" />
                                 </div>
                                 <div class="col-8">
                                     <div class="card-body">
                                         <h5 class="class-name mb-2">@cls.Name</h5>
                                         <p class="class-meta mb-1">HLV: <strong>@cls.CoachName</strong></p>
-                                        <p class="class-meta mb-3">Sĩ số: <strong>@cls.RegisteredCount / @cls.Capacity</strong></p>
+                                        <p class="class-meta mb-1">
+                                            Đăng ký: 
+                                            <strong>@cls.RegistrationStart.ToString("dd/MM/yyyy")</strong> – 
+                                            <strong>@cls.RegistrationEnd.ToString("dd/MM/yyyy")</strong>
+                                        </p>
+                                        <p class="class-meta mb-1">Buổi/tuần: <strong>@cls.SessionsPerWeek</strong></p>
+                                        <p class="class-meta mb-1">Giờ học:</p>
+                                        <ul class="class-times mb-3">
+                                            @foreach (var segment in cls.TimeSlot.Split(';', StringSplitOptions.RemoveEmptyEntries))
+                                            {
+                                                <li>@segment.Trim()</li>
+                                            }
+                                        </ul>
+                                        <p class="class-meta mb-3">Sĩ số: <strong>@cls.RegisteredCount</strong> / <strong>@cls.Capacity</strong></p>
+
                                         <AuthorizeView Roles="Student">
                                             <Authorized>
                                                 <button class="btn btn-register btn-block"
@@ -123,6 +140,7 @@
         }
     }
 </div>
+
 
 @code {
     [Parameter]
