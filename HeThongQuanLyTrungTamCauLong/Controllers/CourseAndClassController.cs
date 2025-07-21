@@ -296,12 +296,14 @@ public class CoursesController : ControllerBase
                     {
                         Id = cc.Id,
                         Name = cc.Name,
-                        CoachName = cc.Coach.FullName,
-                        Capacity = cc.Capacity,
-                        RegisteredCount = cc.Registrations!.Count(),
+                        CoachName = cc.Coach.FullName!,
+                        CoachAvatarUrl = cc.Coach.AvatarUrl,
                         RegistrationStart = cc.RegistrationStart,
-                        RegistrationEnd = cc.RegistrationEnd
-                        //Status = cc.Status
+                        RegistrationEnd = cc.RegistrationEnd,
+                        SessionsPerWeek = cc.SessionsPerWeek,
+                        TimeSlot = cc.TimeSlot,
+                        Capacity = cc.Capacity,
+                        RegisteredCount = cc.Registrations!.Count()
                     })
                     .OrderBy(cc => cc.RegistrationStart)
                     .ToList(),

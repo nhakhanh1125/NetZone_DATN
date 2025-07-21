@@ -36,7 +36,7 @@ namespace NETZONE_BackEnd.Data
                 await userManager.CreateAsync(coach, "Coach@123");
                 await userManager.AddToRoleAsync(coach, "Coach");
 
-                var student = new ApplicationUser { Id = Guid.NewGuid(), UserName = "student@netzone.com", Email = "student@netzone.com", FullName = "John Student", CreatedAt = DateTime.UtcNow, IsActive = true };
+                var student = new ApplicationUser { Id = Guid.NewGuid(), UserName = "student@netzone.com", Email = "student@netzone.com", FullName = "John Student", CreatedAt = DateTime.UtcNow, IsActive = true , AvatarUrl = "/uploads/courses/images1_20250721133537.jpg" };
                 await userManager.CreateAsync(student, "Student@123");
                 await userManager.AddToRoleAsync(student, "Student");
 
@@ -78,7 +78,7 @@ namespace NETZONE_BackEnd.Data
                 var tech = context.CourseCategory.First(c => c.Name == "Technique");
                 context.Courses.AddRange(
                     new Course { Name = "Badminton Basics", Description = "Introduction to badminton", Price = 50m, DurationMonths = 1, Level = "Beginner", CategoryId = tech.Id },
-                    new Course { Name = "Advanced Smashes", Description = "Smash techniques and power", Price = 80m, DurationMonths = 2, Level = "Advanced", CategoryId = tech.Id });
+                    new Course { Name = "Advanced Smashes", Description = "Smash techniques and power", Price = 80m, DurationMonths = 2, Level = "Advanced", CategoryId = tech.Id , ImageUrl = "https://localhost:7168/uploads/courses/images1_20250721133537.jpg" });
                 await context.SaveChangesAsync();
             }
 
@@ -88,11 +88,40 @@ namespace NETZONE_BackEnd.Data
                 var coach = userManager.Users.First(u => u.UserName == "coach@netzone.com");
                 var basic = context.Courses.First(c => c.Name == "Badminton Basics");
                 var adv = context.Courses.First(c => c.Name == "Advanced Smashes");
+
                 context.CourseClasses.AddRange(
-                    new CourseClass { Name = "Morning Basics", CourseId = basic.Id, CoachId = coach.Id, Capacity = 10, RegistrationStart = DateTime.UtcNow.AddDays(-7), RegistrationEnd = DateTime.UtcNow.AddDays(7), StartDate = DateTime.UtcNow.AddDays(10), EndDate = DateTime.UtcNow.AddDays(40), Status = "Scheduled" },
-                    new CourseClass { Name = "Evening Smashes", CourseId = adv.Id, CoachId = coach.Id, Capacity = 8, RegistrationStart = DateTime.UtcNow.AddDays(-3), RegistrationEnd = DateTime.UtcNow.AddDays(10), StartDate = DateTime.UtcNow.AddDays(15), EndDate = DateTime.UtcNow.AddDays(75), Status = "Scheduled" });
+                    new CourseClass
+                    {
+                        Name = "Morning Basics",
+                        CourseId = basic.Id,
+                        CoachId = coach.Id,
+                        Capacity = 10,
+                        RegistrationStart = DateTime.UtcNow.AddDays(-7),
+                        RegistrationEnd = DateTime.UtcNow.AddDays(7),
+                        StartDate = DateTime.UtcNow.AddDays(10),
+                        EndDate = DateTime.UtcNow.AddDays(40),
+                        Status = "Scheduled",
+                        SessionsPerWeek = 3,
+                        TimeSlot = "Thứ 4,6 - 18:00-20:00; Thứ 3 - 14:00-16:00"
+                    },
+                    new CourseClass
+                    {
+                        Name = "Evening Smashes",
+                        CourseId = adv.Id,
+                        CoachId = coach.Id,
+                        Capacity = 8,
+                        RegistrationStart = DateTime.UtcNow.AddDays(-3),
+                        RegistrationEnd = DateTime.UtcNow.AddDays(10),
+                        StartDate = DateTime.UtcNow.AddDays(15),
+                        EndDate = DateTime.UtcNow.AddDays(75),
+                        Status = "Scheduled",
+                        SessionsPerWeek = 2,
+                        TimeSlot = "Thứ 4,6 - 18:00-20:00"
+                    }
+                );
                 await context.SaveChangesAsync();
             }
+
 
             // 6. Seed Course Registrations
             if (!context.CourseRegistrations.Any())
