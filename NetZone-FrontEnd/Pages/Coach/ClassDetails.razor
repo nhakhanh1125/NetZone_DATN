@@ -175,11 +175,57 @@
                     <button type="button" class="btn-close btn-close-white" @onclick="CloseAttendanceModal"></button>
                 </div>
                 <div class="modal-body">
-                    @if (attendanceSheet == null) { /* ... */ }
-                    else { /* ... */ }
+                    @if (attendanceSheet == null)
+                    {
+                        <div class="text-center"><div class="spinner-border text-info" role="status"></div><p class="mt-2">Đang tải...</p></div>
+                    }
+                    else
+                    {
+                        <h6 class="mb-3 text-primary"><i class="fas fa-user-check me-2"></i> Điểm danh học viên</h6>
+                        <div class="d-flex justify-content-end mb-3">
+                            <button class="btn btn-sm btn-outline-success me-2 attendance-toggle-button" @onclick="MarkAllAsPresent">
+                                <i class="fas fa-check-double me-1"></i>Tất cả có mặt
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger attendance-toggle-button" @onclick="MarkAllAsAbsent">
+                                <i class="fas fa-times-circle me-1"></i>Tất cả vắng mặt
+                            </button>
+                        </div>
+                        <ul class="list-group mb-4 attendance-list">
+                            @foreach (var student in attendanceSheet)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center @(student.IsPresent ? "list-group-item-success-subtle" : "list-group-item-danger-subtle")">
+                                    <span class="fw-bold">@student.FullName</span>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-sm @(student.IsPresent ? "btn-success" : "btn-outline-success")" @onclick="() => student.IsPresent = true">Có mặt</button>
+                                        <button type="button" class="btn btn-sm @(!student.IsPresent ? "btn-danger" : "btn-outline-danger")" @onclick="() => student.IsPresent = false">Vắng mặt</button>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                        <div class="mt-4">
+                            <h6 class="mb-3 text-primary"><i class="fas fa-comment-dots me-2"></i> Nhận xét buổi học</h6>
+                            <textarea class="form-control" rows="4" placeholder="Nhập nhận xét chung..." @bind="lessonComment"></textarea>
+                        </div>
+                    }
                 </div>
                 <div class="modal-footer">
-                    @* ... *@
+                    <button type="button" class="btn btn-secondary custom-modal-button" @onclick="CloseAttendanceModal">
+                        <i class="fas fa-times me-2"></i> Hủy
+                    </button>
+                    <button type="button" class="btn btn-primary custom-modal-button" @onclick="SaveChanges" disabled="@isSaving">
+                        @if (isSaving)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+
+                            <span> Đang lưu...</span>
+                        }
+                        else
+                        {
+                            <i class="fas fa-save me-2"></i>
+
+                            <span>Lưu Thay đổi</span>
+                        }
+                    </button>
                 </div>
             </div>
         </div>
