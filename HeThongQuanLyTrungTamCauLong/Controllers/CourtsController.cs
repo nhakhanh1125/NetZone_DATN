@@ -134,6 +134,7 @@ public class CourtsController : ControllerBase
             {
                 CourtId = court.Id,
                 CourtName = court.Name,
+                 Location   = court.Location,
                 Schedule = new List<TimeSlotStatus>()
             };
 

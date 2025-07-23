@@ -1,11 +1,11 @@
 @page "/court-schedule"
+@page "/court-schedule/{Local}"
 @using System.Globalization
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
 @using NETZONE_Shared.Models
 @using NETZONE_Shared.DTOs.UI_UX_Court
 
-<PageTitle>Lịch đặt sân</PageTitle>
 
 <div class="main-page-container">
     <div class="court-details-section">
@@ -90,16 +90,24 @@
                     </div>
                 </div>
             </div>
+
         </div>
     </div>
 
-    <div class="schedule-container">
-        <div class="header">
-            <h3 class="title">Chọn Khung Giờ Đặt Sân</h3>
-            <div class="date-picker">
-                <label for="scheduleDate">Chọn ngày:</label>
-                <input type="date" id="scheduleDate" @bind="SelectedDate" @bind:after="LoadSchedule" />
+          <div class="schedule-container">
+    <div class="header">
+        <h3 class="title">Chọn Khung Giờ Đặt Sân</h3>
+        <div class="date-picker">
+            <label for="scheduleDate">Chọn ngày:</label>
+            <input type="date" id="scheduleDate"
+                   @bind="SelectedDate"
+                   @bind:after="LoadSchedule" />
             </div>
+          
+     
+              
+   
+          
             <div class="time-range-selection">
                 <button class="time-range-btn @(SelectedTimeRange == TimeRange.Morning ? "active" : "")"
                         @onclick="() => LoadScheduleByTimeRange(TimeRange.Morning)">
@@ -185,6 +193,139 @@
     </div>
 </div>
 
+
+
+
+@code {
+    [Parameter]
+    public string? Local { get; set; }   // Tham số route để lọc theo Location
+
+    private DailyCourtScheduleDto? dailySchedule;
+    private DateTime SelectedDate { get; set; } = DateTime.Today;
+    private bool isLoading = true;
+    private List<string> TimeHeaders = new List<string>();
+
+    // Lưu lựa chọn của người dùng
+    private List<TimeSlotStatus> selectedSlots = new();
+    private CourtScheduleDto? selectedCourt;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        GenerateTimeHeaders();
+        await LoadSchedule();
+        isLoading = false;
+    }
+
+    private async Task LoadSchedule()
+    {
+        isLoading = true;
+        ClearSelection();
+
+        // Gọi API với tham số date và location nếu có
+        var url = $"api/Courts/schedule?date={SelectedDate:yyyy-MM-dd}";
+        if (!string.IsNullOrWhiteSpace(Local))
+        {
+            url += $"&location={Uri.EscapeDataString(Local)}";
+        }
+
+        dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>(url);
+
+        // Nếu API chưa hỗ trợ lọc, filter thêm phía client
+        if (dailySchedule != null
+            && !string.IsNullOrWhiteSpace(Local))
+        {
+            dailySchedule.Courts = dailySchedule.Courts
+                .Where(c => c.Location.Equals(Local, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        isLoading = false;
+    }
+
+    private void HandleSlotClick(CourtScheduleDto court, TimeSlotStatus slot)
+    {
+        if (slot.Status != "Empty") return;
+
+        if (selectedCourt != null && selectedCourt.CourtId != court.CourtId)
+        {
+            ClearSelection();
+        }
+
+        selectedCourt = court;
+
+        if (selectedSlots.Contains(slot))
+        {
+            int idx = selectedSlots.IndexOf(slot);
+            selectedSlots.RemoveRange(idx, selectedSlots.Count - idx);
+        }
+        else
+        {
+            if (selectedSlots.Any()
+                && slot.StartTime != selectedSlots.Last().EndTime)
+            {
+                ClearSelection();
+            }
+            selectedSlots.Add(slot);
+        }
+
+        selectedSlots = selectedSlots.OrderBy(s => s.StartTime).ToList();
+    }
+
+    private void NavigateToBookingConfirmation()
+    {
+        if (!selectedSlots.Any() || selectedCourt == null) return;
+
+        var courtId   = selectedCourt.CourtId;
+        var date      = SelectedDate.ToString("yyyy-MM-dd");
+        var startTime = selectedSlots.First().StartTime.ToString(@"hh\:mm");
+        var endTime   = selectedSlots.Last().EndTime.ToString(@"hh\:mm");
+
+        NavigationManager.NavigateTo(
+            $"/booking-confirmation?courtId={courtId}&date={date}&startTime={startTime}&endTime={endTime}"
+        );
+    }
+
+    private void ClearSelection()
+    {
+        selectedSlots.Clear();
+        selectedCourt = null;
+    }
+
+    private string GetSlotCssClass(TimeSlotStatus slot, int courtId)
+    {
+        if (selectedSlots.Contains(slot)
+            && selectedCourt?.CourtId == courtId)
+        {
+            return "selected-slot";
+        }
+
+        return slot.Status.ToLowerInvariant() switch
+        {
+            "empty"  => "empty-slot",
+            "booked" => "booked-slot",
+            "locked" => "locked-slot",
+            _        => ""
+        };
+    }
+
+    private void GenerateTimeHeaders()
+    {
+        TimeHeaders.Clear();
+        for (int hour = 6; hour < 24; hour++)
+        {
+            TimeHeaders.Add($"{hour:D2}:00");
+            TimeHeaders.Add($"{hour:D2}:30");
+        }
+    }
+
+    private string GetSlotTitle(string courtName, TimeSlotStatus slot)
+        => $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
+}
+
+
+<style>
+    /* CSS gốc của bạn */
 <style>
     :root {
         --primary-blue: #007bff;
@@ -274,241 +415,6 @@
             .main-image img:hover {
                 transform: scale(1.03);
             }
-
-    .thumbnail-images {
-        display: flex;
-        justify-content: center;
-        gap: 8px;
-        padding: 12px;
-        background-color: var(--white-bg);
-        border-top: 1px solid var(--border-light);
-    }
-
-        .thumbnail-images img {
-            width: 80px;
-            height: 50px;
-            object-fit: cover;
-            border-radius: var(--border-radius-medium);
-            cursor: pointer;
-            border: 2px solid transparent;
-            transition: border-color var(--transition-duration), transform var(--transition-duration);
-        }
-
-            .thumbnail-images img:hover {
-                border-color: var(--primary-blue);
-                transform: translateY(-2px);
-            }
-
-    .thumbnail-item-with-button {
-        position: relative;
-        width: 80px;
-        height: 50px;
-        border-radius: var(--border-radius-medium);
-        overflow: hidden;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 2px solid transparent;
-        transition: border-color var(--transition-duration);
-    }
-
-        .thumbnail-item-with-button img {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            filter: brightness(0.5);
-            transition: filter var(--transition-duration);
-        }
-
-        .thumbnail-item-with-button:hover img {
-            filter: brightness(0.3);
-        }
-
-    .view-all-button {
-        position: relative;
-        z-index: 1;
-        background: rgba(0, 0, 0, 0.7);
-        color: white;
-        border: none;
-        padding: 5px 8px;
-        border-radius: 4px;
-        font-size: 0.75em;
-        font-weight: 500;
-        display: flex;
-        align-items: center;
-        gap: 3px;
-        cursor: pointer;
-        transition: background var(--transition-duration);
-    }
-
-        .view-all-button i {
-            font-size: 0.9em;
-        }
-
-        .view-all-button:hover {
-            background: rgba(0, 0, 0, 0.9);
-        }
-
-    .court-name-title {
-        padding: 15px 0 8px;
-        margin-top: 0;
-        margin-bottom: 0;
-        color: var(--dark-blue);
-        font-size: 1.6rem;
-        font-weight: 700;
-        text-align: center;
-    }
-
-    .court-address-rating {
-        padding: 0;
-        margin-bottom: 15px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-    }
-
-    .address {
-        font-size: 0.9rem;
-        color: var(--grey-text);
-        display: flex;
-        align-items: flex-start;
-        justify-content: center;
-        margin-bottom: 10px;
-    }
-
-        .address i {
-            margin-right: 8px;
-            color: var(--primary-blue);
-            font-size: 1em;
-            margin-top: 2px;
-        }
-
-    .rating {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 5px;
-        font-size: 0.9rem;
-        justify-content: center;
-    }
-
-    .rating-score {
-        font-weight: 500;
-        color: var(--warning-orange);
-    }
-
-    .stars {
-        color: var(--warning-orange);
-        font-size: 0.9em;
-    }
-
-        .stars .far.fa-star {
-            color: #ddd;
-        }
-
-    .review-count {
-        font-size: 0.85em;
-        color: var(--primary-blue);
-        text-decoration: none;
-        margin-left: 3px;
-    }
-
-        .review-count:hover {
-            text-decoration: underline;
-        }
-
-    .action-icons {
-        display: flex;
-        gap: 15px;
-        font-size: 1.2rem;
-        color: var(--grey-text);
-        margin-top: 15px;
-        padding-top: 15px;
-        border-top: 1px solid var(--border-light);
-        justify-content: center;
-        width: 100%;
-    }
-
-        .action-icons i {
-            cursor: pointer;
-            transition: color var(--transition-duration), transform var(--transition-duration);
-        }
-
-            .action-icons i:hover {
-                color: var(--primary-blue);
-                transform: translateY(-1px);
-            }
-
-    .info-box, .services-box {
-        background-color: var(--white-bg);
-        border: 1px solid var(--border-light);
-        border-radius: var(--border-radius-large);
-        padding: 18px;
-        margin: 15px auto;
-        max-width: 500px;
-        box-shadow: 0 1px 6px var(--shadow-subtle);
-    }
-
-        .info-box h4, .services-box h4 {
-            margin-top: 0;
-            margin-bottom: 12px;
-            color: var(--dark-blue);
-            font-size: 1.15rem;
-            font-weight: 600;
-            border-bottom: 2px solid var(--primary-blue);
-            padding-bottom: 8px;
-            display: inline-block;
-        }
-
-        .info-box dl {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 8px 10px;
-            margin: 0;
-            padding: 0;
-        }
-
-    .info-item dt {
-        font-weight: 400;
-        color: var(--grey-text);
-    }
-
-    .info-item dd {
-        margin-left: 0;
-        color: var(--dark-blue);
-        font-weight: 500;
-    }
-
-    .service-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-        gap: 12px;
-    }
-
-    .service-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        color: var(--grey-text);
-        font-size: 0.9rem;
-    }
-
-    .service-icon {
-        color: var(--primary-blue);
-        font-size: 1.1em;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background-color: var(--light-blue);
-    }
-
     .schedule-container {
         flex: none;
         max-width: 1300px;
@@ -955,6 +861,7 @@
             align-items: stretch;
         }
 
+
         .booking-summary, .btn-primary {
             width: 100%;
             justify-content: center;
@@ -995,239 +902,240 @@
             font-size: 0.75rem;
         }
     }
+                                          
+    .thumbnail-images {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px;
+        background-color: var(--white-bg);
+        border-top: 1px solid var(--border-light);
+    }
+
+        .thumbnail-images img {
+            width: 80px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: var(--border-radius-medium);
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border-color var(--transition-duration), transform var(--transition-duration);
+        }
+
+            .thumbnail-images img:hover {
+                border-color: var(--primary-blue);
+                transform: translateY(-2px);
+            }
+
+    .thumbnail-item-with-button {
+        position: relative;
+        width: 80px;
+        height: 50px;
+        border-radius: var(--border-radius-medium);
+        overflow: hidden;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid transparent;
+        transition: border-color var(--transition-duration);
+    }
+
+        .thumbnail-item-with-button img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.5);
+            transition: filter var(--transition-duration);
+        }
+
+        .thumbnail-item-with-button:hover img {
+            filter: brightness(0.3);
+        }
+
+    .view-all-button {
+        position: relative;
+        z-index: 1;
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        border: none;
+        padding: 5px 8px;
+        border-radius: 4px;
+        font-size: 0.75em;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        cursor: pointer;
+        transition: background var(--transition-duration);
+    }
+
+        .view-all-button i {
+            font-size: 0.9em;
+        }
+
+        .view-all-button:hover {
+            background: rgba(0, 0, 0, 0.9);
+        }
+
+    .court-name-title {
+        padding: 15px 0 8px;
+        margin-top: 0;
+        margin-bottom: 0;
+        color: var(--dark-blue);
+        font-size: 1.6rem;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .court-address-rating {
+        padding: 0;
+        margin-bottom: 15px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .address {
+        font-size: 0.9rem;
+        color: var(--grey-text);
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        margin-bottom: 10px;
+    }
+
+        .address i {
+            margin-right: 8px;
+            color: var(--primary-blue);
+            font-size: 1em;
+            margin-top: 2px;
+        }
+
+    .rating {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+        font-size: 0.9rem;
+        justify-content: center;
+    }
+
+    .rating-score {
+        font-weight: 500;
+        color: var(--warning-orange);
+    }
+
+    .stars {
+        color: var(--warning-orange);
+        font-size: 0.9em;
+    }
+
+        .stars .far.fa-star {
+            color: #ddd;
+        }
+
+    .review-count {
+        font-size: 0.85em;
+        color: var(--primary-blue);
+        text-decoration: none;
+        margin-left: 3px;
+    }
+
+        .review-count:hover {
+            text-decoration: underline;
+        }
+
+    .action-icons {
+        display: flex;
+        gap: 15px;
+        font-size: 1.2rem;
+        color: var(--grey-text);
+        margin-top: 15px;
+        padding-top: 15px;
+        border-top: 1px solid var(--border-light);
+        justify-content: center;
+        width: 100%;
+    }
+
+        .action-icons i {
+            cursor: pointer;
+            transition: color var(--transition-duration), transform var(--transition-duration);
+        }
+
+            .action-icons i:hover {
+                color: var(--primary-blue);
+                transform: translateY(-1px);
+            }
+
+    .info-box, .services-box {
+        background-color: var(--white-bg);
+        border: 1px solid var(--border-light);
+        border-radius: var(--border-radius-large);
+        padding: 18px;
+        margin: 15px auto;
+        max-width: 500px;
+        box-shadow: 0 1px 6px var(--shadow-subtle);
+    }
+
+        .info-box h4, .services-box h4 {
+            margin-top: 0;
+            margin-bottom: 12px;
+            color: var(--dark-blue);
+            font-size: 1.15rem;
+            font-weight: 600;
+            border-bottom: 2px solid var(--primary-blue);
+            padding-bottom: 8px;
+            display: inline-block;
+        }
+
+        .info-box dl {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 8px 10px;
+            margin: 0;
+            padding: 0;
+        }
+
+    .info-item dt {
+        font-weight: 400;
+        color: var(--grey-text);
+    }
+
+    .info-item dd {
+        margin-left: 0;
+        color: var(--dark-blue);
+        font-weight: 500;
+    }
+
+    .service-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        gap: 12px;
+    }
+
+    .service-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--grey-text);
+        font-size: 0.9rem;
+    }
+
+    .service-icon {
+        color: var(--primary-blue);
+        font-size: 1.1em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background-color: var(--light-blue);
 </style>
 
-@code {
-    private DailyCourtScheduleDto? dailySchedule;
-    private DateTime SelectedDate { get; set; } = DateTime.Today;
-    private bool isLoading = true;
-    private List<string> TimeHeaders = new List<string>();
-
-    private enum TimeRange { Morning, Afternoon }
-    private TimeRange SelectedTimeRange { get; set; } = TimeRange.Morning;
-
-    private List<TimeSlotStatus> selectedSlots = new();
-    private CourtScheduleDto? selectedCourt;
-
-    private class ProcessedSlot
-    {
-        public TimeSlotStatus Slot { get; set; }
-        public bool IsMergedLockedSlot { get; set; }
-        public int SpanCount { get; set; } = 1;
-        public string? Title { get; set; }
-    }
-
-    protected override async Task OnInitializedAsync()
-    {
-        isLoading = true;
-        await LoadScheduleByTimeRange(TimeRange.Morning);
-        isLoading = false;
-    }
-
-    private async Task LoadSchedule()
-    {
-        isLoading = true;
-        ClearSelection();
-        dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>($"api/Courts/schedule?date={SelectedDate:yyyy-MM-dd}");
-        if (dailySchedule == null)
-        {
-            dailySchedule = GenerateMockDailySchedule(SelectedDate);
-        }
-
-        GenerateTimeHeaders(SelectedTimeRange);
-        isLoading = false;
-    }
-
-    private DailyCourtScheduleDto GenerateMockDailySchedule(DateTime date)
-    {
-        var mockSchedule = new DailyCourtScheduleDto
-            {
-                Date = date,
-                Courts = new List<CourtScheduleDto>()
-            };
-
-        for (int i = 1; i <= 6; i++)
-        {
-            var court = new CourtScheduleDto
-                {
-                    CourtId = i,
-                    CourtName = $"Sân {i}",
-                    Schedule = new List<TimeSlotStatus>()
-                };
-
-            for (int hour = 6; hour <= 23; hour++)
-            {
-                court.Schedule.Add(new TimeSlotStatus
-                    {
-                        StartTime = new TimeSpan(hour, 0, 0),
-                        EndTime = new TimeSpan(hour, 30, 0),
-                        Status = (hour == 8 || hour == 15) ? "Booked" : (hour == 10 && i == 1) ? "Locked" : "Empty"
-                    });
-                if (hour < 23 || (hour == 23 && hour == 23))
-                {
-                    court.Schedule.Add(new TimeSlotStatus
-                        {
-                            StartTime = new TimeSpan(hour, 30, 0),
-                            EndTime = new TimeSpan(hour + 1, 0, 0),
-                            Status = (hour == 8 || hour == 15) ? "Booked" : (hour == 10 && i == 1) ? "Locked" : "Empty"
-                        });
-                }
-            }
-            mockSchedule.Courts.Add(court);
-        }
-        return mockSchedule;
-    }
-
-    private async Task LoadScheduleByTimeRange(TimeRange range)
-    {
-        SelectedTimeRange = range;
-        await LoadSchedule();
-    }
-
-    private List<ProcessedSlot> GetProcessedSlots(List<TimeSlotStatus> originalSlots)
-    {
-        var processed = new List<ProcessedSlot>();
-        for (int i = 0; i < originalSlots.Count; i++)
-        {
-            var currentSlot = originalSlots[i];
-
-            if (currentSlot.Status == "Locked")
-            {
-                int spanCount = 0;
-                TimeSpan startTime = currentSlot.StartTime;
-                TimeSpan endTime = currentSlot.EndTime;
-
-                while (i < originalSlots.Count && originalSlots[i].Status == "Locked")
-                {
-                    spanCount++;
-                    endTime = originalSlots[i].EndTime;
-                    i++;
-                }
-                i--;
-
-                processed.Add(new ProcessedSlot
-                    {
-                        IsMergedLockedSlot = true,
-                        SpanCount = spanCount,
-                        Title = $"Khóa từ {startTime:hh\\:mm} đến {endTime:hh\\:mm}"
-                    });
-            }
-            else
-            {
-                processed.Add(new ProcessedSlot { Slot = currentSlot, IsMergedLockedSlot = false });
-            }
-        }
-        return processed;
-    }
-
-    private void HandleSlotClick(CourtScheduleDto court, TimeSlotStatus slot)
-    {
-        if (slot.Status != "Empty") return;
-
-        if (!IsSlotInSelectedRange(slot)) return;
-
-        if (selectedCourt != null && selectedCourt.CourtId != court.CourtId)
-        {
-            ClearSelection();
-        }
-
-        selectedCourt = court;
-
-        if (selectedSlots.Contains(slot))
-        {
-            int index = selectedSlots.IndexOf(slot);
-            selectedSlots.RemoveRange(index, selectedSlots.Count - index);
-        }
-        else
-        {
-            bool isAdjacent = selectedSlots.Any() && (slot.StartTime == selectedSlots.Last().EndTime);
-
-            if (selectedSlots.Any() && !isAdjacent)
-            {
-                ClearSelection();
-            }
-            selectedSlots.Add(slot);
-        }
-        selectedSlots = selectedSlots.OrderBy(s => s.StartTime).ToList();
-    }
-
-    private void NavigateToBookingConfirmation()
-    {
-        if (!selectedSlots.Any() || selectedCourt == null) return;
-
-        var courtId = selectedCourt.CourtId;
-        var date = SelectedDate.ToString("yyyy-MM-dd");
-        var startTime = selectedSlots.First().StartTime.ToString(@"hh\:mm");
-        var endTime = selectedSlots.Last().EndTime.ToString(@"hh\:mm");
-
-        NavigationManager.NavigateTo($"/booking-confirmation?courtId={courtId}&date={date}&startTime={startTime}&endTime={endTime}");
-    }
-
-    private void ClearSelection()
-    {
-        selectedSlots.Clear();
-        selectedCourt = null;
-    }
-
-    private string GetSlotCssClass(TimeSlotStatus slot, int courtId)
-    {
-        if (selectedSlots.Contains(slot) && selectedCourt?.CourtId == courtId)
-        {
-            return "selected-slot";
-        }
-
-        return slot.Status.ToLowerInvariant() switch
-        {
-            "empty" => "empty-slot",
-            "booked" => "booked-slot",
-            "locked" => "locked-slot",
-            _ => "",
-        };
-    }
-
-    private void GenerateTimeHeaders(TimeRange range)
-    {
-        TimeHeaders.Clear();
-        int startHour = 0;
-        int endHour = 0;
-
-        if (range == TimeRange.Morning)
-        {
-            startHour = 6;
-            endHour = 12;
-        }
-        else if (range == TimeRange.Afternoon)
-        {
-            startHour = 13;
-            endHour = 23;
-        }
-
-        for (int hour = startHour; hour <= endHour; hour++)
-        {
-            TimeHeaders.Add($"{hour:D2}:00");
-            if (hour < endHour || (hour == endHour && range == TimeRange.Morning) || (hour == endHour && range == TimeRange.Afternoon && hour == 23))
-            {
-                TimeHeaders.Add($"{hour:D2}:30");
-            }
-        }
-    }
-
-    private bool IsSlotInSelectedRange(TimeSlotStatus slot)
-    {
-        if (SelectedTimeRange == TimeRange.Morning)
-        {
-            return slot.StartTime >= TimeSpan.FromHours(6) && slot.StartTime <= TimeSpan.FromHours(12) + TimeSpan.FromMinutes(30);
-        }
-        else if (SelectedTimeRange == TimeRange.Afternoon)
-        {
-            return slot.StartTime >= TimeSpan.FromHours(13) && slot.StartTime <= TimeSpan.FromHours(23) + TimeSpan.FromMinutes(30);
-        }
-        return false;
-    }
-
-    private string GetSlotTitle(string courtName, TimeSlotStatus slot)
-    {
-        return $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
-    }
-}
 <Footer/>
+

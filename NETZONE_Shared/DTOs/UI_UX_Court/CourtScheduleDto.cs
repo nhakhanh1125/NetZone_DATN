@@ -10,6 +10,7 @@ namespace NETZONE_Shared.DTOs.UI_UX_Court
     {
         public int CourtId { get; set; }
         public string CourtName { get; set; }
+    public string Location { get; set; } 
         public List<TimeSlotStatus> Schedule { get; set; } = new List<TimeSlotStatus>();
     }
 }
