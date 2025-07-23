@@ -237,4 +237,60 @@ public class SupportTicketsController : ControllerBase
 
         return Ok(sortedList);
     }
+
+    [HttpPost("{ticketId}/reply")]
+    [Authorize] // Yêu cầu người dùng phải đăng nhập
+    public async Task<IActionResult> AddReply(int ticketId, [FromBody] SupportResponseCreateDto dto)
+    {
+        // 1. Lấy ID của người dùng đang gửi phản hồi từ token
+        var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(userIdString, out var userId))
+        {
+            return Unauthorized("Token không hợp lệ.");
+        }
+
+        // 2. Tìm yêu cầu hỗ trợ (ticket)
+        var ticket = await _context.SupportTickets.FindAsync(ticketId);
+        if (ticket == null)
+        {
+            return NotFound("Không tìm thấy yêu cầu hỗ trợ.");
+        }
+
+        // 3. KIỂM TRA QUYỀN: Chỉ chủ nhân của ticket hoặc Admin mới được trả lời
+        var isAdmin = User.IsInRole("Admin") || User.IsInRole("System Administrator");
+        if (ticket.UserId != userId && !isAdmin)
+        {
+            return Forbid("Bạn không có quyền trả lời yêu cầu hỗ trợ này.");
+        }
+
+        // 4. Tạo đối tượng phản hồi mới
+        var response = new SupportResponse
+        {
+            TicketId = ticketId,
+            Message = dto.Message,
+            ResponderId = userId, // Người trả lời là người dùng hiện tại
+            RespondedAt = DateTime.UtcNow
+        };
+
+        // 5. Cập nhật trạng thái của ticket (nếu người trả lời là học viên)
+        if (!isAdmin)
+        {
+            ticket.Status = "Đã trả lời"; // Trạng thái này báo cho Admin biết người dùng đã phản hồi
+        }
+
+        _context.SupportResponses.Add(response);
+        await _context.SaveChangesAsync();
+
+        // 6. Trả về DTO của phản hồi vừa tạo để front-end cập nhật giao diện
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        var responseDto = new SupportResponseDto
+        {
+            Id = response.Id,
+            Message = response.Message,
+            RespondedAt = response.RespondedAt,
+            ResponderName = user?.FullName
+        };
+
+        return Ok(responseDto);
+    }
 }

@@ -416,7 +416,7 @@ else
             @if (_ticket.Responses != null && _ticket.Responses.Any())
             {
                 <div class="response-history-section">
-                    <h4>Lịch sử trao đổi (@_ticket.ResponseCount phản hồi)</h4>
+                    <h4>Lịch sử trao đổi </h4>
 
                     @foreach (var response in _ticket.Responses.OrderBy(r => r.RespondedAt))
                     {

@@ -7,17 +7,27 @@
 @using Microsoft.AspNetCore.Components.Web
 
 <div class="page">
-    <div class="sidebar">
+    <div class="sidebar d-none d-md-flex">
+        @* Hide on small screens, show on medium and up *@
         <NavMenu />
     </div>
 
+    @* Offcanvas for mobile sidebar *@
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title fw-bold" id="sidebarLabel">NetZone</h5>
+            <button type="button" class="btn-close text-reset btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <NavMenu />
+        </div>
+    </div>
+
     <main>
-        <nav class="navbar navbar-expand-lg navbar-dark shadow px-3" style="background-color: #b2ebf2;">
+        <nav class="navbar navbar-expand-lg navbar-light shadow px-3">
             <div class="container-fluid">
-                <a class="navbar-brand d-flex align-items-center" href="/">
-                    <img src="/images/logo.jpg" alt="NetZone Logo" style="height: 40px; margin-right: 10px; border-radius: 5px;" />
-                    <span class="fw-bold text-dark">NetZone</span>
-                </a>
+                @* This brand will only show on small screens when sidebar is hidden *@
+                <a class="navbar-brand d-md-none fw-bold" href="/">NetZone</a>
 
                 <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -25,74 +35,43 @@
 
                 <AuthorizeView Context="authContext">
                     <Authorized>
-                        <div class="user-panel position-relative">
+                        <div class="user-panel ms-auto position-relative">
                             <button class="btn btn-dark fw-bold" @onclick="ToggleUserPanel">
-                                👤 @authContext.User.FindFirst("FullName")?.Value
+                                <i class="fas fa-user-circle me-2"></i> @authContext.User.FindFirst("FullName")?.Value
                             </button>
 
                             @if (showUserPanel)
                             {
                                 <div class="user-panel-dropdown shadow-lg">
-                                    <div class="user-info p-3 border-bottom">
-                                        <div class="fw-bold text-info">@authContext.User.FindFirst("FullName")?.Value</div>
+                                    <div class="user-info">
+                                        <div class="fw-bold">@authContext.User.FindFirst("FullName")?.Value</div>
                                         <div class="text-muted">@authContext.User.FindFirst("Email")?.Value</div>
                                     </div>
-                                    <ul class="list-unstyled m-0 p-2">
-                                        <li><a class="user-link" href="/profile">👤 Trang cá nhân</a></li>
-                                        <li><a class="user-link" href="/change-password">🔐 Đổi mật khẩu</a></li>
-                                        <li><a class="user-link" href="/watchlist">❤️ Phản hồi</a></li>
-                                        <li><a class="user-link" href="/notification">🔔 Thông báo</a></li>
+                                    <ul class="list-unstyled m-0">
+                                        <li><a class="user-link" href="/profile"><i class="fas fa-user"></i> Trang cá nhân</a></li>
+                                        <li><a class="user-link" href="/change-password"><i class="fas fa-key"></i> Đổi mật khẩu</a></li>
+                                        <li><a class="user-link" href="/feedback"><i class="fas fa-comment-dots"></i> Phản hồi</a></li>
+                                        <li><a class="user-link" href="/notification"><i class="fas fa-bell"></i> Thông báo</a></li>
                                     </ul>
-                                    <div class="border-top p-3">
-                                        <a href="#" class="text-danger fw-semibold" @onclick="Logout">Logout ⮕</a>
+                                    <div class="border-top">
+                                        <a href="#" class="text-danger fw-semibold" @onclick="Logout"><i class="fas fa-sign-out-alt"></i> Đăng xuất</a>
                                     </div>
                                 </div>
                             }
                         </div>
                     </Authorized>
                     <NotAuthorized>
-                        <a class="btn btn-outline-dark ms-auto" href="/login">Đăng nhập</a>
+                        <a class="btn btn-outline-dark ms-auto" href="/login"><i class="fas fa-sign-in-alt me-2"></i>Đăng nhập</a>
                     </NotAuthorized>
                 </AuthorizeView>
             </div>
         </nav>
 
-        <article class="content px-4">
+        <article class="content">
             @Body
         </article>
     </main>
 </div>
-
-<style>
-    .user-panel-dropdown {
-        position: absolute;
-        top: 100%;
-        right: 0;
-        width: 260px;
-        background-color: #1c1c1e;
-        color: white;
-        border-radius: 10px;
-        z-index: 1050;
-        overflow: hidden;
-    }
-
-    .user-info {
-        background-color: #2a2a2d;
-    }
-
-    .user-link {
-        display: block;
-        padding: 10px;
-        text-decoration: none;
-        color: white;
-        border-radius: 5px;
-        transition: background 0.2s;
-    }
-
-        .user-link:hover {
-            background-color: #333;
-        }
-</style>
 
 @code {
     private bool showUserPanel = false;
@@ -104,9 +83,19 @@
 
     private async Task Logout()
     {
-        showUserPanel = false;
+        showUserPanel = false; // Close dropdown immediately
         await localStorage.RemoveItemAsync("authToken");
         authProvider.NotifyUserLogout();
         Navigation.NavigateTo("/login");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // You might need to include Bootstrap's JS for offcanvas and dropdown to work fully.
+            // If you are already including it globally, you might not need this.
+            // await JSRuntime.InvokeVoidAsync("import", "_content/Bootstrap/bootstrap.bundle.min.js");
+        }
     }
 }
