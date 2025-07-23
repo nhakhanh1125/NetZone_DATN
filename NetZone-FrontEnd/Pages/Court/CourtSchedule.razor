@@ -1,4 +1,5 @@
 @page "/court-schedule"
+@page "/court-schedule/{Local}"
 @using System.Globalization
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
@@ -12,7 +13,9 @@
         <h3 class="title">Chọn Khung Giờ Đặt Sân</h3>
         <div class="date-picker">
             <label for="scheduleDate">Chọn ngày:</label>
-            <input type="date" id="scheduleDate" @bind="SelectedDate" @bind:after="LoadSchedule" />
+            <input type="date" id="scheduleDate"
+                   @bind="SelectedDate"
+                   @bind:after="LoadSchedule" />
         </div>
     </div>
 
@@ -64,12 +67,142 @@
                     <span>Đến: <strong>@selectedSlots.Last().EndTime.ToString(@"hh\:mm")</strong></span>
                 </div>
             }
-            <button class="btn btn-primary" @onclick="NavigateToBookingConfirmation" disabled="@(!selectedSlots.Any())">
+            <button class="btn btn-primary"
+                    @onclick="NavigateToBookingConfirmation"
+                    disabled="@(!selectedSlots.Any())">
                 Tiếp theo
             </button>
         </div>
     }
 </div>
+
+@code {
+    [Parameter]
+    public string? Local { get; set; }   // Tham số route để lọc theo Location
+
+    private DailyCourtScheduleDto? dailySchedule;
+    private DateTime SelectedDate { get; set; } = DateTime.Today;
+    private bool isLoading = true;
+    private List<string> TimeHeaders = new List<string>();
+
+    // Lưu lựa chọn của người dùng
+    private List<TimeSlotStatus> selectedSlots = new();
+    private CourtScheduleDto? selectedCourt;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        GenerateTimeHeaders();
+        await LoadSchedule();
+        isLoading = false;
+    }
+
+    private async Task LoadSchedule()
+    {
+        isLoading = true;
+        ClearSelection();
+
+        // Gọi API với tham số date và location nếu có
+        var url = $"api/Courts/schedule?date={SelectedDate:yyyy-MM-dd}";
+        if (!string.IsNullOrWhiteSpace(Local))
+        {
+            url += $"&location={Uri.EscapeDataString(Local)}";
+        }
+
+        dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>(url);
+
+        // Nếu API chưa hỗ trợ lọc, filter thêm phía client
+        if (dailySchedule != null
+            && !string.IsNullOrWhiteSpace(Local))
+        {
+            dailySchedule.Courts = dailySchedule.Courts
+                .Where(c => c.Location.Equals(Local, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        isLoading = false;
+    }
+
+    private void HandleSlotClick(CourtScheduleDto court, TimeSlotStatus slot)
+    {
+        if (slot.Status != "Empty") return;
+
+        if (selectedCourt != null && selectedCourt.CourtId != court.CourtId)
+        {
+            ClearSelection();
+        }
+
+        selectedCourt = court;
+
+        if (selectedSlots.Contains(slot))
+        {
+            int idx = selectedSlots.IndexOf(slot);
+            selectedSlots.RemoveRange(idx, selectedSlots.Count - idx);
+        }
+        else
+        {
+            if (selectedSlots.Any()
+                && slot.StartTime != selectedSlots.Last().EndTime)
+            {
+                ClearSelection();
+            }
+            selectedSlots.Add(slot);
+        }
+
+        selectedSlots = selectedSlots.OrderBy(s => s.StartTime).ToList();
+    }
+
+    private void NavigateToBookingConfirmation()
+    {
+        if (!selectedSlots.Any() || selectedCourt == null) return;
+
+        var courtId   = selectedCourt.CourtId;
+        var date      = SelectedDate.ToString("yyyy-MM-dd");
+        var startTime = selectedSlots.First().StartTime.ToString(@"hh\:mm");
+        var endTime   = selectedSlots.Last().EndTime.ToString(@"hh\:mm");
+
+        NavigationManager.NavigateTo(
+            $"/booking-confirmation?courtId={courtId}&date={date}&startTime={startTime}&endTime={endTime}"
+        );
+    }
+
+    private void ClearSelection()
+    {
+        selectedSlots.Clear();
+        selectedCourt = null;
+    }
+
+    private string GetSlotCssClass(TimeSlotStatus slot, int courtId)
+    {
+        if (selectedSlots.Contains(slot)
+            && selectedCourt?.CourtId == courtId)
+        {
+            return "selected-slot";
+        }
+
+        return slot.Status.ToLowerInvariant() switch
+        {
+            "empty"  => "empty-slot",
+            "booked" => "booked-slot",
+            "locked" => "locked-slot",
+            _        => ""
+        };
+    }
+
+    private void GenerateTimeHeaders()
+    {
+        TimeHeaders.Clear();
+        for (int hour = 6; hour < 24; hour++)
+        {
+            TimeHeaders.Add($"{hour:D2}:00");
+            TimeHeaders.Add($"{hour:D2}:30");
+        }
+    }
+
+    private string GetSlotTitle(string courtName, TimeSlotStatus slot)
+        => $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
+}
+
 
 <style>
     /* CSS gốc của bạn */
@@ -249,114 +382,3 @@
             margin: auto;
         }
 </style>
-@code {
-    private DailyCourtScheduleDto? dailySchedule;
-    private DateTime SelectedDate { get; set; } = DateTime.Today;
-    private bool isLoading = true;
-    private List<string> TimeHeaders = new List<string>();
-
-    // === BIẾN MỚI: Để lưu các lựa chọn của người dùng ===
-    private List<TimeSlotStatus> selectedSlots = new();
-    private CourtScheduleDto? selectedCourt;
-
-    protected override async Task OnInitializedAsync()
-    {
-        isLoading = true;
-        GenerateTimeHeaders();
-        await LoadSchedule();
-        isLoading = false;
-    }
-
-    private async Task LoadSchedule()
-    {
-        isLoading = true;
-        ClearSelection(); // Xóa lựa chọn cũ mỗi khi tải lại lịch
-        dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>($"api/Courts/schedule?date={SelectedDate:yyyy-MM-dd}");
-        isLoading = false;
-    }
-
-    // === LOGIC MỚI: Xử lý việc chọn ô ===
-    private void HandleSlotClick(CourtScheduleDto court, TimeSlotStatus slot)
-    {
-        // Không cho phép chọn các ô đã đặt hoặc bị khóa
-        if (slot.Status != "Empty") return;
-
-        // Nếu người dùng chọn một sân khác, xóa lựa chọn cũ
-        if (selectedCourt != null && selectedCourt.CourtId != court.CourtId)
-        {
-            ClearSelection();
-        }
-
-        selectedCourt = court;
-
-        // Nếu ô đã được chọn -> bỏ chọn nó và tất cả các ô phía sau
-        if (selectedSlots.Contains(slot))
-        {
-            int index = selectedSlots.IndexOf(slot);
-            selectedSlots.RemoveRange(index, selectedSlots.Count - index);
-        }
-        else // Nếu ô chưa được chọn
-        {
-            // Nếu có ô đã chọn trước đó và ô mới không liền kề -> xóa lựa chọn cũ
-            if (selectedSlots.Any() && slot.StartTime != selectedSlots.Last().EndTime)
-            {
-                ClearSelection();
-            }
-            selectedSlots.Add(slot);
-        }
-        // Sắp xếp lại để đảm bảo đúng thứ tự
-        selectedSlots = selectedSlots.OrderBy(s => s.StartTime).ToList();
-    }
-
-    // === LOGIC MỚI: Chuyển trang và mang theo dữ liệu ===
-    private void NavigateToBookingConfirmation()
-    {
-        if (!selectedSlots.Any() || selectedCourt == null) return;
-
-        var courtId = selectedCourt.CourtId;
-        var date = SelectedDate.ToString("yyyy-MM-dd");
-        var startTime = selectedSlots.First().StartTime.ToString(@"hh\:mm");
-        var endTime = selectedSlots.Last().EndTime.ToString(@"hh\:mm");
-
-        // Điều hướng đến trang xác nhận với các tham số trên URL
-        NavigationManager.NavigateTo($"/booking-confirmation?courtId={courtId}&date={date}&startTime={startTime}&endTime={endTime}");
-    }
-
-    private void ClearSelection()
-    {
-        selectedSlots.Clear();
-        selectedCourt = null;
-    }
-
-    private string GetSlotCssClass(TimeSlotStatus slot, int courtId)
-    {
-        // Thêm class 'selected-slot' nếu ô được chọn
-        if (selectedSlots.Contains(slot) && selectedCourt?.CourtId == courtId)
-        {
-            return "selected-slot";
-        }
-
-        return slot.Status.ToLowerInvariant() switch
-        {
-            "empty" => "empty-slot",
-            "booked" => "booked-slot",
-            "locked" => "locked-slot",
-            _ => "",
-        };
-    }
-
-    private void GenerateTimeHeaders()
-    {
-        TimeHeaders.Clear();
-        for (int hour = 6; hour < 24; hour++)
-        {
-            TimeHeaders.Add($"{hour:D2}:00");
-            TimeHeaders.Add($"{hour:D2}:30");
-        }
-    }
-
-    private string GetSlotTitle(string courtName, TimeSlotStatus slot)
-    {
-        return $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
-    }
-}

@@ -1,0 +1,167 @@
+﻿@page "/courts"
+@using NETZONE_Shared.Models
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+<div class="page-header-banner">
+    <img src="/images/banner.jpg" alt="Online Learning Courses" class="header-image" />
+    <div class="header-content">
+        <h3 class="header-title">
+            <i class="fas fa-book-open me-3"></i>Khám phá các Khóa học hấp dẫn
+        </h3>
+        <p class="header-subtitle">Nâng cao kỹ năng của bạn với các chuyên gia hàng đầu và đạt được mục tiêu học tập</p>
+    </div>
+</div>
+<PageTitle>Chọn Địa Điểm</PageTitle>
+
+
+<div class="locations-container">
+    <h3 class="location-title">Chọn Địa Điểm Đặt Sân</h3>
+
+    @if (isLoading)
+    {
+        <p><em>Đang tải danh sách địa điểm...</em></p>
+    }
+    else if (locations is null || !locations.Any())
+    {
+        <p>Không có địa điểm nào.</p>
+    }
+    else
+    {
+        <div class="location-grid">
+            @foreach (var loc in locations)
+            {
+                <div class="location-card" @onclick="() => NavigateToSchedule(loc)">
+                    @loc
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private List<string> locations = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        isLoading = true;
+        await LoadLocations();
+        isLoading = false;
+    }
+
+    private async Task LoadLocations()
+    {
+        var courts = await Http.GetFromJsonAsync<List<Court>>("api/Courts");
+        if (courts is not null)
+        {
+            locations = courts
+                .Where(c => !string.IsNullOrWhiteSpace(c.Location))
+                .Select(c => c.Location!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(loc => loc)
+                .ToList();
+        }
+    }
+
+    private void NavigateToSchedule(string loc)
+    {
+        var encoded = Uri.EscapeDataString(loc);
+        NavigationManager.NavigateTo($"/court-schedule/{encoded}");
+    }
+}
+
+<style>
+
+    /* Header Banner Styling */
+    .page-header-banner {
+        position: relative;
+        width: 100%;
+        height: 280px;
+        margin-bottom: 40px;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: var(--shadow-strong);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+        .page-header-banner .header-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            filter: brightness(0.6); /* Slightly darker for better text contrast */
+        }
+
+        .page-header-banner .header-content {
+            position: relative;
+            z-index: 2;
+            color: white;
+            padding: 20px 40px;
+            background: rgba(0, 0, 0, 0.45); /* Slightly darker overlay */
+            border-radius: 10px;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9); /* Stronger text shadow */
+        }
+
+        .page-header-banner .header-title {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+            color: white;
+            line-height: 1.2;
+        }
+
+        .page-header-banner .header-subtitle {
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.95);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+    .locations-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2rem;
+    }
+
+    .location-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+    }
+
+    .location-card {
+        width: 200px;
+        height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        border-radius: 1rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        text-align: center;
+        padding: 1rem;
+    }
+
+        .location-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+        }
+
+    .location-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #333;
+    }
+</style>
