@@ -7,24 +7,22 @@
 @inject CustomAuthStateProvider authProvider
 @inject IJSRuntime JSRuntime
 @inject HttpClient Http
+
 <div class="page">
     <main>
         <nav class="navbar navbar-expand-lg navbar-dark shadow px-3" style="background-color: #b2ebf2;">
             <div class="container-fluid">
-                <!-- Logo -->
                 <a class="navbar-brand d-flex align-items-center" href="/">
                     <img src="/images/logo.jpg" alt="NetZone Logo"
-                         style="height: 40px; margin-right: 10px; border-radius: 5px;" />
+                             style="height: 40px; margin-right: 10px; border-radius: 5px;" />
                     <span class="fw-bold text-dark">NetZone</span>
                 </a>
 
-                <!-- Toggler -->
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                         aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
-                <!-- Menu -->
                 <div class="collapse navbar-collapse" id="navbarNav">
                     <ul class="navbar-nav me-auto">
                         <li class="nav-item">
@@ -41,13 +39,11 @@
                         </li>
                     </ul>
 
-                    <!-- Auth Section -->
                     <AuthorizeView Context="authContext">
                         <Authorized>
                             <div class="d-flex align-items-center">
-                                <!-- Notification Bell -->
                                 <div class="notification-icon position-relative me-3">
-                                    <button class="btn btn-dark" @onclick="GoToNotifications">
+                                    <button class="btn btn-dark custom-btn-medium" @onclick="GoToNotifications">
                                         🔔
                                         @if (notificationCount > 0)
                                         {
@@ -56,10 +52,9 @@
                                     </button>
                                 </div>
 
-                                <!-- User Panel -->
                                 <div class="user-panel position-relative">
-                                    <button class="btn btn-dark fw-bold" @onclick="ToggleUserPanel">
-                                        👤 @authContext.User.FindFirst("FullName")?.Value
+                                    <button class="btn btn-dark fw-bold custom-btn-medium" @onclick="ToggleUserPanel">
+                                        👤 <span class="user-name">@authContext.User.FindFirst("FullName")?.Value</span> @* Added user-name span here *@
                                     </button>
 
                                     @if (showUserPanel)
@@ -99,6 +94,91 @@
 </div>
 
 <style>
+    /* Global Styles for Consistency */
+    :root {
+        /* Define common colors if needed */
+        --primary-font-color: #333;
+        --secondary-font-color: #555;
+        --accent-color: #007bff;
+    }
+
+    * {
+        box-sizing: border-box; /* Ensures consistent padding and borders calculation */
+    }
+
+    body {
+        font-family: 'Segoe UI', Arial, sans-serif; /* Preferred font with fallbacks */
+        font-size: 16px; /* Base font size */
+        line-height: 1.6; /* Standard line height for readability */
+        color: var(--primary-font-color); /* Use a global font color variable */
+    }
+
+    /* Headings */
+    h1, h2, h3, h4, h5, h6 {
+        font-family: 'Segoe UI', Arial, sans-serif; /* Consistent heading font */
+        margin-top: 1em;
+        margin-bottom: 0.5em;
+        color: #2c3e50; /* A darker shade for headings */
+    }
+
+    h1 {
+        font-size: 2.5em;
+    }
+    h2 {
+        font-size: 2em;
+    }
+    h3 {
+        font-size: 1.75em;
+    }
+    h4 {
+        font-size: 1.5em;
+    }
+    h5 {
+        font-size: 1.25em;
+    }
+    h6 {
+        font-size: 1em;
+    }
+
+    /* Paragraphs */
+    p {
+        font-size: 1em; /* Base font size for paragraphs */
+        line-height: 1.6;
+        margin-bottom: 1em;
+    }
+
+    /* Adjust navbar specific text sizes */
+    .navbar-brand .fw-bold {
+        font-size: 1.5em; /* Adjust brand name size */
+    }
+
+    .nav-link {
+        font-size: 1.05em; /* Slightly larger for navigation links */
+    }
+
+    /* Custom styles for medium-sized buttons */
+    .custom-btn-medium {
+        padding: 7px 12px !important; /* Tăng padding lên một chút */
+        font-size: 1em !important;    /* Tăng kích thước chữ lên 1em (mặc định của body) */
+        line-height: 1.2 !important;
+    }
+
+    
+    .btn {
+       
+        font-size: 1.1rem; 
+         text-transform:none;
+        letter-spacing: 0.5px;
+    }
+
+   
+    .user-name {
+        text-transform: none; /* Giữ nguyên chữ hoa/thường theo dữ liệu */
+        /* Hoặc dùng capitalize nếu bạn muốn chữ cái đầu mỗi từ là in hoa */
+        /* text-transform: capitalize; */
+    }
+
+    /* Existing styles for user panel and notification */
     .user-panel-dropdown {
         position: absolute;
         top: 100%;
@@ -155,5 +235,4 @@
         authProvider.NotifyUserLogout();
         Navigation.NavigateTo("/login", forceLoad: true);
     }
-
 }

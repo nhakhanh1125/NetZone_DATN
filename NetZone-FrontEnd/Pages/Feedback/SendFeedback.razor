@@ -1,4 +1,5 @@
 ﻿@page "/send-feedback"
+@layout StudentLayout // Add this line
 @using System.Security.Claims
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
@@ -10,7 +11,6 @@
 <div class="page-wrapper">
     <div class="header-section-multron">
         <div class="multron-branding">
-          
         </div>
         <div class="contact-nav-banner">
             <div class="contact-nav-text">
@@ -237,7 +237,6 @@
     }
 
     .multron-logo {
-       
         margin-right: 15px;
         filter: drop-shadow(3px 3px 6px rgba(0,0,0,0.5)); /* Thêm bóng mạnh hơn cho logo */
         transition: transform 0.3s ease; /* Thêm hiệu ứng chuyển động mượt mà khi hover */
@@ -280,7 +279,6 @@
     }
 
         .contact-nav-text h3 {
-            font-size: 2.5rem; /* Đã tăng kích thước chữ heading */
             font-weight: 700;
             margin: 0 0 8px 0; /* Đã điều chỉnh margin */
             text-shadow: 1px 1px 4px rgba(0,0,0,0.6); /* Đã làm bóng mạnh hơn */
@@ -288,7 +286,6 @@
         }
 
         .contact-nav-text p {
-            font-size: 1.05rem; /* Đã tăng kích thước chữ paragraph */
             color: rgba(255, 255, 255, 0.9); /* Đã giảm độ trong suốt một chút */
             margin: 0;
             line-height: 1.5; /* Đảm bảo dễ đọc */
@@ -299,7 +296,7 @@
         width: 100%;
         max-width: 1200px;
         padding: 0 20px;
-        margin-top: -60px; /* Kéo các box lên trên phần header background */
+        margin-top: 30px; /* Kéo các box lên trên phần header background */
         z-index: 10; /* Đảm bảo các box nằm trên mọi thứ */
         position: relative;
         margin-bottom: 50px; /* Khoảng cách với form feedback */
@@ -378,21 +375,19 @@
         animation: fadeIn 0.8s ease-out; /* Giữ lại animation */
     }
 
-   
 
-    .feedback-container h3 {
-        text-align: center;
-        color: #2c3e50;
-        margin-bottom: 15px;
-        font-size: 2.2rem;
-        font-weight: 700;
-    }
+
+        .feedback-container h3 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
 
     .feedback-intro { /* Class riêng cho đoạn "Theo mẫu dưới đây" */
         text-align: center;
         color: #7f8c8d;
         margin-bottom: 40px;
-        font-size: 1.1rem;
     }
 
     .form-group {
@@ -470,9 +465,6 @@
         animation: fadeAndSlideIn 0.5s forwards;
     }
 
-   
-
-    }
 
     .icon-message { /* Style cho icon trong submission message */
         font-size: 1.2rem;
@@ -498,15 +490,15 @@
     }
 
     .btn {
-        padding: 14px 30px;
+        padding: 6px 12px;
         border: none;
         border-radius: 8px;
         cursor: pointer;
         font-size: 1.1rem;
         font-weight: 700;
         transition: background-color 0.3s ease, transform 0.15s ease, box-shadow 0.2s ease;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
+        /* text-transform: uppercase; */
+        /* letter-spacing: 0.5px; */
         box-shadow: 0 2px 5px rgba(0,0,0,0.1);
         display: inline-flex; /* Dùng flex để căn chỉnh icon và text trong nút */
         align-items: center;
@@ -566,18 +558,11 @@
         margin-right: 8px;
     }
 
-  
-
-    }
-
     .contact-footer-text {
         text-align: center;
         margin-top: 40px;
         margin-bottom: 50px;
         color: #57606f;
-        font-size: 0.95rem;
-        max-width: 800px;
-        padding: 0 20px;
         line-height: 1.6;
     }
 
@@ -615,10 +600,6 @@
             margin-top: 5px;
         }
 
-        .contact-nav-text h3 {
-            font-size: 1.8rem;
-        }
-
         .contact-info-boxes-wrapper {
             margin-top: 20px; /* Đẩy xuống một chút trên mobile */
             margin-bottom: 30px;
@@ -639,10 +620,6 @@
             padding: 30px 20px;
             margin-bottom: 30px;
         }
-
-            .feedback-container h3 {
-                font-size: 1.8rem;
-            }
 
         .feedback-intro {
             margin-bottom: 30px;
@@ -671,28 +648,20 @@
             font-size: 1rem;
         }
 
-        .contact-nav-text h3 {
-            font-size: 1.5rem;
-        }
-
         .info-box {
             width: 95%;
             padding: 15px;
         }
 
         .icon-box {
+            font-size: 2.2rem; /* Kept this as it's specific for icons */
             width: 60px;
             height: 60px;
-            font-size: 2.2rem;
         }
 
         .feedback-container {
             padding: 20px 15px;
         }
-
-            .feedback-container h3 {
-                font-size: 1.6rem;
-            }
 
         .btn {
             font-size: 1rem;

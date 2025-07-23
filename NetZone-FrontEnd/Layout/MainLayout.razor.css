@@ -1,115 +1,203 @@
-﻿/* Đảm bảo html và body không có margin/padding mặc định */
+﻿/* Ensure html and body have no default margin/padding */
 html, body {
     height: 100%;
     margin: 0;
     padding: 0;
-    /* Có thể đặt màu nền chính ở đây hoặc ở .page */
-    background-color: #e0f7fa; /* Một tông xanh rất nhạt làm nền chung */
+    background-color: #f0f4f8; /* A light, clean background for the entire app */
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; /* Modern, readable font */
 }
 
 /* Overall Page Layout */
 .page {
     display: flex;
     min-height: 100vh;
-    /* Loại bỏ màu nền ở đây nếu bạn muốn body/html quản lý màu nền chính */
-     background-color: #b2ebf2;  
-    /* Đặt màu chữ mặc định cho toàn bộ trang (trừ những chỗ có style riêng) */
-    color: #004d40;
+    background-color: #f0f4f8; /* Matches body background for seamless look */
+    color: #334e68; /* Darker text for readability */
 }
 
+/* Sidebar */
+.sidebar {
+    background-color: #B2EBF2; /* Deep blue-grey for a professional sidebar */
+    color: #ecf0f1; /* Light text for contrast */
+    width: 250px; /* Fixed width for the sidebar */
+    flex-shrink: 0; /* Prevent shrinking */
+    box-shadow: 2px 0 6px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
+    display: flex;
+    flex-direction: column;
+    padding-top: 20px; /* Space at the top */
+    transition: width 0.3s ease; /* Smooth transition for potential collapsing */
+}
 
 /* Main Content Area */
 main {
     flex-grow: 1;
     display: flex;
     flex-direction: column;
-    /* padding-left: 250px; */ /* Thay thế bằng margin-left nếu sidebar cố định */
+    background-color: #E0F7FA; /* White background for main content area */
 }
 
 /* Navbar - Header */
 .navbar {
-    /* Sử dụng màu xanh nhạt bạn muốn */
-    background-color: #b2ebf2 !important;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    z-index: 1030; /* Đảm bảo navbar nằm trên mọi thứ */
-    /* Đặt màu chữ mặc định cho navbar để tránh phải chỉnh từng cái */
-    color: #004d40;
+    background-color: #B2EBF2; /* White background for a clean header */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08); /* Softer shadow */
+    z-index: 1030;
+    color: #334e68; /* Text color for general navbar elements */
+    padding: 1rem 1.5rem; /* More generous padding */
 }
 
 /* Navbar Brand - NetZone text */
 .navbar-brand .fw-bold {
-    color: #004d40; /* Chữ màu xanh đậm */
+    color: #2c3e50; /* Darker blue-grey for brand name */
+    font-size: 1.5rem; /* Larger font for brand */
+    letter-spacing: 0.5px;
 }
 
 /* Navbar toggler (hamburger icon) */
 .navbar-toggler {
-    border-color: rgba(0, 77, 64, 0.5); /* Viền cho nút hamburger */
+    border-color: rgba(44, 62, 80, 0.3); /* Border matching brand color */
 }
 
 .navbar-toggler-icon {
-    /* Đổi màu icon hamburger thành màu đậm để dễ nhìn trên nền sáng */
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%280, 77, 64, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2844, 62, 80, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") !important;
 }
 
-/* Authorized user dropdown link (Xin chào, ...) */
-.dropdown.ms-auto .nav-link.dropdown-toggle {
-    color: #004d40 !important; /* Chữ xanh đậm */
-    border: 1px solid #004d40; /* Viền xanh đậm */
-    border-radius: 5px;
-    background-color: #e0f7fa; /* Nền nhẹ hơn cho nút */
+/* Authorized user dropdown button */
+.user-panel .btn-dark {
+    background-color: #4a657c; /* A slightly lighter shade of blue-grey for the button */
+    border-color: #4a657c;
+    color: white;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    border-radius: 8px; /* Slightly more rounded corners */
+    transition: all 0.2s ease-in-out;
 }
 
-    .dropdown.ms-auto .nav-link.dropdown-toggle:hover {
-        background-color: #212529; /* Nền xanh đậm khi hover */
-        color: white !important; /* Chữ trắng khi hover */
+    .user-panel .btn-dark:hover {
+        background-color: #2c3e50;
+        border-color: #2c3e50;
+        transform: translateY(-1px); /* Slight lift effect on hover */
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
     }
 
+
 /* Not Authorized - Đăng nhập button */
-.btn-outline-light.ms-auto {
-    color: #004d40 !important; /* Chữ xanh đậm */
-    border-color: #004d40 !important; /* Viền xanh đậm */
+.btn-outline-dark.ms-auto {
+    color: #2c3e50 !important;
+    border-color: #2c3e50 !important;
     background-color: transparent !important;
+    font-weight: 600;
+    padding: 0.5rem 1.2rem;
+    border-radius: 8px;
+    transition: all 0.2s ease-in-out;
 }
 
-    .btn-outline-light.ms-auto:hover,
-    .btn-outline-light.ms-auto:focus {
-        color: #fff !important; /* Chữ trắng khi hover */
-        background-color: #004d40 !important; /* Nền xanh đậm khi hover */
-        border-color: #004d40 !important;
+    .btn-outline-dark.ms-auto:hover,
+    .btn-outline-dark.ms-auto:focus {
+        color: #fff !important;
+        background-color: #2c3e50 !important;
+        border-color: #2c3e50 !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
     }
 
 /* User dropdown menu */
-.dropdown-menu {
-    border: 1px solid #a0dae2; /* Viền menu dropdown */
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-    background-color: white; /* Nền trắng để dễ đọc các mục */
+.user-panel-dropdown {
+    position: absolute;
+    top: calc(100% + 10px); /* Position below the button with some spacing */
+    right: 0;
+    width: 280px; /* Slightly wider dropdown */
+    background-color: #ffffff; /* White background for the dropdown */
+    color: #334e68; /* Dark text for dropdown content */
+    border-radius: 10px;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15); /* More pronounced shadow */
+    z-index: 1050;
+    overflow: hidden;
+    animation: fadeIn 0.3s ease-out; /* Fade-in animation */
+    transform-origin: top right;
 }
 
-.dropdown-item {
-    color: #333; /* Màu chữ mục menu */
-}
-
-    .dropdown-item:hover,
-    .dropdown-item:focus {
-        background-color: #e0f7fa; /* Nền xanh nhạt khi hover các mục */
-        color: #004d40;
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-5px);
     }
 
-.dropdown-divider {
-    border-top-color: #cceeff; /* Màu đường phân cách */
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
 }
+
+.user-info {
+    background-color: #e6f0f7; /* Light blue-grey background for user info */
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #dbe2ea;
+}
+
+    .user-info .fw-bold {
+        color: #2c3e50;
+        font-size: 1.1rem;
+        margin-bottom: 0.2rem;
+    }
+
+    .user-info .text-muted {
+        color: #6a829a;
+        font-size: 0.9rem;
+    }
+
+.user-panel-dropdown .list-unstyled {
+    padding: 0.5rem 0;
+}
+
+.user-link {
+    display: flex; /* Use flexbox for icon alignment */
+    align-items: center;
+    padding: 0.75rem 1.5rem;
+    text-decoration: none;
+    color: #334e68;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+    .user-link i { /* For Font Awesome icons if used */
+        margin-right: 10px;
+        color: #4a657c; /* Icon color */
+    }
+
+    .user-link:hover {
+        background-color: #f0f4f8; /* Lighter background on hover */
+        color: #2c3e50;
+    }
+
+.user-panel-dropdown .border-top {
+    border-top: 1px solid #dbe2ea;
+    padding: 1rem 1.5rem;
+    text-align: right;
+}
+
+.user-panel-dropdown .text-danger {
+    color: #e74c3c !important; /* A clear red for logout */
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+    .user-panel-dropdown .text-danger:hover {
+        color: #c0392b !important;
+    }
+
 
 /* Content Area */
 .content {
     flex-grow: 1;
-    padding: 1.5rem; /* Điều chỉnh padding cho nội dung */
-    background-color: #e0f7fa; /* Màu nền cho khu vực nội dung chính */
-    overflow-y: auto; /* Cho phép cuộn nếu nội dung dài */
+    padding: 2rem; /* More padding for content */
+    background-color: #E0F7FA; /* Light background for the content area */
+    overflow-y: auto;
+    border-radius: 10px; /* Slightly rounded corners for the content area */
 }
 
-/* Offcanvas Sidebar */
+/* Offcanvas Sidebar (for mobile) */
 .offcanvas {
-    background-color: #004d40 !important; /* Màu nền giống sidebar chính */
+    background-color: #2c3e50 !important;
     color: white;
 }
 
@@ -122,23 +210,65 @@ main {
 }
 
 .btn-close-white {
-    filter: invert(1) grayscale(100%) brightness(200%); /* Để nút close màu trắng */
+    filter: invert(1) grayscale(100%) brightness(200%);
 }
 
-/* Navigation menu items inside NavMenu (assuming this is rendered by NavMenu.razor) */
-/* Bạn sẽ cần chỉnh các class trong NavMenu.razor.css hoặc thêm vào app.css */
-/* Ví dụ: */
+/* Navigation menu items inside NavMenu */
 .nav-item .nav-link {
-    color: #212529; /* Màu chữ mặc định cho các mục menu */
+    color: #ecf0f1; /* Light text for sidebar links */
+    padding: 0.8rem 1.5rem;
+    border-radius: 5px;
+    margin: 0 10px 5px 10px; /* Some margin for visual separation */
+    transition: background-color 0.2s, color 0.2s;
+    display: flex;
+    align-items: center;
 }
+
+    .nav-item .nav-link i { /* For Font Awesome icons in sidebar */
+        margin-right: 12px;
+        font-size: 1.1em;
+    }
 
     .nav-item .nav-link:hover {
-        background-color: rgba(255,255,255,0.2); /* Nền nhẹ khi hover */
+        background-color: rgba(255,255,255,0.15); /* Subtle highlight on hover */
         color: white;
     }
 
     .nav-item .nav-link.active {
-        background-color: #b2ebf2; /* Nền xanh nhạt cho mục đang active */
-        color: #004d40; /* Chữ xanh đậm cho mục đang active */
-        border-radius: 5px;
+        background-color: #3498db; /* A vibrant blue for the active item */
+        color: white;
+        font-weight: 600;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
     }
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .sidebar {
+        width: 0; /* Hide sidebar by default on small screens */
+        position: fixed;
+        height: 100vh;
+        height: 100vh;
+        z-index: 1040; /* Above navbar on mobile */
+    }
+
+        .sidebar.show { /* Class added by Bootstrap Offcanvas */
+            width: 250px;
+        }
+
+    main {
+        margin-left: 0; /* No margin on small screens */
+    }
+
+    .navbar-brand {
+        flex-grow: 1; /* Allow brand to take more space */
+        text-align: center; /* Center brand on mobile */
+    }
+
+    .navbar-toggler {
+        order: -1; /* Place toggler first */
+    }
+
+    .user-panel {
+        margin-left: auto; /* Push user panel to the right */
+    }
+}
