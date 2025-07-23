@@ -59,6 +59,8 @@
                                     <th>Tên lớp</th>
                                     <th>HLV</th>
                                     <th>Khóa học</th>
+                                    <th>Số buổi/tuần</th>
+                                    <th>Giờ học</th>
                                     <th>Trạng thái</th>
                                     <th class="text-center" style="width: 220px;">Thao tác</th>
                                 </tr>
@@ -70,6 +72,8 @@
                                         <td>@courseClass.Name</td>
                                         <td>@courseClass.CoachName</td>
                                         <td>@courseClass.CourseName</td>
+                                        <td>@courseClass.SessionsPerWeek</td>
+                                        <td>@courseClass.TimeSlot</td>
                                         <td>@courseClass.Status</td>
                                         <td class="text-center">
                                             <button class="btn btn-sm btn-success me-1" @onclick="() => ShowClassSchedules(courseClass.Id, courseClass.Name)">Tạo và xem lịch học</button>
@@ -211,6 +215,17 @@
                 <div class="col-md-6"><label class="form-label">Ngày bắt đầu lớp:</label><InputDate class="form-control" @bind-Value="EditingClass.StartDate" /></div>
                 <div class="col-md-6"><label class="form-label">Ngày kết thúc lớp:</label><InputDate class="form-control" @bind-Value="EditingClass.EndDate" /></div>
             </div>
+            <div class="col-md-6">
+                <label class="form-label">Số buổi/tuần:</label>
+                <InputNumber class="form-control" @bind-Value="EditingClass.SessionsPerWeek" />
+                <ValidationMessage For="@(() => EditingClass.SessionsPerWeek)" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Giờ học (vd: 18:00-20:00):</label>
+                <InputText class="form-control" @bind-Value="EditingClass.TimeSlot" />
+                <ValidationMessage For="@(() => EditingClass.TimeSlot)" />
+            </div>
 
             <div class="mt-4">
                 <button type="submit" class="btn btn-success me-2">Lưu</button>
@@ -219,26 +234,6 @@
         </EditForm>
     </div>
 }
-
-
-@if (ShowSchedulesModal)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Lịch học: @SelectedClassName</h5>
-                    <button type="button" class="btn-close" @onclick="CloseSchedulesModal"></button>
-                </div>
-                <div class="modal-body">
-                    @* ... Nội dung modal xem lịch học ... *@
-                </div>
-            </div>
-        </div>
-    </div>
-}
-
-
 @code {
     private string activeTab = "classes";
     private bool isClassLoading = true;
@@ -321,6 +316,8 @@
                 RegistrationStart = courseClass.RegistrationStart,
                 RegistrationEnd = courseClass.RegistrationEnd,
                 StartDate = courseClass.StartDate,
+            SessionsPerWeek= courseClass.SessionsPerWeek,
+            TimeSlot = courseClass.TimeSlot,
                 EndDate = courseClass.EndDate,
                 Status = courseClass.Status
             };
@@ -342,6 +339,8 @@
                     RegistrationEnd = EditingClass.RegistrationEnd,
                     StartDate = EditingClass.StartDate,
                     EndDate = EditingClass.EndDate,
+                SessionsPerWeek = EditingClass.SessionsPerWeek,
+                TimeSlot = EditingClass.TimeSlot,
                     Status = EditingClass.Status
                 };
             response = await Http.PostAsJsonAsync("api/CourseClasses", createDto);

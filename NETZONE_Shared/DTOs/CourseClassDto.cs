@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.SqlServer.Management.Smo.Agent;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -50,6 +51,14 @@ namespace NETZONE_Shared.DTOs
         public DateTime EndDate { get; set; }
         public string? Status { get; set; }
         public string? ScheduleSummary { get; set; }
+        [Range(1, 7)]
+        public int SessionsPerWeek { get; set; }
+        [Required(ErrorMessage = "Không được để trống")]
+        [RegularExpression(
+   @"^(Thứ (?:[2-7](?:,[2-7])*) - \d{2}:\d{2}-\d{2}:\d{2})(?:\s*;\s*Thứ (?:[2-7](?:,[2-7])*) - \d{2}:\d{2}-\d{2}:\d{2})*$",
+   ErrorMessage = "Sai định dạng. Ví dụ: \"Thứ 2,4 - 18:00-20:00\" hoặc \"Thứ 2 - 08:00-10:00; Thứ 4 - 18:00-20:00\"")]
+        public string TimeSlot { get; set; }
+
         public List<ClassScheduleDto>? Schedules { get; set; }
     }
 
@@ -85,6 +94,14 @@ public class CourseClassCreateDto
         [Required(ErrorMessage = "Trạng thái là bắt buộc.")]
         [StringLength(50, ErrorMessage = "Trạng thái không được vượt quá 50 ký tự.")]
         public string? Status { get; set; } // Đề xuất làm nullable và dùng [Required]
+        [Range(1, 7)]
+        public int SessionsPerWeek { get; set; }
+        [Required(ErrorMessage = "Không được để trống")]
+        [RegularExpression(
+          @"^(Thứ (?:[2-7](?:,[2-7])*) - \d{2}:\d{2}-\d{2}:\d{2})(?:\s*;\s*Thứ (?:[2-7](?:,[2-7])*) - \d{2}:\d{2}-\d{2}:\d{2})*$",
+          ErrorMessage = "Sai định dạng. Ví dụ: \"Thứ 2,4 - 18:00-20:00\" hoặc \"Thứ 2 - 08:00-10:00; Thứ 4 - 18:00-20:00\"")]
+        public string TimeSlot { get; set; }
+
     }
 
 

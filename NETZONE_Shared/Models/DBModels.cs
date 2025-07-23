@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.AspNetCore.Identity;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.SqlServer.Management.Smo.Agent;
 
 namespace NETZONE_Shared.Models
 {
@@ -136,42 +137,29 @@ namespace NETZONE_Shared.Models
         public ICollection<CourseClass>? Classes { get; set; }
         public ICollection<CourseReview>? CourseReviews { get; set; }
     }
-
-
     public class CourseClass
     {
         [Key]
-        public int Id { get; set; }               // Khóa chính của bảng CourseClass
+        public int Id { get; set; }
 
-        public string Name { get; set; }          // Tên lớp (ví dụ: "Lớp A", "Lớp B")
-
-        // Khóa ngoại liên kết đến Course
+        public string Name { get; set; }
         public int CourseId { get; set; }
-        public Course Course { get; set; }        // Navigation đến Course
-
-        // Huấn luyện viên phụ trách (liên kết đến ApplicationUser)
+        public Course Course { get; set; }
         public Guid CoachId { get; set; }
         public ApplicationUser Coach { get; set; }
-
-        public int Capacity { get; set; }         // Sức chứa tối đa của lớp
-
-        // Thời gian mở và đóng đăng ký
-        public DateTime RegistrationStart { get; set; } // Ngày bắt đầu cho phép đăng ký
-        public DateTime RegistrationEnd { get; set; }   // Ngày kết thúc cho phép đăng ký
-
-        // Thời gian học chính thức của lớp
-        public DateTime StartDate { get; set; }   // Ngày khai giảng
-        public DateTime EndDate { get; set; }     // Ngày kết thúc khóa học
-
-        // Trạng thái lớp học (ví dụ: "Scheduled", "Ongoing", "Completed", "Cancelled")
-        public string Status { get; set; }        // Lưu trạng thái dưới dạng chuỗi
-
-        // Navigation: lịch các buổi học
+        public int Capacity { get; set; }
+        public DateTime RegistrationStart { get; set; }
+        public DateTime RegistrationEnd { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public string Status { get; set; }
+        public int SessionsPerWeek { get; set; }
+        public string TimeSlot { get; set; }
         public ICollection<ClassSchedule>? Schedules { get; set; }
-        // Navigation: danh sách học viên đăng ký
         public ICollection<CourseRegistration>? Registrations { get; set; }
         public ICollection<RecurrencePattern> Patterns { get; set; } = new List<RecurrencePattern>();
     }
+
     #endregion
 
     #region CourseRegistration entity
