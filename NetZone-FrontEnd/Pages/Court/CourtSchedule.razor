@@ -5,10 +5,12 @@
 @inject NavigationManager NavigationManager
 @using NETZONE_Shared.Models
 @using NETZONE_Shared.DTOs.UI_UX_Court
+@layout StudentLayout
 
+<PageTitle>Lịch đặt sân</PageTitle>
 
-<div class="main-page-container">
-    <div class="court-details-section">
+<div class="schedule-page-wrapper">
+    <div class="court-details-sidebar">
         <div class="court-images-container">
             <div class="main-image">
                 <img src="/images/banner1.png" alt="Sân cầu lông NetZone - Ảnh chính" class="top-banner" />
@@ -25,109 +27,99 @@
             </div>
         </div>
 
-        <div class="court-info-content">
-            <h2 class="court-name-title">Trung tâm cầu lông NetZone</h2>
-            <div class="court-address-rating">
-                <span class="address">
-                    <i class="fas fa-map-marker-alt"></i> 116 Nguyễn Huy Tưởng, Liên Chiểu, Đà Nẵng
+        <h2 class="court-name-title">Trung tâm cầu lông NetZone</h2>
+        <div class="court-address-rating">
+            <span class="address">
+                <i class="fas fa-map-marker-alt"></i> 116 Nguyễn Huy Tưởng, Liên Chiểu, Đà Nẵng
+            </span>
+            <div class="rating">
+                Đánh giá: <span class="rating-score">4/5</span>
+                <span class="stars">
+                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star"></i>
                 </span>
-                <div class="rating">
-                    Đánh giá: <span class="rating-score">4/5</span>
-                    <span class="stars">
-                        <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star"></i>
-                    </span>
-                    (<a href="#" class="review-count">1 Đánh giá</a>)
-                </div>
+                (<a href="#" class="review-count">1 Đánh giá</a>)
                 <span class="action-icons">
                     <i class="far fa-heart"></i>
                     <i class="fas fa-share-alt"></i>
                     <i class="fas fa-bell"></i>
                 </span>
             </div>
+        </div>
 
-            <div class="info-box">
-                <h4>Thông tin sân</h4>
-                <dl>
-                    <div class="info-item">
-                        <dt>Giờ mở cửa:</dt>
-                        <dd>6h - 23h30</dd>
-                    </div>
-                    <div class="info-item">
-                        <dt>Số sân thi đấu:</dt>
-                        <dd>6 Sân</dd>
-                    </div>
-                    <div class="info-item">
-                        <dt>Giá sân:</dt>
-                        <dd>40.000 đ - 80.000 đ</dd>
-                    </div>
-                    <div class="info-item">
-                        <dt>Giá sân giờ vàng:</dt>
-                        <dd>80.000 đ</dd>
-                    </div>
-                </dl>
-            </div>
+        <div class="info-box">
+            <h4>Thông tin sân</h4>
+            <dl>
+                <div class="info-item">
+                    <dt>Giờ mở cửa:</dt>
+                    <dd>6h - 23h30</dd>
+                </div>
+                <div class="info-item">
+                    <dt>Số sân thi đấu:</dt>
+                    <dd>6 Sân</dd>
+                </div>
+                <div class="info-item">
+                    <dt>Giá sân:</dt>
+                    <dd>40.000 đ - 80.000 đ</dd>
+                </div>
+                <div class="info-item">
+                    <dt>Giá sân giờ vàng:</dt>
+                    <dd>80.000 đ</dd>
+                </div>
+            </dl>
+        </div>
 
-            <div class="services-box">
-                <h4>Dịch vụ tiện ích</h4>
-                <div class="service-grid">
-                    <div class="service-item">
-                        <span class="service-icon"><i class="fas fa-wifi"></i></span> Wifi
-                    </div>
-                    <div class="service-item">
-                        <span class="service-icon"><i class="fas fa-parking"></i></span> Bãi đỗ xe ô tô
-                    </div>
-                    <div class="service-item">
-                        <span class="service-icon"><i class="fas fa-motorcycle"></i></span> Bãi đỗ xe máy
-                    </div>
-                    <div class="service-item">
-                        <span class="service-icon"><i class="fas fa-store"></i></span> Căng tin
-                    </div>
-                    <div class="service-item">
-                        <span class="service-icon"><i class="fas fa-coffee"></i></span> Trà đá
-                    </div>
-                    <div class="service-item">
-                        <span class="service-icon"><i class="fas fa-bottle-water"></i></span> Nước uống
-                    </div>
+        <div class="services-box">
+            <h4>Dịch vụ tiện ích</h4>
+            <div class="service-grid">
+                <div class="service-item">
+                    <span class="service-icon"><i class="fas fa-wifi"></i></span> Wifi
+                </div>
+                <div class="service-item">
+                    <span class="service-icon"><i class="fas fa-parking"></i></span> Bãi đỗ xe ô tô
+                </div>
+                <div class="service-item">
+                    <span class="service-icon"><i class="fas fa-motorcycle"></i></span> Bãi đỗ xe máy
+                </div>
+                <div class="service-item">
+                    <span class="service-icon"><i class="fas fa-store"></i></span> Căng tin
+                </div>
+                <div class="service-item">
+                    <span class="service-icon"><i class="fas fa-coffee"></i></span> Trà đá
+                </div>
+                <div class="service-item">
+                    <span class="service-icon"><i class="fas fa-bottle-water"></i></span> Nước uống
                 </div>
             </div>
-
         </div>
     </div>
 
-          <div class="schedule-container">
-    <div class="header">
-        <h3 class="title">Chọn Khung Giờ Đặt Sân</h3>
-        <div class="date-picker">
-            <label for="scheduleDate">Chọn ngày:</label>
-            <input type="date" id="scheduleDate"
-                   @bind="SelectedDate"
-                   @bind:after="LoadSchedule" />
-            </div>
-          
-     
-              
-   
-          
-            <div class="time-range-selection">
-                <button class="time-range-btn @(SelectedTimeRange == TimeRange.Morning ? "active" : "")"
-                        @onclick="() => LoadScheduleByTimeRange(TimeRange.Morning)">
-                    Khung sáng
-                </button>
-                <button class="time-range-btn @(SelectedTimeRange == TimeRange.Afternoon ? "active" : "")"
-                        @onclick="() => LoadScheduleByTimeRange(TimeRange.Afternoon)">
-                    Khung chiều
-                </button>
+    <div class="schedule-container">
+        <div class="header">
+            <h3 class="title">Chọn Khung Giờ Đặt Sân</h3>
+            <div class="date-and-time-filter">
+                <div class="date-picker">
+                    <label for="scheduleDate">Chọn ngày:</label>
+                    <input type="date" id="scheduleDate" @bind="SelectedDate" @bind:after="LoadSchedule" />
+                </div>
+                <div class="time-frame-buttons">
+                    <button class="btn btn-time-frame @(SelectedTimeRange == TimeRange.Morning ? "active" : "")" @onclick="() => LoadScheduleByTimeRange(TimeRange.Morning)">
+                        Khung sáng (06:00 - 12:30)
+                    </button>
+                    <button class="btn btn-time-frame @(SelectedTimeRange == TimeRange.Afternoon ? "active" : "")" @onclick="() => LoadScheduleByTimeRange(TimeRange.Afternoon)">
+                        Khung chiều (13:00 - 23:30)
+                    </button>
+                </div>
             </div>
         </div>
 
         @if (isLoading)
         {
-            <p><em>Đang tải lịch đặt sân...</em></p>
+            <p class="loading-message"><em>Đang tải lịch đặt sân...</em></p>
         }
         else if (dailySchedule != null)
         {
             <div class="court-schedule-grid-wrapper">
-                <div class="court-schedule-grid" style="--time-slot-count: @TimeHeaders.Count;">
+                <div class="court-schedule-grid" style="--time-slot-count: @TimeHeaders.Count; grid-template-columns: minmax(100px, 1fr) repeat(@TimeHeaders.Count, 40px);">
                     <div class="grid-header">
                         <div class="court-label-cell">Sân / Giờ</div>
                         @foreach (var time in TimeHeaders)
@@ -140,22 +132,17 @@
                         <div class="grid-row">
                             <div class="court-label-cell">@courtSchedule.CourtName</div>
                             @{
-                                var processedSlots = GetProcessedSlots(courtSchedule.Schedule.Where(s => IsSlotInSelectedRange(s)).ToList());
-                                foreach (var slotItem in processedSlots)
+                                var slots = courtSchedule.Schedule.Where(s => IsSlotInSelectedRange(s)).ToList();
+                                var processed = GetProcessedSlots(slots);
+                                foreach (var slotItem in processed)
                                 {
                                     if (slotItem.IsMergedLockedSlot)
                                     {
-                                        <div class="schedule-cell locked-slot merged-locked-slot"
-                                             style="grid-column: span @slotItem.SpanCount;"
-                                             title="@slotItem.Title">
-                                        </div>
+                                        <div class="schedule-cell locked-slot merged-locked-slot" style="grid-column: span @slotItem.SpanCount;" title="@slotItem.Title"></div>
                                     }
                                     else
                                     {
-                                        <div class="schedule-cell @GetSlotCssClass(slotItem.Slot, courtSchedule.CourtId)"
-                                             @onclick="() => HandleSlotClick(courtSchedule, slotItem.Slot)"
-                                             title="@GetSlotTitle(courtSchedule.CourtName, slotItem.Slot)">
-                                        </div>
+                                        <div class="schedule-cell @GetSlotCssClass(slotItem.Slot, courtSchedule.CourtId)" @onclick="() => HandleSlotClick(courtSchedule, slotItem.Slot)" title="@GetSlotTitle(courtSchedule.CourtName, slotItem.Slot)"></div>
                                     }
                                 }
                             }
@@ -186,23 +173,22 @@
                 </button>
             </div>
 
-            <div class="image-below-form">
-                <img src="/images/banner.jpg alt="Banner Quảng Cáo Sân Cầu Lông" />
+            <div class="schedule-image-bottom">
+                <img src="/images/sancaulong.jpg" alt="Ảnh sân cầu lông" />
             </div>
         }
     </div>
 </div>
 
-
-
-
-
 @code {
-    [Parameter] public string? Local { get; set; }
+      [Parameter]
+    public string? Local { get; set; }   // Tham số route để lọc theo Location
+
+
     private DailyCourtScheduleDto? dailySchedule;
     private DateTime SelectedDate { get; set; } = DateTime.Today;
     private bool isLoading = true;
-    private List<string> TimeHeaders = new List<string>();
+    private List<string> TimeHeaders = new();
 
     private enum TimeRange { Morning, Afternoon }
     private TimeRange SelectedTimeRange { get; set; } = TimeRange.Morning;
@@ -224,70 +210,55 @@
         await LoadScheduleByTimeRange(TimeRange.Morning);
         isLoading = false;
     }
-       private async Task LoadSchedule()
-   {
-       isLoading = true;
-       ClearSelection();
+    private async Task LoadSchedule()
+{
+    isLoading = true;
+    ClearSelection();
 
-       // Gọi API với tham số date và location nếu có
-       var url = $"api/Courts/schedule?date={SelectedDate:yyyy-MM-dd}";
-       if (!string.IsNullOrWhiteSpace(Local))
-       {
-           url += $"&location={Uri.EscapeDataString(Local)}";
-       }
+    // Gọi API với tham số date và location nếu có
+    var url = $"api/Courts/schedule?date={SelectedDate:yyyy-MM-dd}";
+    if (!string.IsNullOrWhiteSpace(Local))
+    {
+        url += $"&location={Uri.EscapeDataString(Local)}";
+    }
 
-       dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>(url);
+    dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>(url);
 
-       // Nếu API chưa hỗ trợ lọc, filter thêm phía client
-       if (dailySchedule != null
-           && !string.IsNullOrWhiteSpace(Local))
-       {
-           dailySchedule.Courts = dailySchedule.Courts
-               .Where(c => c.Location.Equals(Local, StringComparison.OrdinalIgnoreCase))
-               .ToList();
-       }
+    // Nếu API chưa hỗ trợ lọc, filter thêm phía client
+    if (dailySchedule != null
+        && !string.IsNullOrWhiteSpace(Local))
+    {
+        dailySchedule.Courts = dailySchedule.Courts
+            .Where(c => c.Location.Equals(Local, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
 
-       isLoading = false;
-   }
+    // --- Thêm phần này để tạo lại danh sách giờ ---
+    GenerateTimeHeaders(SelectedTimeRange);
+
+    isLoading = false;
+}
+
+
+
 
     private DailyCourtScheduleDto GenerateMockDailySchedule(DateTime date)
     {
-        var mockSchedule = new DailyCourtScheduleDto
-            {
-                Date = date,
-                Courts = new List<CourtScheduleDto>()
-            };
-
+        var mock = new DailyCourtScheduleDto { Date = date, Courts = new List<CourtScheduleDto>() };
         for (int i = 1; i <= 6; i++)
         {
-            var court = new CourtScheduleDto
-                {
-                    CourtId = i,
-                    CourtName = $"Sân {i}",
-                    Schedule = new List<TimeSlotStatus>()
-                };
-
+            var court = new CourtScheduleDto { CourtId = i, CourtName = $"Sân {i}", Schedule = new List<TimeSlotStatus>() };
             for (int hour = 6; hour <= 23; hour++)
             {
-                court.Schedule.Add(new TimeSlotStatus
-                    {
-                        StartTime = new TimeSpan(hour, 0, 0),
-                        EndTime = new TimeSpan(hour, 30, 0),
-                        Status = (hour == 8 || hour == 15) ? "Booked" : (hour == 10 && i == 1) ? "Locked" : "Empty"
-                    });
-                if (hour < 23 || (hour == 23 && hour == 23))
+                court.Schedule.Add(new TimeSlotStatus { StartTime = TimeSpan.FromHours(hour), EndTime = TimeSpan.FromHours(hour).Add(TimeSpan.FromMinutes(30)), Status = (hour==8||hour==15)?"Booked":(hour==10&&i==1)?"Locked":"Empty" });
+                if (hour < 23)
                 {
-                    court.Schedule.Add(new TimeSlotStatus
-                        {
-                            StartTime = new TimeSpan(hour, 30, 0),
-                            EndTime = new TimeSpan(hour + 1, 0, 0),
-                            Status = (hour == 8 || hour == 15) ? "Booked" : (hour == 10 && i == 1) ? "Locked" : "Empty"
-                        });
+                    court.Schedule.Add(new TimeSlotStatus { StartTime = TimeSpan.FromHours(hour).Add(TimeSpan.FromMinutes(30)), EndTime = TimeSpan.FromHours(hour+1), Status = (hour==8||hour==15)?"Booked":(hour==10&&i==1)?"Locked":"Empty" });
                 }
             }
-            mockSchedule.Courts.Add(court);
+            mock.Courts.Add(court);
         }
-        return mockSchedule;
+        return mock;
     }
 
     private async Task LoadScheduleByTimeRange(TimeRange range)
@@ -296,857 +267,655 @@
         await LoadSchedule();
     }
 
-    private List<ProcessedSlot> GetProcessedSlots(List<TimeSlotStatus> originalSlots)
+    private List<ProcessedSlot> GetProcessedSlots(List<TimeSlotStatus> slots)
     {
-        var processed = new List<ProcessedSlot>();
-        for (int i = 0; i < originalSlots.Count; i++)
+        var list = new List<ProcessedSlot>();
+        for (int i=0; i<slots.Count; i++)
         {
-            var currentSlot = originalSlots[i];
-
-            if (currentSlot.Status == "Locked")
+            var s = slots[i];
+            if (s.Status == "Locked")
             {
-                int spanCount = 0;
-                TimeSpan startTime = currentSlot.StartTime;
-                TimeSpan endTime = currentSlot.EndTime;
-
-                while (i < originalSlots.Count && originalSlots[i].Status == "Locked")
-                {
-                    spanCount++;
-                    endTime = originalSlots[i].EndTime;
-                    i++;
-                }
+                int span=0; var start=s.StartTime; var end=s.EndTime;
+                while (i<slots.Count && slots[i].Status=="Locked") { span++; end=slots[i].EndTime; i++; }
                 i--;
-
-                processed.Add(new ProcessedSlot
-                    {
-                        IsMergedLockedSlot = true,
-                        SpanCount = spanCount,
-                        Title = $"Khóa từ {startTime:hh\\:mm} đến {endTime:hh\\:mm}"
-                    });
+                list.Add(new ProcessedSlot { IsMergedLockedSlot = true, SpanCount = span, Title = $"Khóa từ {start:hh\\:mm} đến {end:hh\\:mm}" });
             }
-            else
-            {
-                processed.Add(new ProcessedSlot { Slot = currentSlot, IsMergedLockedSlot = false });
-            }
+            else list.Add(new ProcessedSlot{Slot=s,IsMergedLockedSlot=false});
         }
-        return processed;
+        return list;
     }
 
     private void HandleSlotClick(CourtScheduleDto court, TimeSlotStatus slot)
     {
-        if (slot.Status != "Empty") return;
-
-        if (!IsSlotInSelectedRange(slot)) return;
-
-        if (selectedCourt != null && selectedCourt.CourtId != court.CourtId)
-        {
-            ClearSelection();
-        }
-
-        selectedCourt = court;
-
+        if (slot.Status != "Empty" || !IsSlotInSelectedRange(slot)) return;
+        if (selectedCourt!=null && selectedCourt.CourtId!=court.CourtId) ClearSelection();
+        selectedCourt=court;
         if (selectedSlots.Contains(slot))
         {
-            int index = selectedSlots.IndexOf(slot);
-            selectedSlots.RemoveRange(index, selectedSlots.Count - index);
+            var idx=selectedSlots.IndexOf(slot);
+            selectedSlots.RemoveRange(idx, selectedSlots.Count-idx);
         }
         else
         {
-            bool isAdjacent = selectedSlots.Any() && (slot.StartTime == selectedSlots.Last().EndTime);
-
-            if (selectedSlots.Any() && !isAdjacent)
-            {
-                ClearSelection();
-            }
+            bool adj=selectedSlots.Any() && slot.StartTime==selectedSlots.Last().EndTime;
+            if (selectedSlots.Any() && !adj) ClearSelection();
             selectedSlots.Add(slot);
         }
-        selectedSlots = selectedSlots.OrderBy(s => s.StartTime).ToList();
+        selectedSlots=selectedSlots.OrderBy(x=>x.StartTime).ToList();
     }
 
     private void NavigateToBookingConfirmation()
     {
-        if (!selectedSlots.Any() || selectedCourt == null) return;
-
-        var courtId = selectedCourt.CourtId;
-        var date = SelectedDate.ToString("yyyy-MM-dd");
-        var startTime = selectedSlots.First().StartTime.ToString(@"hh\:mm");
-        var endTime = selectedSlots.Last().EndTime.ToString(@"hh\:mm");
-
-        NavigationManager.NavigateTo($"/booking-confirmation?courtId={courtId}&date={date}&startTime={startTime}&endTime={endTime}");
+        if (!selectedSlots.Any()||selectedCourt==null) return;
+        var date=SelectedDate.ToString("yyyy-MM-dd");
+        var start=selectedSlots.First().StartTime.ToString(@"hh\:mm");
+        var end=selectedSlots.Last().EndTime.ToString(@"hh\:mm");
+        NavigationManager.NavigateTo($"/booking-confirmation?courtId={selectedCourt.CourtId}&date={date}&startTime={start}&endTime={end}");
     }
 
-    private void ClearSelection()
-    {
-        selectedSlots.Clear();
-        selectedCourt = null;
-    }
+    private void ClearSelection() { selectedSlots.Clear(); selectedCourt=null; }
 
     private string GetSlotCssClass(TimeSlotStatus slot, int courtId)
     {
-        if (selectedSlots.Contains(slot) && selectedCourt?.CourtId == courtId)
-        {
-            return "selected-slot";
-        }
-
-        return slot.Status.ToLowerInvariant() switch
-        {
-            "empty" => "empty-slot",
-            "booked" => "booked-slot",
-            "locked" => "locked-slot",
-            _ => "",
-        };
+        if (selectedSlots.Contains(slot) && selectedCourt?.CourtId==courtId) return "selected-slot";
+        return slot.Status.ToLowerInvariant() switch {"empty"=>"empty-slot","booked"=>"booked-slot","locked"=>"locked-slot",_=>""};
     }
 
     private void GenerateTimeHeaders(TimeRange range)
     {
         TimeHeaders.Clear();
-        int startHour = 0;
-        int endHour = 0;
-
-        if (range == TimeRange.Morning)
+        int start= range==TimeRange.Morning?6:13;
+        int end= range==TimeRange.Morning?12:23;
+        for (int h=start; h<=end; h++)
         {
-            startHour = 6;
-            endHour = 12;
-        }
-        else if (range == TimeRange.Afternoon)
-        {
-            startHour = 13;
-            endHour = 23;
-        }
-
-        for (int hour = startHour; hour <= endHour; hour++)
-        {
-            TimeHeaders.Add($"{hour:D2}:00");
-            if (hour < endHour || (hour == endHour && range == TimeRange.Morning) || (hour == endHour && range == TimeRange.Afternoon && hour == 23))
-            {
-                TimeHeaders.Add($"{hour:D2}:30");
-            }
+            TimeHeaders.Add($"{h:D2}:00");
+            if (h<end) TimeHeaders.Add($"{h:D2}:30");
+            else if (range==TimeRange.Morning) TimeHeaders.Add($"{h:D2}:30");
         }
     }
 
     private bool IsSlotInSelectedRange(TimeSlotStatus slot)
     {
-        if (SelectedTimeRange == TimeRange.Morning)
-        {
-            return slot.StartTime >= TimeSpan.FromHours(6) && slot.StartTime <= TimeSpan.FromHours(12) + TimeSpan.FromMinutes(30);
-        }
-        else if (SelectedTimeRange == TimeRange.Afternoon)
-        {
-            return slot.StartTime >= TimeSpan.FromHours(13) && slot.StartTime <= TimeSpan.FromHours(23) + TimeSpan.FromMinutes(30);
-        }
-        return false;
+        if (SelectedTimeRange==TimeRange.Morning) return slot.StartTime>=TimeSpan.FromHours(6)&&slot.StartTime<=TimeSpan.FromHours(12).Add(TimeSpan.FromMinutes(30));
+        return slot.StartTime>=TimeSpan.FromHours(13)&&slot.StartTime<=TimeSpan.FromHours(23).Add(TimeSpan.FromMinutes(30));
     }
 
     private string GetSlotTitle(string courtName, TimeSlotStatus slot)
-    {
-        return $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
+        => $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
+}
+
+<style>
+    :root {
+        --primary-color: #007bff; /* A nice blue for primary actions */
+        --primary-hover-color: #0056b3;
+        --secondary-color: #6c757d; /* Grey for secondary text */
+        --background-light: #e0f7fa; /* Light cyan, similar to your image */
+        --background-paper: #ffffff; /* White for cards/boxes */
+        --border-color: #e9ecef; /* Light grey for borders */
+        --text-dark: #343a40; /* Dark grey for main text */
+        --text-medium: #495057; /* Medium grey for headers */
+        --text-light: #6c757d; /* Lighter grey for descriptions */
+        --star-color: #ffc107; /* Gold for stars */
+        --slot-empty: #e0f7fa; /* Light blue for empty slots */
+        --slot-booked: #dc3545; /* Red for booked slots */
+        --slot-locked: #ced4da; /* Grey for locked slots */
+        --slot-selected: var(--primary-color); /* Primary color for selected */
     }
 
-}
-<style>
-:root {
-    --primary-blue: #007bff;
-    --light-blue: #e0f2fe;
-    --medium-blue: #cfe8fc;
-    --dark-blue: #2c3e50;
-    --grey-text: #607d8b;
-    --light-grey-bg: #f5f7f8;
-    --white-bg: #ffffff;
-    --border-light: #e0e0e0;
-    --border-medium: #c0c0c0;
-    --success-green: #4CAF50;
-    --booked-red: #ef5350;
-    --locked-grey: #bdbdbd;
-    --warning-orange: #ffb300;
-    --shadow-subtle: rgba(0, 0, 0, 0.05);
-    --shadow-medium: rgba(0, 0, 0, 0.1);
-    --border-radius-large: 10px;
-    --border-radius-medium: 6px;
-    --transition-duration: 0.2s ease-in-out;
-}
-
-body {
-    margin: 0;
-    padding: 0;
-    font-family: 'Roboto', sans-serif;
-    background-color: var(--light-grey-bg);
-    color: var(--grey-text);
-    line-height: 1.6;
-}
-
-.main-page-container {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    padding: 0;
-    max-width: 100%;
-    margin: 0 auto;
-    background-color: var(--light-grey-bg);
-    box-shadow: none;
-    border-radius: 0;
-}
-
-.court-details-section {
-    background-color: var(--white-bg);
-    box-shadow: 0 2px 8px var(--shadow-subtle);
-    border-radius: var(--border-radius-large);
-    margin: 30px auto 0 auto;
-    max-width: 1300px;
-    width: calc(100% - 50px);
-    overflow: hidden;
-    padding-bottom: 20px;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.court-images-container {
-    width: 100%;
-    background-color: #f0f0f0;
-    border-radius: var(--border-radius-large) var(--border-radius-large) 0 0;
-    overflow: hidden;
-}
-
-.main-image {
-    width: 100%;
-    height: 400px;
-    overflow: hidden;
-}
-
-.main-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform var(--transition-duration);
-}
-
-.main-image img:hover {
-    transform: scale(1.03);
-}
-
-.thumbnail-images {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    padding: 12px;
-    background-color: var(--white-bg);
-    border-top: 1px solid var(--border-light);
-}
-
-.thumbnail-images img {
-    width: 80px;
-    height: 50px;
-    object-fit: cover;
-    border-radius: var(--border-radius-medium);
-    cursor: pointer;
-    border: 2px solid transparent;
-    transition: border-color var(--transition-duration), transform var(--transition-duration);
-}
-
-.thumbnail-images img:hover {
-    border-color: var(--primary-blue);
-    transform: translateY(-2px);
-}
-
-.thumbnail-item-with-button {
-    position: relative;
-    width: 80px;
-    height: 50px;
-    border-radius: var(--border-radius-medium);
-    overflow: hidden;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid transparent;
-    transition: border-color var(--transition-duration);
-}
-
-.thumbnail-item-with-button img {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: brightness(0.5);
-    transition: filter var(--transition-duration);
-}
-
-.thumbnail-item-with-button:hover img {
-    filter: brightness(0.3);
-}
-
-.view-all-button {
-    position: relative;
-    z-index: 1;
-    background: rgba(0, 0, 0, 0.7);
-    color: white;
-    border: none;
-    padding: 5px 8px;
-    border-radius: 4px;
-    font-size: 0.75em;
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    cursor: pointer;
-    transition: background var(--transition-duration);
-}
-
-.view-all-button i {
-    font-size: 0.9em;
-}
-
-.view-all-button:hover {
-    background: rgba(0, 0, 0, 0.9);
-}
-
-.court-info-content {
-    max-width: 800px;
-    width: 100%;
-    padding: 0 20px;
-    box-sizing: border-box;
-}
-
-.court-name-title {
-    padding: 15px 0 8px;
-    margin-top: 0;
-    margin-bottom: 0;
-    color: var(--dark-blue);
-    font-size: 1.6rem;
-    font-weight: 700;
-    text-align: center;
-}
-
-.court-address-rating {
-    padding: 0;
-    margin-bottom: 15px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.address {
-    font-size: 0.9rem;
-    color: var(--grey-text);
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    margin-bottom: 10px;
-}
-
-.address i {
-    margin-right: 8px;
-    color: var(--primary-blue);
-    font-size: 1em;
-    margin-top: 2px;
-}
-
-.rating {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 5px;
-    font-size: 0.9rem;
-    justify-content: center;
-}
-
-.rating-score {
-    font-weight: 500;
-    color: var(--warning-orange);
-}
-
-.stars {
-    color: var(--warning-orange);
-    font-size: 0.9em;
-}
-
-.stars .far.fa-star {
-    color: #ddd;
-}
-
-.review-count {
-    font-size: 0.85em;
-    color: var(--primary-blue);
-    text-decoration: none;
-    margin-left: 3px;
-}
-
-.review-count:hover {
-    text-decoration: underline;
-}
-
-.action-icons {
-    display: flex;
-    gap: 15px;
-    font-size: 1.2rem;
-    color: var(--grey-text);
-    margin-top: 15px;
-    padding-top: 15px;
-    border-top: 1px solid var(--border-light);
-    justify-content: center;
-    width: 100%;
-}
-
-.action-icons i {
-    cursor: pointer;
-    transition: color var(--transition-duration), transform var(--transition-duration);
-}
-
-.action-icons i:hover {
-    color: var(--primary-blue);
-    transform: translateY(-1px);
-}
-
-.info-box, .services-box {
-    background-color: var(--white-bg);
-    border: 1px solid var(--border-light);
-    border-radius: var(--border-radius-large);
-    padding: 18px;
-    margin: 15px auto;
-    max-width: 500px;
-    box-shadow: 0 1px 6px var(--shadow-subtle);
-}
-
-.info-box h4, .services-box h4 {
-    margin-top: 0;
-    margin-bottom: 12px;
-    color: var(--dark-blue);
-    font-size: 1.15rem;
-    font-weight: 600;
-    border-bottom: 2px solid var(--primary-blue);
-    padding-bottom: 8px;
-    display: inline-block;
-}
-
-.info-box dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 8px 10px;
-    margin: 0;
-    padding: 0;
-}
-
-.info-item dt {
-    font-weight: 400;
-    color: var(--grey-text);
-}
-
-.info-item dd {
-    margin-left: 0;
-    color: var(--dark-blue);
-    font-weight: 500;
-}
-
-.service-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-    gap: 12px;
-}
-
-.service-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--grey-text);
-    font-size: 0.9rem;
-}
-
-.service-icon {
-    color: var(--primary-blue);
-    font-size: 1.1em;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background-color: var(--light-blue);
-}
-
-.schedule-container {
-    flex: none;
-    max-width: 1300px;
-    width: calc(100% - 50px);
-    margin: 20px auto 30px auto;
-    padding: 20px;
-    background-color: var(--white-bg);
-    border-radius: var(--border-radius-large);
-    box-shadow: 0 2px 8px var(--shadow-subtle);
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-}
-
-.header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-    gap: 15px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border-light);
-}
-
-.title {
-    color: var(--dark-blue);
-    margin: 0;
-    font-size: 1.4rem;
-    font-weight: 600;
-}
-
-.date-picker {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.date-picker label {
-    font-weight: 400;
-    color: var(--grey-text);
-    white-space: nowrap;
-}
-
-.date-picker input[type="date"] {
-    padding: 8px 12px;
-    border: 1px solid var(--border-medium);
-    border-radius: var(--border-radius-medium);
-    font-size: 0.95rem;
-    cursor: pointer;
-    transition: border-color var(--transition-duration), box-shadow var(--transition-duration);
-    background-color: var(--white-bg);
-    color: var(--dark-blue);
-}
-
-.date-picker input[type="date"]:focus {
-    border-color: var(--primary-blue);
-    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.2);
-    outline: none;
-}
-
-.time-range-selection {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-}
-
-.time-range-btn {
-    background-color: #f0f4f7;
-    border: 1px solid var(--border-light);
-    padding: 8px 15px;
-    border-radius: var(--border-radius-medium);
-    cursor: pointer;
-    font-size: 0.9rem;
-    color: var(--grey-text);
-    transition: background-color var(--transition-duration), border-color var(--transition-duration), color var(--transition-duration);
-    white-space: nowrap;
-    font-weight: 500;
-}
-
-.time-range-btn:hover {
-    background-color: #e6edf2;
-    border-color: #cdd4da;
-}
-
-.time-range-btn.active {
-    background-color: var(--primary-blue);
-    color: white;
-    border-color: var(--primary-blue);
-    box-shadow: 0 2px 5px rgba(0, 123, 255, 0.2);
-}
-
-p em {
-    text-align: center;
-    display: block;
-    margin: 40px 0;
-    font-size: 1.1rem;
-    color: var(--grey-text);
-}
-
-.court-schedule-grid-wrapper {
-    overflow-x: auto;
-    border: 1px solid var(--border-medium);
-    border-radius: var(--border-radius-medium);
-    flex-grow: 1;
-    margin-bottom: 20px;
-    background-color: var(--white-bg);
-}
-
-.court-schedule-grid {
-    display: grid;
-    grid-template-columns: 90px repeat(var(--time-slot-count), minmax(50px, 1fr));
-    white-space: nowrap;
-    min-width: fit-content;
-    border-collapse: collapse;
-}
-
-.grid-header, .grid-row {
-    display: contents;
-}
-
-.court-label-cell, .time-header-cell, .schedule-cell {
-    padding: 8px 4px;
-    text-align: center;
-    border-top: 1px solid var(--border-medium);
-    border-bottom: 1px solid var(--border-medium);
-    border-left: 1px solid var(--border-medium);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.8rem;
-    height: 40px;
-    box-sizing: border-box;
-}
-
-.court-label-cell {
-    border-right: 1px solid var(--border-medium);
-}
-
-.time-header-cell {
-    border-right: 1px solid var(--border-medium);
-}
-
-.schedule-cell:last-child {
-    border-right: 1px solid var(--border-medium);
-}
-
-.grid-header .time-header-cell, .grid-header .court-label-cell {
-    background-color: var(--medium-blue);
-    font-weight: 600;
-    color: var(--dark-blue);
-    position: sticky;
-    top: 0;
-    z-index: 10;
-}
-
-.grid-header .court-label-cell {
-    border-top-left-radius: var(--border-radius-medium);
-}
-
-.grid-header .time-header-cell:first-of-type {
-    border-top-left-radius: 0;
-}
-
-.grid-header .time-header-cell:last-child {
-    border-top-right-radius: var(--border-radius-medium);
-}
-
-.grid-row .court-label-cell {
-    background-color: #f7f9fa;
-    font-weight: 500;
-    color: var(--dark-blue);
-    position: sticky;
-    left: 0;
-    z-index: 5;
-}
-
-.court-schedule-grid .grid-row:last-of-type .court-label-cell {
-    border-bottom-left-radius: var(--border-radius-medium);
-}
-
-.court-schedule-grid .grid-row:last-of-type .schedule-cell:last-child {
-    border-bottom-right-radius: var(--border-radius-medium);
-}
-
-.schedule-cell {
-    cursor: pointer;
-    transition: background-color var(--transition-duration), box-shadow var(--transition-duration);
-    position: relative;
-    overflow: hidden;
-}
-
-.schedule-cell::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 65%;
-    height: 65%;
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: contain;
-    opacity: 1;
-}
-
-.booked-slot, .locked-slot {
-    cursor: not-allowed;
-}
-
-.empty-slot {
-    background-color: var(--white-bg);
-}
-
-.empty-slot:hover {
-    background-color: #f8f8f8;
-    box-shadow: inset 0 0 5px rgba(0, 123, 255, 0.1);
-}
-
-.booked-slot {
-    background-color: var(--booked-red);
-    color: white;
-}
-
-.booked-slot::before {
-    background-image: url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23FFFFFF"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>');
-}
-
-.locked-slot {
-    background-color: var(--locked-grey);
-    color: var(--dark-blue);
-    border-right: none !important;
-}
-
-.locked-slot + .schedule-cell:not(.locked-slot) {
-    border-left: 1px solid var(--border-medium);
-}
-
-.locked-slot.merged-locked-slot {
-    border-right: 1px solid var(--border-medium);
-}
-
-.locked-slot::before {
-    background-image: url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23FFFFFF"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.10 0-2 .90-2 2v10c0 1.10 .90 2 2 2h12c1.10 0 2-.90 2-2V10c0-1.10-.90-2-2-2zm-6 9c-1.10 0-2-.90-2-2s.90-2 2-2 2 .90 2 2-.90 2-2 2zm3.10-9H8.90V6c0-1.71 1.39-3.10 3.10-3.10s3.10 1.39 3.10 3.10v2z"/></svg>');
-    opacity: 0.8;
-    width: 30px;
-    height: 30px;
-}
-
-.selected-slot {
-    background-color: var(--primary-blue) !important;
-    color: white;
-    border: 2px solid var(--primary-blue);
-    box-shadow: 0 0 10px rgba(0, 123, 255, 0.4);
-}
-
-.selected-slot::before {
-    background-image: url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23FFFFFF"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>');
-}
-
-.legend {
-    margin-top: 20px;
-    padding: 15px;
-    background-color: var(--white-bg);
-    border: 1px solid var(--border-light);
-    border-radius: var(--border-radius-large);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 15px;
-    justify-content: center;
-    box-shadow: 0 1px 6px var(--shadow-subtle);
-}
-
-.legend h4 {
-    width: 100%;
-    text-align: center;
-    margin: 0 0 10px 0;
-    color: var(--dark-blue);
-    font-size: 1.1rem;
-    font-weight: 500;
-    border-bottom: none;
-    padding-bottom: 0;
-}
-
-.legend-item {
-    display: inline-flex;
-    align-items: center;
-    font-size: 0.9rem;
-    color: var(--grey-text);
-}
-
-.legend-color {
-    width: 18px;
-    height: 18px;
-    border: 1px solid #ccc;
-    margin-right: 8px;
-    border-radius: 3px;
-    box-shadow: inset 0 0 2px rgba(0,0,0,0.1);
-}
-
-.footer-actions {
-    margin-top: 25px;
-    padding-top: 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-top: 1px solid var(--border-light);
-    flex-wrap: wrap;
-    gap: 15px;
-}
-
-.booking-summary {
-    display: flex;
-    gap: 15px;
-    align-items: center;
-    padding: 10px 18px;
-    background-color: #e6ffe6;
-    border-radius: var(--border-radius-medium);
-    font-size: 0.95rem;
-    color: #388e3c;
-    border: 1px solid #c8e6c9;
-    font-weight: 400;
-    flex-grow: 1;
-    min-width: unset;
-    justify-content: flex-start;
-}
-
-.booking-summary strong {
-    font-weight: 600;
-    color: #1b5e20;
-}
-
-.btn-primary {
-    background-color: var(--success-green);
-    border-color: var(--success-green);
-    padding: 10px 20px;
-    font-size: 1rem;
-    border-radius: var(--border-radius-medium);
-    cursor: pointer;
-    transition: background-color var(--transition-duration), box-shadow var(--transition-duration);
-    color: white;
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.2);
-}
-
-.btn-primary:hover {
-    background-color: #43a047;
-    border-color: #388e3c;
-    box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
-}
-
-.btn-primary:disabled {
-    background-color: #a5d6a7;
-    border-color: #a5d6a7;
-    cursor: not-allowed;
-    opacity: 0.8;
-    box-shadow: none;
-}
-
-.image-below-form {
-    margin-top: 30px;
-    text-align: center;
-    border-top: 1px solid var(--border-light);
-    padding-top: 25px;
-}
-
-.image-below-form img {
-    max-width: 100%;
-    height: auto;
-    border-radius: var(--border-radius-medium);
-    box-shadow: 0 4px 10px var(--shadow-subtle);
-    display: block;
-    margin: 0 auto;
-}
-
-}
+    body {
+        background-color: var(--background-light); /* Light blue background for the whole page */
+        font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        color: var(--text-dark);
+        margin: 0;
+        padding: 0;
+    }
+
+    .schedule-page-wrapper {
+        display: flex;
+        gap: 25px; /* More space between sidebar and schedule */
+        max-width: 1500px;
+        margin: 30px auto; /* More margin on top/bottom */
+        align-items: flex-start;
+    }
+
+    .court-details-sidebar {
+        flex-shrink: 0;
+        width: 380px;
+        padding: 25px; /* Increased padding */
+        background-color: var(--background-paper);
+        border-radius: 10px; /* Slightly more rounded corners */
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1); /* Stronger shadow */
+    }
+
+    /* Court Images Section */
+    .court-images-container {
+        margin-bottom: 25px; /* Increased space below images */
+    }
+
+    .main-image img {
+        width: 100%;
+        height: 220px; /* Slightly taller main image */
+        object-fit: cover;
+        border-radius: 8px;
+        margin-bottom: 12px;
+    }
+
+    .thumbnail-images {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+        .thumbnail-images img {
+            width: 100%;
+            height: 90px; /* Slightly taller thumbnails */
+            object-fit: cover;
+            border-radius: 6px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease; /* Smooth transition */
+        }
+
+            .thumbnail-images img:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            }
+
+    .thumbnail-item-with-button {
+        position: relative;
+        overflow: hidden;
+        border-radius: 6px;
+    }
+
+        .thumbnail-item-with-button img {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+    .view-all-button {
+        position: absolute;
+        bottom: 8px;
+        right: 8px;
+        background-color: rgba(0, 0, 0, 0.7); /* Slightly darker overlay */
+        color: white;
+        padding: 6px 12px; /* Slightly more padding */
+        border-radius: 25px; /* More pill-shaped */
+        border: none;
+        cursor: pointer;
+        font-size: 0.85rem; /* Slightly larger font */
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: background-color 0.3s ease, transform 0.2s ease;
+    }
+
+        .view-all-button:hover {
+            background-color: rgba(0, 0, 0, 0.9);
+            transform: scale(1.03);
+        }
+
+        .view-all-button i {
+            font-size: 0.8rem;
+        }
+
+
+    .court-name-title {
+        font-size: 1.6rem; /* Slightly larger title */
+        color: var(--text-dark);
+        margin-top: 0;
+        margin-bottom: 12px;
+        font-weight: 600; /* Bolder */
+    }
+
+    .court-address-rating {
+        margin-bottom: 25px;
+        color: var(--text-light);
+        font-size: 0.95rem; /* Slightly larger font */
+    }
+
+        .court-address-rating .address {
+            display: block;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+            .court-address-rating .address i {
+                margin-right: 8px;
+                color: var(--primary-color);
+            }
+
+        .court-address-rating .rating {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .court-address-rating .rating-score {
+            font-weight: bold;
+            color: var(--text-dark);
+            font-size: 1.1rem;
+        }
+
+        .court-address-rating .stars i {
+            color: var(--star-color);
+            margin-right: 3px;
+        }
+
+        .court-address-rating .review-count {
+            color: var(--primary-color);
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+            .court-address-rating .review-count:hover {
+                color: var(--primary-hover-color);
+                text-decoration: underline;
+            }
+
+        .court-address-rating .action-icons {
+            margin-left: auto;
+            display: flex;
+            gap: 18px; /* More space between icons */
+            font-size: 1.2rem; /* Larger icons */
+            color: var(--secondary-color);
+        }
+
+            .court-address-rating .action-icons i {
+                cursor: pointer;
+                transition: color 0.2s ease, transform 0.2s ease;
+            }
+
+                .court-address-rating .action-icons i:hover {
+                    color: var(--primary-color);
+                    transform: scale(1.1);
+                }
+
+
+    .info-box, .services-box {
+        background-color: var(--background-paper); /* White background for info boxes */
+        border: 1px solid var(--border-color); /* Add a subtle border */
+        padding: 20px; /* Increased padding */
+        border-radius: 8px;
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08); /* Slightly softer shadow */
+        margin-bottom: 25px;
+    }
+
+        .info-box h4, .services-box h4 {
+            color: var(--text-medium);
+            margin-top: 0;
+            margin-bottom: 18px; /* Increased margin */
+            font-size: 1.2rem; /* Larger font */
+            border-bottom: 1px solid var(--border-color); /* Separator line */
+            padding-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .info-box dl {
+            margin: 0;
+            padding: 0;
+        }
+
+    .info-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px; /* Increased margin */
+        font-size: 1rem; /* Standard font size */
+    }
+
+        .info-item dt {
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .info-item dd {
+            margin-left: 0;
+            font-weight: bold;
+            color: var(--text-dark);
+        }
+
+    .services-box .service-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px; /* Increased gap */
+    }
+
+    .service-item {
+        display: flex;
+        align-items: center;
+        gap: 10px; /* Increased gap */
+        font-size: 1rem;
+        color: var(--text-dark);
+        font-weight: 500;
+    }
+
+    .service-icon {
+        width: 32px; /* Larger icon background */
+        height: 32px;
+        background-color: var(--border-color); /* Light grey background for icons */
+        border-radius: 50%; /* Make them round */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--primary-color); /* Primary color for icons */
+        font-size: 1.1rem; /* Larger icon size */
+    }
+
+    /* Schedule Container Improvements */
+    .schedule-container {
+        flex-grow: 1;
+        padding: 25px; /* Increased padding */
+        background-color: var(--background-paper);
+        border-radius: 10px;
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+    }
+
+        .schedule-container .header {
+            display: flex;
+            flex-direction: column; /* Changed to column to stack date picker and time buttons */
+            justify-content: flex-start;
+            align-items: flex-start; /* Align header items to start */
+            margin-bottom: 25px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        .schedule-container .title {
+            color: var(--text-dark);
+            margin: 0 0 15px 0; /* Add margin bottom */
+            font-size: 1.7rem;
+            font-weight: 700;
+            width: 100%; /* Take full width */
+            text-align: left; /* Align title to left */
+        }
+
+    .date-and-time-filter {
+        display: flex;
+        flex-wrap: wrap; /* Allow wrapping on smaller screens */
+        gap: 20px; /* Space between date picker and time buttons */
+        align-items: center;
+        width: 100%; /* Take full width */
+        justify-content: space-between; /* Space out date picker and time buttons */
+    }
+
+    .date-picker label {
+        margin-right: 10px;
+        font-weight: 600;
+        color: var(--text-medium);
+    }
+
+    .date-picker input[type="date"] {
+        padding: 10px 15px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .date-picker input[type="date"]:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+            outline: none;
+        }
+
+    .time-frame-buttons {
+        display: flex;
+        gap: 10px; /* Space between time frame buttons */
+    }
+
+    .btn-time-frame {
+        padding: 8px 15px;
+        border: 1px solid var(--primary-color);
+        border-radius: 5px;
+        background-color: transparent;
+        color: var(--primary-color);
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+        .btn-time-frame:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-time-frame.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-hover-color);
+            box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+        }
+
+    .loading-message {
+        text-align: center;
+        color: var(--text-light);
+        font-size: 1.1rem;
+        padding: 40px;
+    }
+
+    .court-schedule-grid-wrapper {
+        overflow-x: auto;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background-color: var(--background-paper);
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .court-schedule-grid {
+        display: grid;
+        /* grid-template-columns will be set dynamically by Blazor based on TimeHeaders.Count */
+        white-space: nowrap;
+        background-color: var(--background-paper);
+    }
+
+    .grid-header, .grid-row {
+        display: contents;
+    }
+
+    .court-label-cell, .time-header-cell, .schedule-cell {
+        padding: 5px 3px;
+        text-align: center;
+        border-right: 1px solid var(--border-color);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        height: 35px;
+        box-sizing: border-box;
+    }
+
+    .grid-header .time-header-cell, .grid-header .court-label-cell {
+        background-color: var(--border-color);
+        font-weight: bold;
+        color: var(--text-medium);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        box-shadow: 0 2px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .grid-row .court-label-cell {
+        background-color: #f8f9fa;
+        font-weight: bold;
+        color: var(--text-medium);
+        position: sticky;
+        left: 0;
+        z-index: 5;
+        border-right: 2px solid var(--primary-color);
+    }
+
+    .schedule-cell {
+        cursor: pointer;
+        transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+    }
+
+    .booked-slot, .locked-slot {
+        cursor: not-allowed;
+    }
+
+    .empty-slot {
+        background-color: var(--slot-empty);
+    }
+
+        .empty-slot:hover {
+            background-color: #cce7ff;
+            transform: scale(1.02);
+            box-shadow: 0 0 10px rgba(0, 123, 255, 0.3);
+            z-index: 100;
+        }
+
+    .booked-slot {
+        background-color: var(--slot-booked);
+        color: white;
+        position: relative;
+    }
+
+        .booked-slot::after {
+            content: "\f023";
+            font-family: "Font Awesome 5 Free";
+            font-weight: 900;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.0em;
+        }
+
+
+    .locked-slot {
+        background-color: var(--slot-locked);
+        color: var(--text-light);
+        position: relative;
+    }
+
+        .locked-slot::after {
+            content: "\f023";
+            font-family: "Font Awesome 5 Free";
+            font-weight: 900;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(0, 0, 0, 0.3);
+            font-size: 1.0em;
+        }
+
+    .selected-slot {
+        background-color: var(--slot-selected) !important;
+        color: white;
+        border: 2px solid var(--primary-hover-color);
+        box-shadow: 0 0 15px rgba(0, 123, 255, 0.6);
+    }
+
+    .legend {
+        margin-top: 30px;
+        padding: 15px;
+        background-color: #f7f9fc;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 25px;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .legend h4 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--text-medium);
+            font-weight: 600;
+            flex-basis: 100%;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+    .legend-item {
+        display: inline-flex;
+        align-items: center;
+        margin-right: 0;
+        font-size: 0.95rem;
+        color: var(--text-dark);
+    }
+
+    .legend-color {
+        width: 25px;
+        height: 25px;
+        border: 1px solid #ccc;
+        margin-right: 12px;
+        border-radius: 4px;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    .footer-actions {
+        margin-top: 30px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        padding-top: 20px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .booking-summary {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        margin-right: auto;
+        padding: 10px 18px;
+        background-color: #e0f7fa;
+        border-radius: 6px;
+        font-size: 1rem;
+        color: var(--text-dark);
+        font-weight: 500;
+        border: 1px solid #b2ebf2;
+    }
+
+        .booking-summary strong {
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+    .btn-primary {
+        background-color: var(--primary-color);
+        color: white;
+        padding: 12px 25px;
+        border-radius: 8px;
+        border: none;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.2s ease;
+        box-shadow: 0 4px 8px rgba(0, 123, 255, 0.2);
+    }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover-color);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 123, 255, 0.3);
+        }
+
+        .btn-primary:disabled {
+            background-color: #a1cfff;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+    /* Styles for the image below the schedule */
+    .schedule-image-bottom {
+        margin-top: 30px;
+        text-align: center;
+        overflow: hidden;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+        .schedule-image-bottom img {
+            width: 100%;
+            height: 525px; 
+            object-fit: cover;
+            display: block;
+        }
 </style>
-<Footer/>
 
