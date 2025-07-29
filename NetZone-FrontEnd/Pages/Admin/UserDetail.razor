@@ -2,137 +2,330 @@
 @attribute [Authorize(Roles = "Admin, System Administrator")]
 @inject HttpClient Http
 @inject NavigationManager NavManager
-@using NETZONE_Shared.DTOs
+@using NETZONE_Shared.DTOs 
+@using System.Net.Http.Json
 
 <PageTitle>Chi tiết: @(userDetail?.FullName ?? "...")</PageTitle>
 
-@if (userDetail == null)
-{
-    <p><em>Đang tải thông tin...</em></p>
-}
-else
-{
-    <div class="d-flex align-items-center mb-4">
-        <button class="btn btn-outline-secondary me-3" @onclick="GoBack"><span class="oi oi-arrow-left"></span> Quay lại</button>
-        <h3>Chi tiết Người dùng: @userDetail.FullName</h3>
-    </div>
+<style>
+    /* Inherited styles for consistency (copy from your UserManagement or Profile page) */
+    .user-management-container {
+        display: flex;
+        gap: 20px;
+        padding: 20px;
+        background-color: #f8f9fa;
+        min-height: calc(100vh - 56px); /* Adjust based on header/footer height */
+    }
 
-    <div class="row">
-        <div class="col-lg-4 mb-4">
-            <div class="card">
-                <div class="card-body text-center p-4">
-                    <img src="@(string.IsNullOrEmpty(userDetail.AvatarUrl) ? "/images/default-avatar.png" : (Http.BaseAddress + userDetail.AvatarUrl.TrimStart('/')))"
-                         class="rounded-circle mb-3 shadow-sm"
-                         style="width: 150px; height: 150px; object-fit: cover; border: 3px solid #0d6efd;" alt="Avatar" />
-                    <h4>@userDetail.FullName</h4>
-                    <p class="text-muted">@userDetail.RoleName</p>
-                    <span class="badge @(userDetail.IsActive ? "bg-success" : "bg-danger")">
-                        @(userDetail.IsActive ? "Hoạt động" : "Đã BAN")
-                    </span>
-                </div>
-            </div>
+    .main-content {
+        flex: 1;
+        background-color: #fff;
+        border-radius: 8px;
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.05);
+        padding: 20px;
+    }
+
+    /* Specific styles for User Details page */
+    .user-detail-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+        .user-detail-header h3 {
+            margin-bottom: 0;
+            color: #343a40;
+            font-weight: 600;
+        }
+
+    .card {
+        border: none;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .card-body {
+        padding: 25px;
+    }
+
+    .profile-card .card-body {
+        background-color: #e9f7ef; /* Light green background for profile summary */
+        border-bottom-left-radius: 8px;
+        border-bottom-right-radius: 8px;
+    }
+
+    .profile-avatar {
+        width: 120px;
+        height: 120px;
+        object-fit: cover;
+        border: 4px solid #007bff;
+        box-shadow: 0 2px 10px rgba(0, 123, 255, 0.3);
+        transition: transform 0.2s ease-in-out;
+    }
+
+        .profile-avatar:hover {
+            transform: scale(1.05);
+        }
+
+    .profile-card h4 {
+        margin-top: 15px;
+        margin-bottom: 5px;
+        color: #343a40;
+    }
+
+    .profile-card .text-muted {
+        font-size: 0.9em;
+    }
+
+    .nav-tabs .nav-link {
+        color: #495057;
+        font-weight: 500;
+        border: none;
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s ease;
+    }
+
+        .nav-tabs .nav-link.active {
+            color: #007bff;
+            background-color: transparent;
+            border-color: #007bff;
+            font-weight: 600;
+        }
+
+    .nav-tabs .nav-item {
+        margin-bottom: -1px;
+    }
+
+    .list-group-item {
+        border: none;
+        border-bottom: 1px solid #eee;
+        padding: 12px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: #555;
+    }
+
+        .list-group-item strong {
+            color: #343a40;
+            min-width: 120px;
+        }
+
+    .list-group-flush .list-group-item:last-child {
+        border-bottom: none;
+    }
+
+    .table-sm th, .table-sm td {
+        padding: 0.6rem;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    .badge {
+        padding: 0.5em 0.8em;
+        border-radius: 0.35rem;
+        font-weight: 600;
+        font-size: 0.8em;
+    }
+
+    .bg-success {
+        background-color: #28a745 !important;
+        color: white;
+    }
+
+    .bg-danger {
+        background-color: #dc3545 !important;
+        color: white;
+    }
+
+    .bg-warning {
+        background-color: #ffc107 !important;
+        color: #343a40;
+    }
+
+    .bg-info {
+        background-color: #17a2b8 !important;
+        color: white;
+    }
+
+    .bg-secondary {
+        background-color: #6c757d !important;
+        color: white;
+    }
+</style>
+
+<div class="user-management-container">
+    <div class="main-content">
+        <div class="user-detail-header">
+            <button class="btn btn-outline-secondary me-3" @onclick="GoBack">
+                <i class="bi bi-arrow-left"></i> Quay lại
+            </button>
+            <h3>Chi tiết Người dùng: @(userDetail?.FullName ?? "...")</h3>
         </div>
 
-        <div class="col-lg-8">
-            <div class="card">
-                <div class="card-header">
-                    <ul class="nav nav-tabs card-header-tabs">
-                        <li class="nav-item">
-                            <button class="nav-link @(activeTab == "info" ? "active" : "")" @onclick="@(() => activeTab = "info")">Thông tin liên hệ</button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link @(activeTab == "bookings" ? "active" : "")" @onclick="@(() => activeTab = "bookings")">Lịch sử Đặt sân</button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link @(activeTab == "registrations" ? "active" : "")" @onclick="@(() => activeTab = "registrations")">Lịch sử Đăng ký</button>
-                        </li>
-                    </ul>
+        @if (isLoading)
+        {
+            <p class="text-info"><em><i class="bi bi-hourglass-split me-2"></i>Đang tải thông tin...</em></p>
+        }
+        else if (userDetail == null && !string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>@errorMessage
+            </div>
+        }
+        else if (userDetail != null)
+        {
+            <div class="row">
+                <div class="col-lg-4 mb-4">
+                    <div class="card profile-card">
+                        <div class="card-body text-center p-4">
+                            <img src="@GetAvatarDisplayUrl(userDetail.AvatarUrl)"
+                                 class="rounded-circle mb-3 profile-avatar" alt="Avatar" />
+                            <h4>@userDetail.FullName</h4>
+                            <p class="text-muted">@userDetail.RoleName</p>
+                            <span class="badge @(userDetail.IsActive ? "bg-success" : "bg-danger")">
+                                @(userDetail.IsActive ? "Hoạt động" : "Đã BAN")
+                            </span>
+                        </div>
+                    </div>
                 </div>
-                <div class="card-body">
-                    <div class="tab-content">
-                        @if (activeTab == "info")
-                        {
-                            <ul class="list-group list-group-flush">
-                                <li class="list-group-item"><strong>Email:</strong> @userDetail.Email</li>
-                                <li class="list-group-item"><strong>Số điện thoại:</strong> @(userDetail.PhoneNumber ?? "Chưa cập nhật")</li>
-                                <li class="list-group-item"><strong>Ngày tham gia:</strong> @userDetail.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</li>
+
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <ul class="nav nav-tabs card-header-tabs">
+                                <li class="nav-item">
+                                    <button class="nav-link @(activeTab == "info" ? "active" : "")" @onclick="@(() => activeTab = "info")">Thông tin cơ bản</button>
+                                </li>
+                                <li class="nav-item">
+                                    <button class="nav-link @(activeTab == "bookings" ? "active" : "")" @onclick="@(() => activeTab = "bookings")">Lịch sử Đặt sân</button>
+                                </li>
+                                <li class="nav-item">
+                                    <button class="nav-link @(activeTab == "registrations" ? "active" : "")" @onclick="@(() => activeTab = "registrations")">Lịch sử Đăng ký</button>
+                                </li>
                             </ul>
-                        }
-                        else if (activeTab == "bookings")
-                        {
-                            @if (!userDetail.BookingHistory.Any())
-                            {
-                                <p>Người dùng này chưa có lịch sử đặt sân.</p>
-                            }
-                            else
-                            {
-                                <div class="table-responsive">
-                                    <table class="table table-sm table-hover">
-                                        <thead><tr><th>Sân</th><th>Ngày</th><th>Thời gian</th><th>Trạng thái</th></tr></thead>
-                                        <tbody>
-                                            @foreach (var booking in userDetail.BookingHistory)
-                                            {
-                                                <tr>
-                                                    <td>@booking.CourtName</td>
-                                                    <td>@booking.BookingDate.ToString("dd/MM/yyyy")</td>
-                                                    <td>@booking.TimeSlot</td>
-                                                    <td><span class="badge @GetStatusBadge(booking.Status)">@booking.Status</span></td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-                                </div>
-                            }
-                        }
-                        else if (activeTab == "registrations")
-                        {
-                            @if (!userDetail.RegistrationHistory.Any())
-                            {
-                                <p>Người dùng này chưa có lịch sử đăng ký khóa học.</p>
-                            }
-                            else
-                            {
-                                <div class="table-responsive">
-                                    <table class="table table-sm table-hover">
-                                        <thead><tr><th>Khóa học</th><th>Lớp</th><th>Ngày ĐK</th><th>Trạng thái</th></tr></thead>
-                                        <tbody>
-                                            @foreach (var reg in userDetail.RegistrationHistory)
-                                            {
-                                                <tr>
-                                                    <td>@reg.CourseName</td>
-                                                    <td>@reg.ClassName</td>
-                                                    <td>@reg.RegisteredAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
-                                                    <td><span class="badge @GetStatusBadge(reg.Status)">@reg.Status</span></td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-                                </div>
-                            }
-                        }
+                        </div>
+                        <div class="card-body">
+                            <div class="tab-content">
+                                @if (activeTab == "info")
+                                {
+                                    <ul class="list-group list-group-flush">
+                                        <li class="list-group-item"><strong>Họ và tên:</strong> <span>@userDetail.FullName</span></li>
+                                        <li class="list-group-item"><strong>Email:</strong> <span>@userDetail.Email</span></li>
+                                        <li class="list-group-item"><strong>Số điện thoại:</strong> <span>@(string.IsNullOrEmpty(userDetail.PhoneNumber) ? "Chưa cập nhật" : userDetail.PhoneNumber)</span></li>
+                                        <li class="list-group-item"><strong>Giới tính:</strong> <span>@(string.IsNullOrEmpty(userDetail.Gender) ? "Chưa cập nhật" : userDetail.Gender)</span></li>
+                                        <li class="list-group-item"><strong>Ngày sinh:</strong> <span>@(userDetail.DateOfBirth?.ToString("dd/MM/yyyy") ?? "Chưa cập nhật")</span></li>
+                                        <li class="list-group-item"><strong>Ngày tham gia:</strong> <span>@userDetail.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</span></li>
+                                    </ul>
+                                }
+                                else if (activeTab == "bookings")
+                                {
+                                    @if (userDetail.BookingHistory == null || !userDetail.BookingHistory.Any())
+                                    {
+                                        <p class="text-muted">Người dùng này chưa có lịch sử đặt sân.</p>
+                                    }
+                                    else
+                                    {
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-hover">
+                                                <thead><tr><th>ID Đặt sân</th><th>Sân</th><th>Ngày</th><th>Thời gian</th><th>Giá</th><th>Trạng thái</th></tr></thead>
+                                                <tbody>
+                                                    @foreach (var booking in userDetail.BookingHistory)
+                                                    {
+                                                        <tr>
+                                                            <td>@booking.BookingId</td>
+                                                            <td>@booking.CourtName</td>
+                                                            <td>@booking.BookingDate.ToString("dd/MM/yyyy")</td>
+                                                            <td>@booking.TimeSlot</td>
+                                                            <td>@booking.Price.ToString("N0") VNĐ</td>
+                                                            <td><span class="badge @GetBookingStatusBadge(booking.Status)">@booking.Status</span></td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    }
+                                }
+                                else if (activeTab == "registrations")
+                                {
+                                    @if (userDetail.RegistrationHistory == null || !userDetail.RegistrationHistory.Any())
+                                    {
+                                        <p class="text-muted">Người dùng này chưa có lịch sử đăng ký khóa học.</p>
+                                    }
+                                    else
+                                    {
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-hover">
+                                                <thead><tr><th>ID Đăng ký</th><th>Khóa học</th><th>Lớp</th><th>Ngày ĐK</th><th>Trạng thái</th></tr></thead>
+                                                <tbody>
+                                                    @foreach (var reg in userDetail.RegistrationHistory)
+                                                    {
+                                                        <tr>
+                                                            <td>@reg.RegistrationId</td>
+                                                            <td>@reg.CourseName</td>
+                                                            <td>@reg.ClassName</td>
+                                                            <td>@reg.RegisteredAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                                            <td><span class="badge @GetRegistrationStatusBadge(reg.Status)">@reg.Status</span></td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        }
     </div>
-}
+</div>
 
 @code {
     [Parameter]
     public Guid UserId { get; set; }
 
+    // Sử dụng DTO bạn đã cung cấp, nhưng tôi sẽ thêm DateOfBirth và Gender vào đây
+    // để nó khớp với các trường hiển thị ở trang /profile và có thể được hiển thị
     private AdminUserDetailDto? userDetail;
-    private string activeTab = "info"; // Tab mặc định là thông tin
+    private string activeTab = "info"; // Mặc định hiển thị tab "Thông tin cơ bản"
+    private bool isLoading = true;
+    private string errorMessage = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadUserDetails();
+    }
+
+    private async Task LoadUserDetails()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
         try
         {
+            // Gọi API để lấy thông tin chi tiết người dùng
             userDetail = await Http.GetFromJsonAsync<AdminUserDetailDto>($"api/usermanagement/details/{UserId}");
+            if (userDetail == null)
+            {
+                errorMessage = "Không tìm thấy thông tin chi tiết người dùng.";
+            }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            errorMessage = $"Lỗi khi tải dữ liệu từ máy chủ: {httpEx.Message}. Vui lòng thử lại.";
+            Console.WriteLine($"HTTP Request Error: {httpEx.Message}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Lỗi khi tải chi tiết người dùng: {ex.Message}");
+            errorMessage = $"Đã xảy ra lỗi: {ex.Message}.";
+            Console.WriteLine($"Error loading user details: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
         }
     }
 
@@ -141,12 +334,59 @@ else
         NavManager.NavigateTo("/usermanagement");
     }
 
-    private string GetStatusBadge(string status) => status.ToLower() switch
+    private string GetAvatarDisplayUrl(string? avatarUrl)
+    {
+        if (string.IsNullOrEmpty(avatarUrl))
+        {
+            return "/images/default-avatar.png";
+        }
+
+        // If the URL is already a data URL (for preview), return it directly
+        if (avatarUrl.StartsWith("data:"))
+        {
+            return avatarUrl;
+        }
+
+        // Construct the full URL for external/server-hosted images
+        string baseUrl = Http.BaseAddress?.ToString() ?? string.Empty;
+        if (!string.IsNullOrEmpty(baseUrl) && !baseUrl.EndsWith("/"))
+        {
+            baseUrl += "/";
+        }
+        return $"{baseUrl}{avatarUrl.TrimStart('/')}";
+    }
+
+    // `GetStatusBadge` cho trạng thái Hoạt động/BAN của người dùng
+    private string GetStatusBadge(bool isActive) => isActive ? "bg-success" : "bg-danger";
+
+    // `GetBookingStatusBadge` cho trạng thái của Booking History
+    private string GetBookingStatusBadge(string? status) => status?.ToLower() switch
     {
         "confirmed" => "bg-success",
-        "approved" => "bg-success",
         "pending" => "bg-warning text-dark",
         "cancelled" => "bg-danger",
+        "completed" => "bg-info",
         _ => "bg-secondary"
     };
+
+    // `GetRegistrationStatusBadge` cho trạng thái của Registration History
+    private string GetRegistrationStatusBadge(string? status) => status?.ToLower() switch
+    {
+        "approved" => "bg-success",
+        "pending" => "bg-warning text-dark",
+        "rejected" => "bg-danger",
+        _ => "bg-secondary"
+    };
+
+    // Cần cập nhật AdminUserDetailDto trong file NETZONE_Shared.DTOs/AdminUserDetailDto.cs của bạn
+    // để bao gồm DateOfBirth và Gender nếu API backend của bạn có trả về chúng
+    // và bạn muốn hiển thị chúng một cách đáng tin cậy.
+    // Nếu không, các trường này sẽ luôn hiển thị "Chưa cập nhật".
+    // Ví dụ:
+    // public class AdminUserDetailDto
+    // {
+    //     ... các trường hiện có ...
+    //     public DateTime? DateOfBirth { get; set; } // Thêm trường này
+    //     public string? Gender { get; set; }        // Thêm trường này
+    // }
 }

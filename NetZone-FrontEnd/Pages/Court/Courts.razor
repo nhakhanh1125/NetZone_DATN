@@ -1,90 +1,52 @@
 ﻿@page "/courts"
-@using NETZONE_Shared.Models
+@using NETZONE_Shared.Models 
+@using System.Net.Http.Json
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
-<div class="page-header-banner">
-    <img src="/images/banner.jpg" alt="Online Learning Courses" class="header-image" />
-    <div class="header-content">
-        <h3 class="header-title">
-            <i class="fas fa-book-open me-3"></i>Khám phá các Khóa học hấp dẫn
-        </h3>
-        <p class="header-subtitle">Nâng cao kỹ năng của bạn với các chuyên gia hàng đầu và đạt được mục tiêu học tập</p>
-    </div>
-</div>
-<PageTitle>Chọn Địa Điểm</PageTitle>
 
-
-<div class="locations-container">
-    <h3 class="location-title">Chọn Địa Điểm Đặt Sân</h3>
-
-    @if (isLoading)
-    {
-        <p><em>Đang tải danh sách địa điểm...</em></p>
-    }
-    else if (locations is null || !locations.Any())
-    {
-        <p>Không có địa điểm nào.</p>
-    }
-    else
-    {
-        <div class="location-grid">
-            @foreach (var loc in locations)
-            {
-                <div class="location-card" @onclick="() => NavigateToSchedule(loc)">
-                    @loc
-                </div>
-            }
-        </div>
-    }
-</div>
-
-@code {
-    private bool isLoading = true;
-    private List<string> locations = new();
-
-    protected override async Task OnInitializedAsync()
-    {
-        isLoading = true;
-        await LoadLocations();
-        isLoading = false;
-    }
-
-    private async Task LoadLocations()
-    {
-        var courts = await Http.GetFromJsonAsync<List<Court>>("api/Courts");
-        if (courts is not null)
-        {
-            locations = courts
-                .Where(c => !string.IsNullOrWhiteSpace(c.Location))
-                .Select(c => c.Location!)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(loc => loc)
-                .ToList();
-        }
-    }
-
-    private void NavigateToSchedule(string loc)
-    {
-        var encoded = Uri.EscapeDataString(loc);
-        NavigationManager.NavigateTo($"/court-schedule/{encoded}");
-    }
-}
+<PageTitle>Chọn Loại Sân</PageTitle>
 
 <style>
+    /* Custom CSS Variables (Optional but recommended for consistency) */
+    :root {
+        --primary-color: #007bff; /* Bootstrap primary blue */
+        --secondary-color: #6c757d; /* Bootstrap secondary grey */
+        --success-color: #28a745;
+        --danger-color: #dc3545;
+        --info-color: #17a2b8;
+        --warning-color: #ffc107;
+        --light-bg: #f8f9fa;
+        --dark-text: #343a40;
+        --light-text: #6c757d;
+        --border-color: #dee2e6;
+        --card-bg: #fff;
+        --shadow-light: 0 2px 5px rgba(0, 0, 0, 0.05);
+        --shadow-medium: 0 4px 10px rgba(0, 0, 0, 0.1);
+        --shadow-strong: 0 8px 20px rgba(0, 0, 0, 0.15);
+        --border-radius-base: 0.5rem;
+    }
+
+    /* General Page Layout */
+    .page-container {
+        min-height: calc(100vh - 56px);
+        background-color: var(--light-bg);
+        padding-bottom: 3rem;
+    }
 
     /* Header Banner Styling */
     .page-header-banner {
         position: relative;
         width: 100%;
-        height: 280px;
-        margin-bottom: 40px;
-        border-radius: 15px;
+        height: 320px;
+        margin-bottom: 50px;
+        border-radius: var(--border-radius-base);
         overflow: hidden;
         box-shadow: var(--shadow-strong);
         display: flex;
         align-items: center;
         justify-content: center;
         text-align: center;
+        background-color: #333;
     }
 
         .page-header-banner .header-image {
@@ -95,73 +57,378 @@
             top: 0;
             left: 0;
             z-index: 1;
-            filter: brightness(0.6); /* Slightly darker for better text contrast */
+            filter: brightness(0.5);
+            transform: scale(1.05);
+            transition: transform 0.5s ease-out;
+        }
+
+        .page-header-banner:hover .header-image {
+            transform: scale(1);
         }
 
         .page-header-banner .header-content {
             position: relative;
             z-index: 2;
             color: white;
-            padding: 20px 40px;
-            background: rgba(0, 0, 0, 0.45); /* Slightly darker overlay */
-            border-radius: 10px;
-            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9); /* Stronger text shadow */
+            padding: 30px 60px;
+            background: rgba(0, 0, 0, 0.55);
+            border-radius: var(--border-radius-base);
+            text-shadow: 2px 2px 10px rgba(0, 0, 0, 1);
         }
 
         .page-header-banner .header-title {
-            font-size: 3rem;
-            font-weight: 800;
-            margin-bottom: 15px;
+            font-size: 3.5rem;
+            font-weight: 900;
+            margin-bottom: 20px;
             color: white;
             line-height: 1.2;
+            letter-spacing: 1px;
+            text-transform: uppercase;
         }
 
         .page-header-banner .header-subtitle {
-            font-size: 1.3rem;
+            font-size: 1.5rem;
             font-weight: 500;
-            color: rgba(255, 255, 255, 0.95);
-            max-width: 800px;
+            color: rgba(255, 255, 255, 0.98);
+            max-width: 900px;
             margin: 0 auto;
         }
 
-    .locations-container {
+    /* Locations Section Styling */
+    .halls-container { /* Đổi tên class từ locations-container sang halls-container */
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+        background-color: var(--card-bg);
+        border-radius: var(--border-radius-base);
+        box-shadow: var(--shadow-medium);
+        text-align: center;
+    }
+
+    .section-title { /* Đổi tên class từ location-section-title sang section-title */
+        font-size: 2.25rem;
+        font-weight: 700;
+        color: var(--dark-text);
+        margin-bottom: 3rem;
+        position: relative;
+        padding-bottom: 15px;
+    }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: 0;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 4px;
+            background-color: var(--primary-color);
+            border-radius: 2px;
+        }
+
+    .hall-grid { /* Đổi tên class từ location-grid sang hall-grid */
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); /* Thẻ rộng hơn để chứa mô tả */
+        gap: 2rem;
+        margin-top: 2.5rem;
+    }
+
+    .hall-card { /* Đổi tên class từ location-card sang hall-card */
+        background: linear-gradient(135deg, #f0f4f8, #e0e6ec);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-base);
+        box-shadow: var(--shadow-light);
+        cursor: pointer;
+        transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+        text-align: center;
+        padding: 1.5rem;
+        min-height: 180px; /* Chiều cao tối thiểu cho phép chứa mô tả */
         display: flex;
         flex-direction: column;
         align-items: center;
-        padding: 2rem;
-    }
-
-    .location-grid {
-        display: flex;
-        flex-wrap: wrap;
         justify-content: center;
-        gap: 1.5rem;
-        margin-top: 1.5rem;
+        color: var(--dark-text);
+        position: relative;
+        overflow: hidden;
     }
 
-    .location-card {
-        width: 200px;
-        height: 120px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #fff;
-        border-radius: 1rem;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        cursor: pointer;
-        transition: transform 0.2s, box-shadow 0.2s;
-        text-align: center;
-        padding: 1rem;
-    }
-
-        .location-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+        .hall-card::before { /* Đổi tên class */
+            content: '\f10d'; /* FontAwesome icon: quote-left for description emphasis */
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            position: absolute;
+            top: 15px;
+            left: 15px; /* Icon nằm bên trái trên */
+            font-size: 1.5rem; /* Nhỏ hơn để không quá lấn át */
+            color: rgba(0, 123, 255, 0.2);
+            transition: color 0.3s ease;
         }
 
-    .location-title {
-        font-size: 1.25rem;
-        font-weight: 600;
-        color: #333;
+        .hall-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: var(--shadow-strong);
+            background: linear-gradient(135deg, #e0f2f7, #bbdefb);
+            border-color: var(--primary-color);
+        }
+
+            .hall-card:hover::before {
+                color: var(--primary-color);
+            }
+
+    .hall-card-content {
+        position: relative;
+        z-index: 1; /* Đảm bảo nội dung nằm trên icon ::before */
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .hall-card h4 { /* Tiêu đề Hall */
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--dark-text);
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+    }
+
+    .hall-card p { /* Mô tả Hall */
+        font-size: 1rem;
+        color: var(--light-text);
+        line-height: 1.5;
+        margin-bottom: 0;
+        padding: 0 10px; /* Khoảng cách hai bên */
+    }
+
+    /* Loading and Empty State Styling */
+    .loading-message, .empty-message {
+        text-align: center;
+        padding: 2rem;
+        font-size: 1.2rem;
+        color: var(--light-text);
+    }
+
+        .loading-message em {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: var(--primary-color);
+            font-style: normal;
+        }
+
+        .loading-message i {
+            animation: spin 1s linear infinite;
+        }
+
+    @@keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* Responsive adjustments */
+    @@media (max-width: 768px) {
+        .page-header-banner {
+            height: 220px;
+            margin-bottom: 30px;
+        }
+
+            .page-header-banner .header-title {
+                font-size: 2.5rem;
+            }
+
+            .page-header-banner .header-subtitle {
+                font-size: 1rem;
+            }
+
+        .halls-container {
+            padding: 1.5rem 0.8rem;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .hall-grid {
+            gap: 1rem;
+        }
+
+        .hall-card {
+            width: 100%; /* Full width on small screens */
+            min-height: 150px;
+            font-size: 1.1rem;
+            padding: 1rem;
+        }
+
+            .hall-card h4 {
+                font-size: 1.4rem;
+            }
+
+            .hall-card p {
+                font-size: 0.9rem;
+            }
     }
 </style>
+
+<div class="page-container">
+    <div class="page-header-banner">
+        <img src="/images/banner.jpg" alt="Online Learning Courses" class="header-image" />
+        <div class="header-content">
+            <h3 class="header-title">
+                <i class="fas fa-basketball-ball me-3"></i>Chọn Loại Sân
+            </h3>
+            <p class="header-subtitle">
+                Khám phá các loại sân đa dạng của chúng tôi, mỗi loại được thiết kế để mang đến trải nghiệm tốt nhất cho bạn.
+            </p>
+        </div>
+    </div>
+
+    <PageTitle>Chọn Loại Sân</PageTitle>
+
+    <div class="halls-container">
+        <h3 class="section-title">Các Loại Sân Hiện Có</h3>
+
+        @if (isLoading)
+        {
+            <p class="loading-message">
+                <em><i class="fas fa-spinner fa-spin me-2"></i>Đang tải danh sách loại sân...</em>
+            </p>
+        }
+        else if (halls is null || !halls.Any())
+        {
+            <p class="empty-message">
+                <i class="fas fa-info-circle me-2"></i>Không có loại sân nào khả dụng vào lúc này. Vui lòng thử lại sau.
+            </p>
+        }
+        else
+        {
+            <div class="hall-grid">
+                @foreach (var hall in halls)
+                {
+                    <div class="hall-card" @onclick="() => NavigateToSchedule(hall.Name)">
+                        <div class="hall-card-content">
+                            <h4>@hall.Name</h4>
+                            <p>@hall.Description</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private bool isLoading = true;
+    private List<HallDisplayDto> halls = new(); // Sử dụng DTO mới
+
+    // Đây là DTO mới bạn cần định nghĩa trong NETZONE_Shared.DTOs/HallDisplayDto.cs
+    // Hoặc bạn có thể định nghĩa nó trực tiếp ở đây nếu chỉ dùng cho trang này
+    public class HallDisplayDto
+    {
+        public string Name { get; set; } = string.Empty; // Ví dụ: "Hall 1", "Hall A"
+        public string Description { get; set; } = string.Empty; // Mô tả ngắn gọn: "Bao gồm sân 1, 2, 3 với mặt sân thảm chất lượng cao."
+                                                                // Bạn có thể thêm các thuộc tính khác như ImageUrl, HallId nếu cần
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        isLoading = true;
+        try
+        {
+            var courts = await Http.GetFromJsonAsync<List<Court>>("api/Courts");
+            if (courts is not null)
+            {
+                // Nhóm các sân theo Location (mà chúng ta coi là tên Hall)
+                // và tạo mô tả cho mỗi Hall
+                halls = courts
+                    .Where(c => !string.IsNullOrWhiteSpace(c.Location))
+                    .GroupBy(c => c.Location!) // Group by Hall Name (Location)
+                    .Select(g => new HallDisplayDto
+                        {
+                            Name = g.Key, // Tên của Hall
+                                          // Tạo mô tả tĩnh dựa trên các sân trong Hall
+                            Description = GenerateHallDescription(g.ToList())
+                        })
+                    .OrderBy(h => h.Name) // Sắp xếp theo tên Hall
+                    .ToList();
+            }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            Console.WriteLine($"Lỗi HTTP khi tải loại sân: {httpEx.Message}");
+            halls = new List<HallDisplayDto>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Đã xảy ra lỗi khi tải loại sân: {ex.Message}");
+            halls = new List<HallDisplayDto>();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    // Phương thức mới để tạo mô tả cho mỗi Hall
+    private string GenerateHallDescription(List<Court> courtsInHall)
+    {
+        if (!courtsInHall.Any())
+        {
+            return "Hiện chưa có thông tin chi tiết về các sân.";
+        }
+
+        var courtNames = courtsInHall.Select(c => c.Name).OrderBy(n => n).ToList();
+        var numCourts = courtNames.Count;
+
+        string description = $"Bao gồm {numCourts} sân: ";
+        if (numCourts <= 3) // Nếu ít sân, liệt kê hết
+        {
+            description += string.Join(", ", courtNames) + ".";
+        }
+        else // Nếu nhiều sân, liệt kê vài sân đầu và thêm "và nhiều hơn nữa."
+        {
+            description += $"{string.Join(", ", courtNames.Take(2))}, và nhiều hơn nữa.";
+        }
+
+        // Bạn có thể thêm các mô tả tĩnh cụ thể cho từng Hall nếu muốn
+        // Ví dụ:
+        switch (courtsInHall.First().Location) // Giả định Location là tên Hall
+        {
+            case "Hall 1":
+                return "Sân 1: Mặt sân thảm chuyên nghiệp, ánh sáng tiêu chuẩn thi đấu.";
+            case "Hall 2":
+                return "Sân 2,3: Khu vực riêng tư, phù hợp cho tập luyện cá nhân hoặc nhóm nhỏ.";
+            case "Hall 3":
+                return "Sân 4: Sân đa năng, có thể sử dụng cho nhiều môn thể thao khác.";
+            case "Hall 4":
+                return "Sân 5: Sân mới được nâng cấp, chất lượng vượt trội.";
+            case "Hall 5":
+                return "Sân 6: Phù hợp cho các giải đấu và sự kiện lớn.";
+            default:
+                return description; // Sử dụng mô tả tự động nếu không có mô tả tĩnh
+        }
+    }
+
+
+    private void NavigateToSchedule(string hallName)
+    {
+        var encoded = Uri.EscapeDataString(hallName);
+        NavigationManager.NavigateTo($"/court-schedule/{encoded}");
+    }
+
+    // Đảm bảo Court model của bạn trong NETZONE_Shared.Models có thuộc tính Location và Name
+    // public class Court
+    // {
+    //     public int Id { get; set; }
+    //     public string Name { get; set; } // Ví dụ: "Sân 1", "Sân A"
+    //     public string Location { get; set; } // Ví dụ: "Hall 1", "Hall 2"
+    //     // ... các thuộc tính khác
+    // }
+}

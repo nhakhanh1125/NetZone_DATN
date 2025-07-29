@@ -451,6 +451,8 @@ namespace NETZONE_BackEnd.API.Controllers
                 IsActive = user.IsActive,
                 CreatedAt = user.CreatedAt,
                 RoleName = roles.FirstOrDefault() ?? "N/A",
+                DateOfBirth = user.DateOfBirth, 
+                Gender = user.Gender,
 
                 BookingHistory = user.CourtBookings!.Select(cb => new BookingHistoryDto
                 {
