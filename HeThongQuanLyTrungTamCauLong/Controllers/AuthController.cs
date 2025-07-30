@@ -24,7 +24,7 @@ namespace ASM.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly ApplicationDbContext _context;
         private readonly IEmailSender _emailSender;
-
+        private readonly ILogger<AuthController> _logger;
 
         // Trong AuthController:
         private readonly IWebHostEnvironment _env;
@@ -35,7 +35,8 @@ namespace ASM.API.Controllers
             IConfiguration configuration,
             ApplicationDbContext context,
             IWebHostEnvironment environment,
-            IEmailSender emailSender)     // ← inject IWebHostEnvironment
+            IEmailSender emailSender,
+            ILogger<AuthController> logger)     // ← inject IWebHostEnvironment
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -43,6 +44,7 @@ namespace ASM.API.Controllers
             _context = context;
             _env = environment;           // ← gán vào field
             _emailSender = emailSender;
+            _logger = logger;
         }
 
         [HttpPost("google-login")]
@@ -56,9 +58,11 @@ namespace ASM.API.Controllers
             {
                 payload = await GoogleJsonWebSignature.ValidateAsync(req.IdToken, settings);
             }
-            catch
+            catch (Exception ex)
             {
-                return BadRequest(new { message = "Invalid Google token" });
+                // <-- Thay vì swallow, log chi tiết và trả thông điệp
+                _logger.LogError(ex, "Google token validation failed");
+                return BadRequest(new { message = ex.Message });
             }
 
             // payload.Email, payload.Subject (Google user id), payload.Name...
@@ -78,11 +82,18 @@ namespace ASM.API.Controllers
                         IsActive = true
                     };
                     await _userManager.CreateAsync(user);
+                    if (!await _userManager.IsInRoleAsync(user, "Student"))
+                    {
+                        await _userManager.AddToRoleAsync(user, "Student");
+                    }
                 }
                 // Gắn login provider Google
                 await _userManager.AddLoginAsync(user, new UserLoginInfo("Google", payload.Subject, "Google"));
             }
-
+            if (!await _userManager.IsInRoleAsync(user, "Student"))
+            {
+                await _userManager.AddToRoleAsync(user, "Student");
+            }
             // Lấy role, generate JWT
             var roles = await _userManager.GetRolesAsync(user);
             var token = GenerateJwtToken(user, roles.FirstOrDefault() ?? "");
