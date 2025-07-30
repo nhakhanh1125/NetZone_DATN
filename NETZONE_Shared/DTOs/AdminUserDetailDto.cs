@@ -16,6 +16,8 @@ namespace NETZONE_Shared.DTOs
         public string? AvatarUrl { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
+        public DateTime? DateOfBirth { get; set; } 
+        public string? Gender { get; set; }
 
         public List<BookingHistoryDto> BookingHistory { get; set; } = new();
         public List<RegistrationHistoryDto> RegistrationHistory { get; set; } = new();
