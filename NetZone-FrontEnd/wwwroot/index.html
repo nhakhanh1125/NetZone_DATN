@@ -5,21 +5,92 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NetZone-FrontEnd</title>
     <base href="/" />
-    <!-- 1x Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+          rel="stylesheet" />
+
+    <!-- App styles -->
     <link href="css/app.css" rel="stylesheet" />
     <link href="NetZone-FrontEnd.styles.css" rel="stylesheet" />
     <link rel="icon" type="image/png" href="favicon.png" />
+
+    <!-- 1. Monkey‑patch navigator.permissions.query để luôn giữ đúng `this` -->
+    <script>
+        (function () {
+            if (navigator.permissions && navigator.permissions.query) {
+                const _orig = navigator.permissions.query;
+                navigator.permissions.query = function (descriptor) {
+                    // dù ai có trích ra và gọi, wrapper này vẫn bind đúng context
+                    return _orig.call(navigator.permissions, descriptor);
+                };
+            }
+        })();
+    </script>
+
+    <!-- 2. Google Identity Services -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+        window.googleAccountsInitialize = ({ client_id, callbackObj }) => {
+            google.accounts.id.initialize({
+                client_id: client_id,
+                callback: (resp) => {
+                    // ---- BẮT ĐẦU THÊM VÀO ----
+                    console.log('!!! Google Callback Fired! Token received.');
+                    debugger; // Lệnh này sẽ dừng trình duyệt lại ở đây
+                    // ---- KẾT THÚC THÊM VÀO ----
+
+                    callbackObj.invokeMethodAsync(
+                        'HandleCredentialResponse',
+                        resp.credential
+                    );
+                }
+            });
+            google.accounts.id.renderButton(
+                document.querySelector('.g_id_signin'),
+                { theme: 'outline', size: 'large' }
+            );
+        };
+    </script>
+
+    <!-- 3. Inline định nghĩa checkPermission -->
+    <script>
+        // Hàm JS Interop dành cho Blazor để kiểm tra quyền
+        window.checkPermission = (permissionName) => {
+            if (!navigator.permissions || !navigator.permissions.query) {
+                // Trả về 'prompt' nếu trình duyệt không hỗ trợ Permissions API
+                return Promise.resolve('prompt');
+            }
+
+            try {
+                // Sử dụng .call() để ép hàm query phải chạy với ngữ cảnh (this)
+                // là navigator.permissions. Đây là cách sửa lỗi triệt để.
+                return navigator.permissions.query.call(navigator.permissions, { name: permissionName })
+                    .then(res => res.state);
+            } catch (error) {
+                console.error("Lỗi khi kiểm tra permission:", error);
+                // Trả về một trạng thái mặc định nếu có lỗi
+                return Promise.resolve('prompt');
+            }
+        };
+
+        // Bạn có thể giữ lại dòng debug này để kiểm tra ngay khi tải trang
+        window.checkPermission('notifications')
+            .then(state => console.log('Initial notification permission state:', state));
+    </script>
 </head>
 <body>
     <div id="app"></div>
-    <div id="blazor-error-ui">…</div>
+    <div id="blazor-error-ui"></div>
 
-    <!-- Blazor script -->
+    <!-- Blazor WebAssembly runtime -->
     <script src="_framework/blazor.webassembly.js"></script>
-    <!-- Bootstrap JS chính xác vị trí -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet" />
+
+    <!-- Bootstrap JS bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Toastr -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+</body>
 </html>

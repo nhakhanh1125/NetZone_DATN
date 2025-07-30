@@ -1,0 +1,56 @@
+﻿@page "/auth/google-login"
+@using Microsoft.JSInterop  
+
+@using static NetZone_FrontEnd.Pages.Auth.Login  
+@inject ILocalStorageService LocalStorage  
+@inject HttpClient Http  
+@inject NavigationManager Navigation  
+@inject AuthenticationStateProvider AuthStateProvider  
+@inject IJSRuntime JS  
+@implements IAsyncDisposable  
+
+<div id="g_id_onload"></div>  
+<div class="g_id_signin"></div>  
+
+@code {  
+    private DotNetObjectReference<GoogleLogin>? _dotNetRef;  
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)  
+    {  
+        if (firstRender)  
+        {  
+            _dotNetRef = DotNetObjectReference.Create(this);  
+
+            await JS.InvokeVoidAsync("googleAccountsInitialize",  
+                new  
+                {  
+                    client_id = "1073072089545-rlh6ej9al3l4bcrbbhh0irb08ticuelg.apps.googleusercontent.com",
+                    callbackObj = _dotNetRef  
+                });  
+        }  
+    }  
+
+    [JSInvokable]  
+    public async Task HandleCredentialResponse(string idToken)  
+    {  
+        // idToken từ Google  
+        var resp = await Http.PostAsJsonAsync("api/auth/google-login", new { IdToken = idToken });  
+        if (resp.IsSuccessStatusCode)  
+        {  
+            var result = await resp.Content.ReadFromJsonAsync<TokenResponse>();  
+            await LocalStorage.SetItemAsync("authToken", result.Token);  
+            if (AuthStateProvider is CustomAuthStateProvider cap)  
+                cap.NotifyUserAuthentication(result.Token);  
+            Navigation.NavigateTo("/");  
+        }  
+        else  
+        {  
+            // Xử lý lỗi...  
+        }  
+    }  
+
+    public async ValueTask DisposeAsync()  
+    {  
+        _dotNetRef?.Dispose();  
+    }  
+}

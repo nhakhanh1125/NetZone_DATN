@@ -7,373 +7,6 @@
 <ProfileNav />
 <PageTitle>Chi tiết Yêu Cầu Hỗ Trợ</PageTitle> 
 
-<style>
-    /* Global Styling - Ensure consistent fonts and colors */
-    body {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        color: #333;
-    }
-
-    /* === Custom CSS for Support Ticket Details Page === */
-    .ticket-details-wrapper {
-        padding: 20px;
-        background-color: #f0f2f5; /* Light grey background for the page itself */
-        min-height: calc(100vh - 100px);
-        display: flex;
-        justify-content: center; /* Center content horizontally */
-    }
-
-    .ticket-details-container {
-        background-color: #ffffff;
-        border-radius: 15px;
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-        padding: 40px;
-        margin: 30px auto;
-        max-width: 900px; /* Max width for content */
-        width: 100%;
-        animation: fadeIn 0.8s ease-out; /* Fade-in animation */
-    }
-
-    /* Fade-in animation */
-    @@keyframes fadeIn {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-
-    .ticket-header-section {
-        border-bottom: 3px solid #b2ebf2;
-        padding-bottom: 25px;
-        margin-bottom: 40px;
-        display: flex;
-        flex-direction: column; /* Stack title and description */
-        align-items: flex-start; /* Align text to the left */
-        position: relative;
-    }
-
-    .ticket-header-section h3 {
-        color: #004d40;
-        font-weight: 800;
-        font-size: 2.2em;
-        margin-bottom: 5px;
-        letter-spacing: -0.5px;
-        width: 100%;
-        display: flex; /* For badge alignment */
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap; /* Allow wrapping on small screens */
-    }
-
-    .ticket-header-meta {
-        font-size: 0.95em;
-        color: #777;
-        margin-top: 5px; /* Space between title and meta */
-        width: 100%;
-    }
-
-    .ticket-content-card {
-        background-color: #f8fcfd; /* Very light blue background for content card */
-        border: 1px solid #e0f7fa; /* Light blue border */
-        border-radius: 12px;
-        padding: 30px;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); /* Subtle shadow */
-        margin-bottom: 30px; /* Space below content card */
-    }
-
-    .ticket-content-card h4 {
-        color: #006064;
-        font-weight: 700;
-        margin-bottom: 15px;
-        border-bottom: 1px dashed #b2ebf2; /* Dashed line for section title */
-        padding-bottom: 10px;
-    }
-
-    .ticket-description {
-        white-space: pre-wrap; /* Preserves whitespace and line breaks */
-        font-size: 1.05em;
-        line-height: 1.6;
-        color: #444;
-    }
-
-    /* Response History Section */
-    .response-history-section h4 {
-        color: #004d40;
-        font-weight: 800;
-        font-size: 1.8em;
-        margin-bottom: 30px;
-        text-align: center;
-        position: relative;
-        padding-bottom: 15px;
-    }
-
-    .response-history-section h4::after {
-        content: '';
-        width: 80px;
-        height: 3px;
-        background-color: #0097a7;
-        position: absolute;
-        left: 50%;
-        transform: translateX(-50%);
-        bottom: 0;
-        border-radius: 2px;
-    }
-
-    .response-card {
-        background-color: #e0f7fa; /* Lightest blue for responses */
-        border: 1px solid #b2ebf2;
-        border-radius: 12px;
-        margin-bottom: 20px;
-        overflow: hidden; /* For inner shadow effect */
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-        transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
-    }
-
-    .response-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-    }
-
-    .response-card.admin-response {
-        background-color: #fdfefe; /* Slightly whiter for admin responses */
-        border-color: #a7d9e0; /* Different border for admin */
-        margin-left: 5%; /* Indent admin replies slightly */
-    }
-
-    .response-card-header {
-        background-color: #cfe9ed; /* Slightly darker header for response card */
-        color: #006064;
-        padding: 15px 25px;
-        font-weight: 600;
-        font-size: 0.95em;
-        border-bottom: 1px solid #b2ebf2;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-    }
-
-    .response-card.admin-response .response-card-header {
-        background-color: #d8edf1;
-    }
-
-    .response-card-body {
-        padding: 25px;
-        font-size: 1em;
-        line-height: 1.6;
-        color: #444;
-        white-space: pre-wrap; /* Preserve formatting */
-    }
-
-    /* Reply Section */
-    .reply-section {
-        margin-top: 50px;
-        padding: 30px;
-        background-color: #f8f9fa; /* Light grey for reply section */
-        border-radius: 15px;
-        border: 1px dashed #b2ebf2; /* Dashed border to highlight it */
-        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-    }
-
-    .reply-section h4 {
-        color: #004d40;
-        font-weight: 700;
-        margin-bottom: 25px;
-        text-align: center;
-        font-size: 1.8em;
-    }
-
-    .reply-form-label {
-        font-weight: 600;
-        color: #006064;
-        margin-bottom: 8px;
-        display: block;
-    }
-
-    .reply-textarea {
-        border-radius: 10px;
-        border: 1px solid #ccc;
-        padding: 12px 18px;
-        box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.08);
-        transition: all 0.3s ease-in-out;
-        font-size: 1.05em;
-        color: #444;
-        width: 100%; /* Ensure it takes full width */
-        min-height: 150px; /* Minimum height for textarea */
-    }
-
-    .reply-textarea:focus {
-        border-color: #0097a7;
-        box-shadow: 0 0 0 0.3rem rgba(0, 151, 167, 0.35);
-        outline: none;
-        background-color: #faffff;
-    }
-
-    .btn-send-reply {
-        background-color: #0097a7;
-        border-color: #0097a7;
-        font-weight: 700;
-        padding: 12px 30px;
-        border-radius: 30px;
-        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-        box-shadow: 0 4px 8px rgba(0, 151, 167, 0.3);
-        margin-top: 20px;
-        color: white;
-        border: none;
-        float: right; /* Align to right */
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
-    .btn-send-reply:hover {
-        background-color: #006064;
-        border-color: #006064;
-        transform: translateY(-3px);
-        box-shadow: 0 6px 12px rgba(0, 151, 167, 0.4);
-    }
-
-    .btn-send-reply i {
-        margin-right: 8px;
-    }
-
-    /* Badge Styling (re-used from mytickets) */
-    .badge {
-        padding: 0.6em 1em;
-        border-radius: 50rem;
-        font-weight: 700;
-        font-size: 0.8em;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-    }
-
-    .badge i {
-        font-size: 0.9em;
-    }
-
-    .badge.bg-primary { background-color: #007bff !important; color: white !important;} /* Mới */
-    .badge.bg-warning { background-color: #ffc107 !important; color: #333 !important; } /* Đã trả lời */
-    .badge.bg-success { background-color: #28a745 !important; color: white !important; } /* Đã xử lý */
-    .badge.bg-secondary { background-color: #6c757d !important; color: white !important; } /* Đã đóng */
-    .badge.bg-info { background-color: #17a2b8 !important; color: white !important; } /* Default/Other */
-
-    /* Back Button Styling */
-    .back-button {
-        position: absolute;
-        top: 0;
-        left: 0; /* Align left */
-        background-color: #006064;
-        color: white;
-        border: none;
-        border-radius: 20px; /* Pill shape */
-        padding: 8px 15px;
-        font-size: 0.9em;
-        transition: all 0.2s ease-out;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
-    }
-
-    .back-button:hover {
-        background-color: #004d40;
-        transform: translateX(-5px); /* Slide left on hover */
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-    }
-    .back-button i {
-        margin-right: 5px;
-    }
-
-
-    /* Responsive Adjustments */
-    @@media (max-width: 991.98px) {
-        .ticket-details-container {
-            padding: 30px;
-            max-width: 700px;
-        }
-        .ticket-header-section h3 {
-            font-size: 1.9em;
-        }
-        .ticket-header-meta {
-            font-size: 0.85em;
-        }
-        .ticket-content-card, .response-card, .reply-section {
-            padding: 20px;
-        }
-        .response-history-section h4, .reply-section h4 {
-            font-size: 1.6em;
-        }
-        .btn-send-reply {
-            padding: 10px 25px;
-            font-size: 0.95em;
-        }
-    }
-
-    @@media (max-width: 767.98px) {
-        .ticket-details-wrapper {
-            padding: 15px;
-            align-items: flex-start;
-        }
-        .ticket-details-container {
-            padding: 25px;
-            margin: 15px auto;
-            max-width: 100%;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-        }
-        .back-button {
-            position: static; /* Remove absolute positioning on mobile */
-            width: 100%;
-            text-align: center;
-            margin-bottom: 20px; /* Space below button */
-            transform: none; /* Remove transform */
-            padding: 10px 20px;
-            font-size: 1em;
-        }
-        .ticket-header-section {
-            padding-bottom: 15px;
-            margin-bottom: 25px;
-        }
-        .ticket-header-section h3 {
-            font-size: 1.8em;
-            flex-direction: column; /* Stack badge below title on small screens */
-            align-items: flex-start;
-        }
-        .ticket-header-section h3 .badge {
-            margin-top: 10px; /* Space below title */
-            margin-left: 0;
-            width: fit-content; /* Adjust width to content */
-        }
-        .ticket-header-meta {
-            font-size: 0.8em;
-        }
-        .ticket-content-card, .response-card, .reply-section {
-            padding: 15px;
-        }
-        .response-history-section h4, .reply-section h4 {
-            font-size: 1.5em;
-            margin-bottom: 20px;
-        }
-        .response-card.admin-response {
-            margin-left: 0; /* Remove indent on mobile */
-        }
-        .response-card-header {
-            flex-direction: column;
-            align-items: flex-start;
-            padding: 12px 15px;
-        }
-        .response-card-header strong {
-            margin-bottom: 5px;
-        }
-        .response-card-body {
-            padding: 15px;
-        }
-        .reply-textarea {
-            min-height: 120px;
-        }
-        .btn-send-reply {
-            width: 100%;
-            float: none; /* Remove float */
-            margin-top: 25px;
-        }
-    }
-</style>
 
 @if (_ticket == null)
 {
@@ -594,3 +227,418 @@ else
         public string Message { get; set; } = string.Empty;
     }
 }
+
+<style>
+    /* Global Styling - Ensure consistent fonts and colors */
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #333;
+    }
+
+    /* === Custom CSS for Support Ticket Details Page === */
+    .ticket-details-wrapper {
+        padding: 20px;
+        background-color: #f0f2f5; /* Light grey background for the page itself */
+        min-height: calc(100vh - 100px);
+        display: flex;
+        justify-content: center; /* Center content horizontally */
+    }
+
+    .ticket-details-container {
+        background-color: #ffffff;
+        border-radius: 15px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        padding: 40px;
+        margin: 30px auto;
+        max-width: 900px; /* Max width for content */
+        width: 100%;
+        animation: fadeIn 0.8s ease-out; /* Fade-in animation */
+    }
+
+    /* Fade-in animation */
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .ticket-header-section {
+        border-bottom: 3px solid #b2ebf2;
+        padding-bottom: 25px;
+        margin-bottom: 40px;
+        display: flex;
+        flex-direction: column; /* Stack title and description */
+        align-items: flex-start; /* Align text to the left */
+        position: relative;
+    }
+
+        .ticket-header-section h3 {
+            color: #004d40;
+            font-weight: 800;
+            font-size: 2.2em;
+            margin-bottom: 5px;
+            letter-spacing: -0.5px;
+            width: 100%;
+            display: flex; /* For badge alignment */
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap; /* Allow wrapping on small screens */
+        }
+
+    .ticket-header-meta {
+        font-size: 0.95em;
+        color: #777;
+        margin-top: 5px; /* Space between title and meta */
+        width: 100%;
+    }
+
+    .ticket-content-card {
+        background-color: #f8fcfd; /* Very light blue background for content card */
+        border: 1px solid #e0f7fa; /* Light blue border */
+        border-radius: 12px;
+        padding: 30px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); /* Subtle shadow */
+        margin-bottom: 30px; /* Space below content card */
+    }
+
+        .ticket-content-card h4 {
+            color: #006064;
+            font-weight: 700;
+            margin-bottom: 15px;
+            border-bottom: 1px dashed #b2ebf2; /* Dashed line for section title */
+            padding-bottom: 10px;
+        }
+
+    .ticket-description {
+        white-space: pre-wrap; /* Preserves whitespace and line breaks */
+        font-size: 1.05em;
+        line-height: 1.6;
+        color: #444;
+    }
+
+    /* Response History Section */
+    .response-history-section h4 {
+        color: #004d40;
+        font-weight: 800;
+        font-size: 1.8em;
+        margin-bottom: 30px;
+        text-align: center;
+        position: relative;
+        padding-bottom: 15px;
+    }
+
+        .response-history-section h4::after {
+            content: '';
+            width: 80px;
+            height: 3px;
+            background-color: #0097a7;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 0;
+            border-radius: 2px;
+        }
+
+    .response-card {
+        background-color: #e0f7fa; /* Lightest blue for responses */
+        border: 1px solid #b2ebf2;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        overflow: hidden; /* For inner shadow effect */
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+    }
+
+        .response-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .response-card.admin-response {
+            background-color: #fdfefe; /* Slightly whiter for admin responses */
+            border-color: #a7d9e0; /* Different border for admin */
+            margin-left: 5%; /* Indent admin replies slightly */
+        }
+
+    .response-card-header {
+        background-color: #cfe9ed; /* Slightly darker header for response card */
+        color: #006064;
+        padding: 15px 25px;
+        font-weight: 600;
+        font-size: 0.95em;
+        border-bottom: 1px solid #b2ebf2;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .response-card.admin-response .response-card-header {
+        background-color: #d8edf1;
+    }
+
+    .response-card-body {
+        padding: 25px;
+        font-size: 1em;
+        line-height: 1.6;
+        color: #444;
+        white-space: pre-wrap; /* Preserve formatting */
+    }
+
+    /* Reply Section */
+    .reply-section {
+        margin-top: 50px;
+        padding: 30px;
+        background-color: #f8f9fa; /* Light grey for reply section */
+        border-radius: 15px;
+        border: 1px dashed #b2ebf2; /* Dashed border to highlight it */
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    }
+
+        .reply-section h4 {
+            color: #004d40;
+            font-weight: 700;
+            margin-bottom: 25px;
+            text-align: center;
+            font-size: 1.8em;
+        }
+
+    .reply-form-label {
+        font-weight: 600;
+        color: #006064;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .reply-textarea {
+        border-radius: 10px;
+        border: 1px solid #ccc;
+        padding: 12px 18px;
+        box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease-in-out;
+        font-size: 1.05em;
+        color: #444;
+        width: 100%; /* Ensure it takes full width */
+        min-height: 150px; /* Minimum height for textarea */
+    }
+
+        .reply-textarea:focus {
+            border-color: #0097a7;
+            box-shadow: 0 0 0 0.3rem rgba(0, 151, 167, 0.35);
+            outline: none;
+            background-color: #faffff;
+        }
+
+    .btn-send-reply {
+        background-color: #0097a7;
+        border-color: #0097a7;
+        font-weight: 700;
+        padding: 12px 30px;
+        border-radius: 30px;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        box-shadow: 0 4px 8px rgba(0, 151, 167, 0.3);
+        margin-top: 20px;
+        color: white;
+        border: none;
+        float: right; /* Align to right */
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+        .btn-send-reply:hover {
+            background-color: #006064;
+            border-color: #006064;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 151, 167, 0.4);
+        }
+
+        .btn-send-reply i {
+            margin-right: 8px;
+        }
+
+    /* Badge Styling (re-used from mytickets) */
+    .badge {
+        padding: 0.6em 1em;
+        border-radius: 50rem;
+        font-weight: 700;
+        font-size: 0.8em;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+        .badge i {
+            font-size: 0.9em;
+        }
+
+        .badge.bg-primary {
+            background-color: #007bff !important;
+            color: white !important;
+        }
+        /* Mới */
+        .badge.bg-warning {
+            background-color: #ffc107 !important;
+            color: #333 !important;
+        }
+        /* Đã trả lời */
+        .badge.bg-success {
+            background-color: #28a745 !important;
+            color: white !important;
+        }
+        /* Đã xử lý */
+        .badge.bg-secondary {
+            background-color: #6c757d !important;
+            color: white !important;
+        }
+        /* Đã đóng */
+        .badge.bg-info {
+            background-color: #17a2b8 !important;
+            color: white !important;
+        }
+    /* Default/Other */
+
+    /* Back Button Styling */
+    .back-button {
+        position: absolute;
+        top: 0;
+        left: 0; /* Align left */
+        background-color: #006064;
+        color: white;
+        border: none;
+        border-radius: 20px; /* Pill shape */
+        padding: 8px 15px;
+        font-size: 0.9em;
+        transition: all 0.2s ease-out;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+    }
+
+        .back-button:hover {
+            background-color: #004d40;
+            transform: translateX(-5px); /* Slide left on hover */
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .back-button i {
+            margin-right: 5px;
+        }
+
+
+    /* Responsive Adjustments */
+    @@media (max-width: 991.98px) {
+        .ticket-details-container {
+            padding: 30px;
+            max-width: 700px;
+        }
+
+        .ticket-header-section h3 {
+            font-size: 1.9em;
+        }
+
+        .ticket-header-meta {
+            font-size: 0.85em;
+        }
+
+        .ticket-content-card, .response-card, .reply-section {
+            padding: 20px;
+        }
+
+            .response-history-section h4, .reply-section h4 {
+                font-size: 1.6em;
+            }
+
+        .btn-send-reply {
+            padding: 10px 25px;
+            font-size: 0.95em;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .ticket-details-wrapper {
+            padding: 15px;
+            align-items: flex-start;
+        }
+
+        .ticket-details-container {
+            padding: 25px;
+            margin: 15px auto;
+            max-width: 100%;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .back-button {
+            position: static; /* Remove absolute positioning on mobile */
+            width: 100%;
+            text-align: center;
+            margin-bottom: 20px; /* Space below button */
+            transform: none; /* Remove transform */
+            padding: 10px 20px;
+            font-size: 1em;
+        }
+
+        .ticket-header-section {
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+            .ticket-header-section h3 {
+                font-size: 1.8em;
+                flex-direction: column; /* Stack badge below title on small screens */
+                align-items: flex-start;
+            }
+
+                .ticket-header-section h3 .badge {
+                    margin-top: 10px; /* Space below title */
+                    margin-left: 0;
+                    width: fit-content; /* Adjust width to content */
+                }
+
+        .ticket-header-meta {
+            font-size: 0.8em;
+        }
+
+        .ticket-content-card, .response-card, .reply-section {
+            padding: 15px;
+        }
+
+            .response-history-section h4, .reply-section h4 {
+                font-size: 1.5em;
+                margin-bottom: 20px;
+            }
+
+            .response-card.admin-response {
+                margin-left: 0; /* Remove indent on mobile */
+            }
+
+        .response-card-header {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 12px 15px;
+        }
+
+            .response-card-header strong {
+                margin-bottom: 5px;
+            }
+
+        .response-card-body {
+            padding: 15px;
+        }
+
+        .reply-textarea {
+            min-height: 120px;
+        }
+
+        .btn-send-reply {
+            width: 100%;
+            float: none; /* Remove float */
+            margin-top: 25px;
+        }
+    }
+</style>

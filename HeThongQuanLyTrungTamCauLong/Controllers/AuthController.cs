@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Google.Apis.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +45,67 @@ namespace ASM.API.Controllers
             _emailSender = emailSender;
         }
 
+        [HttpPost("google-login")]
+        public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest req)
+        {
+            GoogleJsonWebSignature.ValidationSettings settings =
+                new GoogleJsonWebSignature.ValidationSettings { Audience = new[] { _configuration["Google:ClientId"] } };
+
+            GoogleJsonWebSignature.Payload payload;
+            try
+            {
+                payload = await GoogleJsonWebSignature.ValidateAsync(req.IdToken, settings);
+            }
+            catch
+            {
+                return BadRequest(new { message = "Invalid Google token" });
+            }
+
+            // payload.Email, payload.Subject (Google user id), payload.Name...
+            var user = await _userManager.FindByLoginAsync("Google", payload.Subject);
+            if (user == null)
+            {
+                // Nếu chưa có, tìm theo email
+                user = await _userManager.FindByEmailAsync(payload.Email);
+                if (user == null)
+                {
+                    // Tạo user mới
+                    user = new ApplicationUser
+                    {
+                        Email = payload.Email,
+                        UserName = payload.Email,
+                        FullName = payload.Name,
+                        IsActive = true
+                    };
+                    await _userManager.CreateAsync(user);
+                }
+                // Gắn login provider Google
+                await _userManager.AddLoginAsync(user, new UserLoginInfo("Google", payload.Subject, "Google"));
+            }
+
+            // Lấy role, generate JWT
+            var roles = await _userManager.GetRolesAsync(user);
+            var token = GenerateJwtToken(user, roles.FirstOrDefault() ?? "");
+
+            return Ok(new TokenResponse
+            {
+                Token = token,
+                Role = roles.FirstOrDefault(),
+                Username = user.UserName,
+                UserId = user.Id.ToString()
+            });
+        }
+        public class TokenResponse
+        {
+            public string? Token { get; set; }
+            public string? Username { get; set; }
+            public string? UserId { get; set; }
+            public string? Role { get; set; } // Bắt buộc phải có để hoạt động
+        }
+        public class GoogleLoginRequest
+        {
+            public string IdToken { get; set; }
+        }
 
         [Authorize]
         [HttpGet("profile")]
