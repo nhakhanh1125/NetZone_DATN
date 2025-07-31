@@ -105,9 +105,18 @@
                                         <td>@schedule.ScheduleDate.ToString("dddd", new System.Globalization.CultureInfo("vi-VN"))</td>
                                         <td>@schedule.StartTime.ToString(@"hh\:mm") - @schedule.EndTime.ToString(@"hh\:mm")</td>
                                         <td class="text-center">
-                                            <button class="btn btn-success custom-action-button" @onclick="() => OpenAttendanceModal(schedule.ScheduleId)">
-                                                <i class="fas fa-check-square me-1"></i> Điểm danh
-                                            </button>
+                                            @if (schedule.CanTakeAttendance)
+                                            {
+                                                <button class="btn btn-success custom-action-button" @onclick="() => OpenAttendanceModal(schedule.ScheduleId)" title="Điểm danh cho buổi học này">
+                                                    <i class="fas fa-check-square me-1"></i> Điểm danh
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button class="btn btn-secondary custom-action-button" disabled title="Chỉ có thể điểm danh vào đúng ngày học">
+                                                    <i class="fas fa-ban me-1"></i> Chưa đến ngày
+                                                </button>
+                                            }
                                         </td>
                                     </tr>
                                 }

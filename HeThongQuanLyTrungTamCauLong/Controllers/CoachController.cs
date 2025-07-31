@@ -61,7 +61,9 @@ public class CoachController : ControllerBase
                     ScheduleId = s.Id,
                     ScheduleDate = s.ScheduleDate,
                     StartTime = s.Pattern.StartTime, // Lấy từ Pattern
-                    EndTime = s.Pattern.EndTime     // Lấy từ Pattern
+                    EndTime = s.Pattern.EndTime,     // Lấy từ Pattern
+                    // So sánh ngày của lịch học (bỏ qua giờ, phút, giây) với ngày hiện tại
+                    CanTakeAttendance = s.ScheduleDate.Date == DateTime.UtcNow.Date
                 }).ToList(),
                 Students = cc.Registrations!.Select(r => new EnrolledStudentDto
                 {

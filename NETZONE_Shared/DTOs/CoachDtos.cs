@@ -26,6 +26,7 @@
         public DateTime ScheduleDate { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
+        public bool CanTakeAttendance { get; set; }
     }
 
     // DTO để hiển thị chi tiết một lớp học, bao gồm lịch dạy và danh sách học viên
