@@ -3,123 +3,209 @@ html, body {
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: #f0f4f8; /* A light, clean background for the entire app */
+    background-color: #f8fbfd; /* Very light blue-grey for a clean base */
     font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; /* Modern, readable font */
+    color: #334e68; /* Default text color, dark blue-grey */
 }
 
 /* Overall Page Layout */
 .page {
     display: flex;
     min-height: 100vh;
-    background-color: #f0f4f8; /* Matches body background for seamless look */
-    color: #334e68; /* Darker text for readability */
+    background-color: #f8fbfd; /* Matches body background for seamless look */
 }
 
-/* Sidebar */
+/* Sidebar (Now for Admin) */
 .sidebar {
-    background-color: #B2EBF2; /* Deep blue-grey for a professional sidebar */
+    background-color: #B2EBF2; /* Dark blue-grey for a professional sidebar, good contrast for light text */
     color: #ecf0f1; /* Light text for contrast */
-    width: 250px; /* Fixed width for the sidebar */
+    /* Fixed width for the sidebar */
     flex-shrink: 0; /* Prevent shrinking */
-    box-shadow: 2px 0 6px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
+    box-shadow: 3px 0 10px rgba(0, 0, 0, 0.15); /* More pronounced, but soft shadow for depth */
     display: flex;
     flex-direction: column;
-    padding-top: 20px; /* Space at the top */
-    transition: width 0.3s ease; /* Smooth transition for potential collapsing */
+    padding-top: 25px; /* More space at the top */
+    transition: width 0.3s ease, transform 0.3s ease; /* Smooth transition for potential collapsing */
+    overflow-y: auto; /* Enable scrolling for long menus */
+    -ms-overflow-style: none; /* Hide scrollbar for IE and Edge */
+    scrollbar-width: none; /* Hide scrollbar for Firefox */
+    border-right: 1px solid rgba(0,0,0,0.05); /* Subtle right border */
 }
+
+    /* Hide scrollbar for Chrome, Safari and Opera */
+    .sidebar::-webkit-scrollbar {
+        display: none;
+    }
 
 /* Main Content Area */
 main {
     flex-grow: 1;
     display: flex;
     flex-direction: column;
-    background-color: #E0F7FA; /* White background for main content area */
+    background-color: #ffffff; /* White background for main content area */
+    border-top-left-radius: 15px; /* **Increased rounded corner** where main meets sidebar */
+    box-shadow: -2px 0 10px rgba(0, 0, 0, 0.08); /* Subtle inner shadow for separation */
 }
 
-/* Navbar - Header */
+/* Navbar - Header (Now for Coach & Employee) */
 .navbar {
     background-color: #B2EBF2; /* White background for a clean header */
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08); /* Softer shadow */
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); /* Softer, slightly larger shadow */
     z-index: 1030;
     color: #334e68; /* Text color for general navbar elements */
-    padding: 1rem 1.5rem; /* More generous padding */
+    padding: 1rem 2rem; /* More generous padding */
+    border-bottom: 1px solid #e0e6ed; /* Subtle bottom border */
 }
 
 /* Navbar Brand - NetZone text */
-.navbar-brand .fw-bold {
-    color: #2c3e50; /* Darker blue-grey for brand name */
-    font-size: 1.5rem; /* Larger font for brand */
-    letter-spacing: 0.5px;
+.navbar-brand.fw-bold {
+    color: #1a73e8; /* A vibrant blue for brand name */
+    font-size: 1.7rem; /* Larger font for brand */
+    letter-spacing: 0.8px;
+    font-weight: 700 !important; /* Make it bolder */
+    transition: color 0.2s ease;
 }
+
+    .navbar-brand.fw-bold:hover {
+        color: #155bb5; /* Darker blue on hover */
+    }
 
 /* Navbar toggler (hamburger icon) */
 .navbar-toggler {
-    border-color: rgba(44, 62, 80, 0.3); /* Border matching brand color */
+    border: none; /* Remove default border */
+    padding: 0.6rem 0.9rem; /* Slightly larger padding */
+    border-radius: 8px; /* More rounded */
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+    .navbar-toggler:hover {
+        background-color: rgba(0,0,0,0.05);
+    }
+
+    .navbar-toggler:focus {
+        box-shadow: 0 0 0 0.25rem rgba(26, 115, 232, 0.4); /* Brighter focus outline with brand color */
+        outline: none;
+    }
+
 .navbar-toggler-icon {
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2844, 62, 80, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2851, 78, 104, 0.8%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") !important;
 }
+
+/* Navbar links for Coach & Employee (horizontal) */
+.navbar-nav .nav-item .nav-link {
+    color: #5a7d9a; /* Muted color for default links */
+    font-weight: 500;
+    padding: 0.7rem 1.2rem; /* More padding */
+    border-radius: 10px; /* **More rounded corners** for nav links */
+    transition: all 0.25s ease-in-out;
+    display: flex; /* For icon alignment */
+    align-items: center;
+    gap: 10px; /* Space between icon and text */
+}
+
+    .navbar-nav .nav-item .nav-link i {
+        font-size: 1.05em;
+        color: #333333; /* Blue icons */
+    }
+
+    .navbar-nav .nav-item .nav-link:hover {
+        color: #1a73e8; /* Bright blue on hover */
+        background-color: #e6f0f7; /* Light background on hover */
+        transform: translateY(-2px); /* Slight lift effect */
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1); /* Subtle shadow on hover */
+    }
+
+    .navbar-nav .nav-item .nav-link.active {
+        color: #1a73e8; /* Active link color */
+        background-color: #e6f0f7; /* Active link background */
+        font-weight: 600;
+        position: relative; /* For the active border effect */
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1); /* Shadow for active item */
+    }
+
+        /* Optional: Underline or left border for active navbar link */
+        .navbar-nav .nav-item .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: 5px; /* Adjust as needed */
+            left: 10px; /* Adjust as needed */
+            right: 10px; /* Adjust as needed */
+            height: 3px; /* Thickness of the underline */
+            background-color: #1a73e8; /* Blue underline */
+            border-radius: 2px;
+            opacity: 0.8;
+        }
+
 
 /* Authorized user dropdown button */
 .user-panel .btn-dark {
-    background-color: #4a657c; /* A slightly lighter shade of blue-grey for the button */
-    border-color: #4a657c;
+  
+    border-color: #1a73e8;
     color: white;
     font-weight: 600;
-    padding: 0.5rem 1rem;
-    border-radius: 8px; /* Slightly more rounded corners */
-    transition: all 0.2s ease-in-out;
+    padding: 0.7rem 1.4rem; /* Slightly larger padding */
+    border-radius: 30px; /* **More pill-shaped button** */
+    transition: all 0.25s ease-in-out;
+    display: flex;
+    align-items: center;
+    gap: 10px; /* Space between icon and text */
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1); /* Initial shadow */
 }
 
+    .user-panel .btn-dark i {
+        font-size: 1.2em; /* Larger icon */
+    }
+
     .user-panel .btn-dark:hover {
-        background-color: #2c3e50;
-        border-color: #2c3e50;
-        transform: translateY(-1px); /* Slight lift effect on hover */
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        background-color: rgba(0, 0, 0, 0.2); /* Darker blue on hover */
+        border-color: #155bb5;
+        transform: translateY(-3px); /* More pronounced lift effect on hover */
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2); /* More prominent shadow */
     }
 
 
 /* Not Authorized - Đăng nhập button */
 .btn-outline-dark.ms-auto {
-    color: #2c3e50 !important;
-    border-color: #2c3e50 !important;
+    color: #1a73e8 !important; /* Blue outline */
+    border-color: #1a73e8 !important;
     background-color: transparent !important;
     font-weight: 600;
-    padding: 0.5rem 1.2rem;
-    border-radius: 8px;
-    transition: all 0.2s ease-in-out;
+    padding: 0.7rem 1.6rem; /* Consistent padding */
+    border-radius: 30px; /* **More pill shape** */
+    transition: all 0.25s ease-in-out;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05); /* Subtle initial shadow */
 }
 
     .btn-outline-dark.ms-auto:hover,
     .btn-outline-dark.ms-auto:focus {
         color: #fff !important;
-        background-color: #2c3e50 !important;
-        border-color: #2c3e50 !important;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        background-color: #1a73e8 !important; /* Fill with blue on hover */
+        border-color: #1a73e8 !important;
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
     }
 
 /* User dropdown menu */
 .user-panel-dropdown {
     position: absolute;
-    top: calc(100% + 10px); /* Position below the button with some spacing */
+    top: calc(100% + 20px); /* Position below the button with more spacing */
     right: 0;
-    width: 280px; /* Slightly wider dropdown */
+    width: 320px; /* Wider dropdown */
     background-color: #ffffff; /* White background for the dropdown */
     color: #334e68; /* Dark text for dropdown content */
-    border-radius: 10px;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15); /* More pronounced shadow */
+    border-radius: 15px; /* **More rounded corners** */
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25); /* Stronger, softer shadow */
     z-index: 1050;
     overflow: hidden;
-    animation: fadeIn 0.3s ease-out; /* Fade-in animation */
+    animation: fadeInScale 0.3s ease-out forwards; /* Fade-in and scale animation */
     transform-origin: top right;
+    border: 1px solid #e0e6ed; /* Subtle border for dropdown */
 }
 
-@keyframes fadeIn {
+@keyframes fadeInScale {
     from {
         opacity: 0;
-        transform: scale(0.95) translateY(-5px);
+        transform: scale(0.85) translateY(-20px);
     }
 
     to {
@@ -129,48 +215,58 @@ main {
 }
 
 .user-info {
-    background-color: #e6f0f7; /* Light blue-grey background for user info */
-    padding: 1rem 1.5rem;
-    border-bottom: 1px solid #dbe2ea;
+    background-color: #f0f4f8; /* Light blue-grey background for user info */
+    padding: 1.5rem; /* More padding */
+    border-bottom: 1px solid #e6eef5;
 }
 
     .user-info .fw-bold {
         color: #2c3e50;
-        font-size: 1.1rem;
-        margin-bottom: 0.2rem;
+        font-size: 1.3rem; /* Larger font */
+        margin-bottom: 0.4rem;
     }
 
     .user-info .text-muted {
         color: #6a829a;
-        font-size: 0.9rem;
+        font-size: 1rem;
     }
 
 .user-panel-dropdown .list-unstyled {
-    padding: 0.5rem 0;
+    padding: 1rem 0;
+    margin-bottom: 0 !important; /* Remove default ul margin */
 }
 
 .user-link {
     display: flex; /* Use flexbox for icon alignment */
     align-items: center;
-    padding: 0.75rem 1.5rem;
+    padding: 1rem 1.8rem; /* More padding for click area */
     text-decoration: none;
     color: #334e68;
     transition: background-color 0.2s, color 0.2s;
 }
 
     .user-link i { /* For Font Awesome icons if used */
-        margin-right: 10px;
-        color: #4a657c; /* Icon color */
+        margin-right: 18px; /* More space for icon */
+        color: #5a7d9a; /* Muted blue for icons */
+        font-size: 1.1em;
+        width: 25px; /* Fixed width for icon to align text */
+        text-align: center;
     }
 
     .user-link:hover {
         background-color: #f0f4f8; /* Lighter background on hover */
         color: #2c3e50;
+        transform: translateX(3px); /* Subtle slide on hover */
     }
 
+        .user-link:hover i {
+            color: #1a73e8; /* Icon becomes vibrant blue on hover */
+        }
+
+
 .user-panel-dropdown .border-top {
-    border-top: 1px solid #dbe2ea;
-    padding: 1rem 1.5rem;
+    border-top: 1px solid #e6eef5;
+    padding: 1.2rem 1.8rem;
     text-align: right;
 }
 
@@ -178,97 +274,184 @@ main {
     color: #e74c3c !important; /* A clear red for logout */
     font-weight: 600;
     text-decoration: none;
-    transition: color 0.2s;
+    transition: color 0.2s, transform 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end; /* Align to right */
+    gap: 10px; /* Space between icon and text */
 }
+
+    .user-panel-dropdown .text-danger i {
+        color: #e74c3c !important; /* Ensure icon is red */
+        font-size: 1.1em;
+    }
 
     .user-panel-dropdown .text-danger:hover {
         color: #c0392b !important;
+        transform: translateY(-2px); /* Subtle lift on hover */
     }
 
 
 /* Content Area */
 .content {
     flex-grow: 1;
-    padding: 2rem; /* More padding for content */
-    background-color: #E0F7FA; /* Light background for the content area */
+    padding: 3rem; /* More generous padding for content */
+    background-color: #E0F7FA; /* White background for the content area */
     overflow-y: auto;
-    border-radius: 10px; /* Slightly rounded corners for the content area */
 }
 
-/* Offcanvas Sidebar (for mobile) */
+/* Offcanvas Sidebar (for mobile) - Now for Admin */
 .offcanvas {
-    background-color: #2c3e50 !important;
+    background-color: #2c3e50 !important; /* Dark blue-grey, consistent with desktop sidebar */
     color: white;
+    box-shadow: 4px 0 15px rgba(0, 0, 0, 0.2);
+    border-right: 1px solid rgba(255,255,255,0.1);
 }
 
 .offcanvas-header {
     border-bottom: 1px solid rgba(255,255,255,0.2);
+    padding: 1.5rem 1.5rem 1rem 1.5rem;
 }
 
 .offcanvas-title {
     color: white;
+    font-weight: 700;
+    font-size: 1.6rem;
 }
 
 .btn-close-white {
-    filter: invert(1) grayscale(100%) brightness(200%);
+    filter: brightness(0) invert(1); /* Makes close icon white */
+    opacity: 0.8;
+    transition: opacity 0.2s;
 }
 
-/* Navigation menu items inside NavMenu */
+    .btn-close-white:hover {
+        opacity: 1;
+    }
+
+/* Navigation menu items inside NavMenu (for sidebar - Admin) */
 .nav-item .nav-link {
-    color: #ecf0f1; /* Light text for sidebar links */
-    padding: 0.8rem 1.5rem;
-    border-radius: 5px;
-    margin: 0 10px 5px 10px; /* Some margin for visual separation */
-    transition: background-color 0.2s, color 0.2s;
+    color: #cdd9e5; /* Lighter text for sidebar links */
+    padding: 1rem 1.8rem; /* More padding */
+    border-radius: 10px; /* More rounded */
+    margin: 0 15px 10px 15px; /* More margin for visual separation */
+    transition: background-color 0.25s, color 0.25s, transform 0.25s;
     display: flex;
     align-items: center;
+    text-decoration: none;
+    position: relative;
+    overflow: hidden; /* For pseudo-element background effect */
 }
 
     .nav-item .nav-link i { /* For Font Awesome icons in sidebar */
-        margin-right: 12px;
-        font-size: 1.1em;
+        margin-right: 18px;
+        font-size: 1.15em;
+        color: #9bd3f1; /* Slightly lighter icon color */
+        width: 25px; /* Fixed width for icon to align text */
+        text-align: center;
+        transition: color 0.25s ease;
     }
 
     .nav-item .nav-link:hover {
-        background-color: rgba(255,255,255,0.15); /* Subtle highlight on hover */
+        background-color: rgba(255,255,255,0.12); /* Subtle highlight on hover */
         color: white;
+        transform: translateX(5px); /* More pronounced slide effect */
     }
 
+        .nav-item .nav-link:hover i {
+            color: white; /* Icon becomes white on hover */
+        }
+
     .nav-item .nav-link.active {
-        background-color: #3498db; /* A vibrant blue for the active item */
+        background-color: #1a73e8; /* A vibrant blue for the active item */
         color: white;
         font-weight: 600;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.25); /* Stronger shadow */
+        transform: translateX(0); /* Remove slide effect for active */
+        border: 1px solid rgba(255,255,255,0.1); /* Subtle border for active item */
     }
+
+        .nav-item .nav-link.active i {
+            color: white; /* Ensure active icon is white */
+        }
+
+/* Styling for "Chức Năng Của Admin" title in sidebar */
+.sidebar .top-row {
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+    margin-bottom: 1.2rem;
+    text-align: center;
+}
+
+.sidebar .navbar-brand {
+    color: #ffffff;
+    font-size: 1.3rem;
+    font-weight: 700;
+}
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
     .sidebar {
-        width: 0; /* Hide sidebar by default on small screens */
-        position: fixed;
-        height: 100vh;
-        height: 100vh;
-        z-index: 1040; /* Above navbar on mobile */
+        /* On small screens, the desktop sidebar is hidden by default and replaced by offcanvas */
+        width: 0;
+        transform: translateX(-100%); /* Ensure it's off-screen */
+        /* The offcanvas handles visibility */
     }
-
-        .sidebar.show { /* Class added by Bootstrap Offcanvas */
-            width: 250px;
-        }
 
     main {
         margin-left: 0; /* No margin on small screens */
+        border-top-left-radius: 0; /* No specific radius needed */
     }
 
-    .navbar-brand {
-        flex-grow: 1; /* Allow brand to take more space */
-        text-align: center; /* Center brand on mobile */
+    .navbar-brand.d-md-none { /* Ensure the mobile brand is styled */
+        color: #1a73e8;
+        font-size: 1.6rem;
+        font-weight: 700 !important;
+        letter-spacing: 0.8px;
     }
 
-    .navbar-toggler {
-        order: -1; /* Place toggler first */
+    /* Hide Coach/Employee links in top nav on small screens */
+    .navbar .navbar-nav {
+        display: none !important;
+    }
+}
+/* Sidebar mặc định */
+.sidebar {
+    width: 250px;
+    height: 100vh;
+    background-color: #B2EBF2;
+    padding-top: 10px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    transition: width 0.3s ease, transform 0.3s ease;
+}
+
+    /* Khi sidebar bị ẩn */
+    .sidebar.hidden {
+        width: 0;
+        padding: 0;
+        overflow: hidden;
+        transform: translateX(-100%);
     }
 
-    .user-panel {
-        margin-left: auto; /* Push user panel to the right */
+/* Nút hamburger trong navbar */
+.btn-link {
+    color: #2c3e50;
+}
+
+    .btn-link:hover {
+        color: #2196F3;
     }
+
+/* main content */
+main {
+    margin-left: 250px; /* Di chuyển nội dung chính để nhường chỗ cho sidebar */
+    transition: margin-left 0.3s ease;
+}
+
+/* Khi sidebar ẩn, điều chỉnh lại margin của main */
+.page.sidebar-hidden main {
+    margin-left: 0;
 }

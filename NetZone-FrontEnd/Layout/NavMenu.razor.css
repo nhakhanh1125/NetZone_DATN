@@ -1,36 +1,90 @@
-﻿﻿.navbar-toggler {
-    background-color: rgba(255, 255, 255, 0.1);
+﻿/* Styling cho toàn bộ thanh điều hướng */
+nav {
+    background-color: #B2EBF2; /* Màu nền xanh nhạt của bạn */
+  
+    height: 100vh; /* Đảm bảo nav menu chiếm toàn bộ chiều cao */
+    display: flex;
+    flex-direction: column; /* Quan trọng: xếp các mục theo chiều dọc */
 }
 
+/* Phần header của sidebar (chứa logo và tên thương hiệu) */
+.sidebar-header {
+     /* Màu nền hơi khác để làm nổi bật */
+    padding: 20px;
+    text-align: center;
+}
+
+    /* Styling cho logo và tên thương hiệu bên trong header */
+    .sidebar-header .navbar-brand {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        color: #333;
+    }
+
+    .sidebar-header .logo-image {
+        height: 50px; /* Tăng kích thước logo */
+        width: auto;
+        border-radius: 8px; /* Bo tròn góc hình ảnh */
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1); /* Thêm đổ bóng nhẹ */
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .sidebar-header .brand-text {
+        color: #2c3e50;
+        font-size: 1.5rem;
+        font-weight: bold;
+        letter-spacing: 1px;
+        margin-top: 10px; /* Khoảng cách giữa logo và chữ */
+    }
+
+    .sidebar-header .logo-image:hover {
+        transform: scale(1.05); /* Phóng to nhẹ khi rê chuột */
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+/* Tạo khu vực cuộn cho menu */
+.nav-scrollable {
+    height: calc(100vh - 120px); /* Điều chỉnh chiều cao để menu không đè lên header */
+    overflow-y: auto; /* Cho phép cuộn */
+}
+
+/* Top row styling */
 .top-row {
     height: 3.5rem;
-    background-color: rgba(0,0,0,0.4);
+    color: #333; /* Màu chữ tối cho top row */
+    display: flex; /* Để căn chỉnh nội dung */
+    align-items: center;
+    padding-left: 1rem;
+    padding-right: 1rem;
 }
 
 .navbar-brand {
     font-size: 1.1rem;
+    color: #333; /* Đảm bảo màu chữ thương hiệu là tối */
+    text-decoration: none;
+    display: flex; /* Bắt buộc để căn giữa hình ảnh con */
+    align-items: center;
+    justify-content: center; /* Căn giữa nội dung bên trong */
 }
 
-.bi {
-    display: inline-block;
-    position: relative;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-right: 0.75rem;
-    top: -1px;
-    background-size: cover;
+.navbar-toggler {
+    background-color: rgba(255, 255, 255, 0.2); /* Nền sáng hơn cho nút toggler */
+    border: 1px solid rgba(0,0,0,0.1); /* Viền nhẹ */
 }
 
-.bi-house-door-fill-nav-menu {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='white' class='bi bi-house-door-fill' viewBox='0 0 16 16'%3E%3Cpath d='M6.5 14.5v-3.505c0-.245.25-.495.5-.495h2c.25 0 .5.25.5.5v3.5a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5Z'/%3E%3C/svg%3E");
-}
+    .navbar-toggler .navbar-toggler-icon {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%280, 0, 0, 0.5%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e"); /* Icon toggler màu tối */
+    }
 
-.bi-plus-square-fill-nav-menu {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='white' class='bi bi-plus-square-fill' viewBox='0 0 16 16'%3E%3Cpath d='M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2zm6.5 4.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3a.5.5 0 0 1 1 0z'/%3E%3C/svg%3E");
-}
-
-.bi-list-nested-nav-menu {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='white' class='bi bi-list-nested' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M4.5 11.5A.5.5 0 0 1 5 11h10a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5zm-2-4A.5.5 0 0 1 3 7h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm-2-4A.5.5 0 0 1 1 3h10a.5.5 0 0 1 0 1H1a.5.5 0 0 1-.5-.5z'/%3E%3C/svg%3E");
+/* Base icon styling for Font Awesome/Open Iconic/Bootstrap Icons */
+.nav-item .nav-link span,
+.nav-item .nav-link i {
+    margin-right: 10px; /* Khoảng cách giữa icon và chữ */
+    font-size: 1.1em; /* Kích thước icon */
+    color: #555; /* Màu icon mặc định tối hơn */
 }
 
 .nav-item {
@@ -46,23 +100,42 @@
         padding-bottom: 1rem;
     }
 
+    /* NavLink styling - using ::deep to target the <a> inside NavLink */
     .nav-item ::deep a {
-        color: #d;
+        color: #333; /* Màu chữ mặc định tối trên nền sáng */
         border-radius: 4px;
         height: 3rem;
         display: flex;
         align-items: center;
         line-height: 3rem;
+        padding-left: 15px; /* Thêm padding trái cho nội dung */
     }
 
+        /* Active NavLink styling (highlighted item) */
         .nav-item ::deep a.active {
-            background-color: #dddddd;
-            color: black;
+            background-color: #2196F3; /* Màu xanh đậm cho item đang chọn */
+            color: white; /* Chữ trắng trên nền xanh đậm */
+            position: relative; /* Cho mũi tên */
         }
 
+            /* Arrow for active item - similar to the image */
+            .nav-item ::deep a.active::after {
+                content: '';
+                position: absolute;
+                right: 0;
+                top: 50%;
+                width: 0;
+                height: 0;
+                border-style: solid;
+                border-width: 8px 0 8px 8px; /* Kích thước mũi tên */
+                border-color: transparent transparent transparent #2196F3; /* Màu mũi tên giống màu nền active */
+                transform: translateY(-50%);
+            }
+
+        /* Hover effect for NavLink */
         .nav-item ::deep a:hover {
-            background-color: #212529;
-            color: white;
+            background-color: #A0DAE8; /* Màu xanh nhạt hơn một chút khi hover */
+            color: #333; /* Giữ màu chữ tối khi hover */
         }
 
 @media (min-width: 641px) {
