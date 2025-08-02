@@ -415,3 +415,43 @@ main {
         display: none !important;
     }
 }
+/* Sidebar mặc định */
+.sidebar {
+    width: 250px;
+    height: 100vh;
+    background-color: #B2EBF2;
+    padding-top: 10px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    transition: width 0.3s ease, transform 0.3s ease;
+}
+
+    /* Khi sidebar bị ẩn */
+    .sidebar.hidden {
+        width: 0;
+        padding: 0;
+        overflow: hidden;
+        transform: translateX(-100%);
+    }
+
+/* Nút hamburger trong navbar */
+.btn-link {
+    color: #2c3e50;
+}
+
+    .btn-link:hover {
+        color: #2196F3;
+    }
+
+/* main content */
+main {
+    margin-left: 250px; /* Di chuyển nội dung chính để nhường chỗ cho sidebar */
+    transition: margin-left 0.3s ease;
+}
+
+/* Khi sidebar ẩn, điều chỉnh lại margin của main */
+.page.sidebar-hidden main {
+    margin-left: 0;
+}

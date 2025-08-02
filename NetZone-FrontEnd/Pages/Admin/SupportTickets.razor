@@ -3,79 +3,108 @@
 @inject NavigationManager NavigationManager
 @using NETZONE_Shared.DTOs
 
-<h3>Quản Lý Yêu Cầu Hỗ Trợ</h3>
+<PageTitle>Quản Lý Yêu Cầu Hỗ Trợ</PageTitle>
 
-<div class="row mb-3 align-items-center">
-    <div class="col-md-4">
-        <input class="form-control" placeholder="Tìm theo tiêu đề..." @bind="_searchTerm" @bind:event="oninput" />
+<div class="support-tickets-container">
+    <div class="header">
+        <i class="fas fa-life-ring header-icon"></i>
+        <h3 class="header-title">Quản Lý Yêu Cầu Hỗ Trợ</h3>
+        <p class="header-subtitle">Xem, lọc và phản hồi các yêu cầu hỗ trợ từ người dùng hệ thống.</p>
     </div>
-    <div class="col-md-3">
-        <select class="form-select" @bind="_statusFilter">
-            <option value="Tất cả">Tất cả trạng thái</option> 
-            <option value="Mới">Mới</option>
-            <option value="Đã trả lời">Đã trả lời</option>
-            <option value="Đã đóng">Đã đóng</option>
-        </select>
+
+    <div class="card shadow-sm filter-card">
+        <div class="card-body">
+            <div class="row mb-3 align-items-center g-3">
+                <div class="col-md-4 form-group">
+                    <label for="search" class="form-label"><i class="fas fa-search icon-label"></i> Tìm theo tiêu đề:</label>
+                    <input id="search" class="form-control" placeholder="Nhập tiêu đề..." @bind="_searchTerm" @bind:event="oninput" />
+                </div>
+                <div class="col-md-3 form-group">
+                    <label for="statusFilter" class="form-label"><i class="fas fa-filter icon-label"></i> Trạng thái:</label>
+                    <select id="statusFilter" class="form-select" @bind="_statusFilter">
+                        <option value="Tất cả">Tất cả trạng thái</option>
+                        <option value="Mới">Mới</option>
+                        <option value="Đã trả lời">Đã trả lời</option>
+                        <option value="Đã đóng">Đã đóng</option>
+                    </select>
+                </div>
+                <div class="col-md-3 form-group">
+                    <label for="sortBy" class="form-label"><i class="fas fa-sort icon-label"></i> Sắp xếp theo:</label>
+                    <select id="sortBy" class="form-select" @bind="_sortBy">
+                        <option value="mới nhất">Mới nhất</option>
+                        <option value="cũ nhất">Cũ nhất</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-primary w-100 filter-button" @onclick="ApplyFilter">
+                        <i class="fas fa-check-circle send-icon"></i> Lọc
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="col-md-3">
-        <select class="form-select" @bind="_sortBy">
-            <option value="mới nhất">Mới nhất</option>
-            <option value="cũ nhất">Cũ nhất</option>
-        </select>
-    </div>
-    <div class="col-md-2">
-        <button class="btn btn-primary w-100" @onclick="ApplyFilter">Lọc</button>
-    </div>
+
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <div class="alert alert-danger mt-4 d-flex align-items-center">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <span>@_errorMessage</span>
+        </div>
+    }
+    else if (_tickets == null)
+    {
+        <div class="loading-indicator mt-5">
+            <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+            <p class="mt-2 text-muted">Đang tải yêu cầu hỗ trợ...</p>
+        </div>
+    }
+    else if (!_tickets.Any())
+    {
+        <div class="alert alert-info mt-4 d-flex align-items-center">
+            <i class="fas fa-info-circle me-2"></i>
+            <span>Không tìm thấy yêu cầu hỗ trợ nào phù hợp.</span>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm tickets-card mt-4">
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th><i class="fas fa-heading icon-table-header"></i> Tiêu đề</th>
+                            <th><i class="fas fa-tags icon-table-header"></i> Trạng thái</th>
+                            <th><i class="fas fa-calendar-alt icon-table-header"></i> Ngày tạo</th>
+                            <th><i class="fas fa-reply icon-table-header"></i> Phản hồi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ticket in _tickets)
+                        {
+                            <tr @onclick="() => NavigateToDetails(ticket.Id)" style="cursor: pointer;">
+                                <td>@ticket.Subject</td>
+                                <td>
+                                    <span class="badge @GetStatusBadgeClass(ticket.Status)">
+                                        @ticket.Status
+                                    </span>
+                                </td>
+                                <td>@ticket.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td><i class="fas fa-comment-dots me-1"></i> @ticket.ResponseCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
 </div>
-
-@* THÊM CÁC TRẠNG THÁI HIỂN THỊ MỚI *@
-@if (!string.IsNullOrEmpty(_errorMessage))
-{
-    <div class="alert alert-danger">@_errorMessage</div>
-}
-else if (_tickets == null)
-{
-    <p><em>Đang tải...</em></p>
-}
-else if (!_tickets.Any())
-{
-    <p>Không tìm thấy yêu cầu hỗ trợ nào phù hợp.</p>
-}
-else
-{
-    <table class="table table-hover">
-        <thead class="table-light">
-            <tr>
-                <th>Tiêu đề</th>
-                <th>Trạng thái</th>
-                <th>Ngày tạo</th>
-                <th>Phản hồi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var ticket in _tickets)
-            {
-                <tr @onclick="() => NavigateToDetails(ticket.Id)" style="cursor: pointer;">
-                    <td>@ticket.Subject</td>
-                    <td>
-                        <span class="badge @GetStatusBadgeClass(ticket.Status)">
-                            @ticket.Status
-                        </span>
-                    </td>
-                    <td>@ticket.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                    <td>@ticket.ResponseCount</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
 
 @code {
     private List<SupportTicketListDto>? _tickets;
     private string _searchTerm = "";
     private string _statusFilter = "Tất cả";
     private string _sortBy = "mới nhất";
-    private string? _errorMessage; // Biến để lưu thông báo lỗi
+    private string? _errorMessage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -84,9 +113,9 @@ else
 
     private async Task LoadTickets()
     {
-        _errorMessage = null;   // Xóa lỗi cũ
-        _tickets = null;        // Đặt là null để hiển thị "Đang tải..."
-        StateHasChanged();      // Cập nhật giao diện ngay lập tức
+        _errorMessage = null;
+        _tickets = null;
+        StateHasChanged();
 
         try
         {
@@ -95,13 +124,11 @@ else
         }
         catch (System.Net.Http.HttpRequestException ex)
         {
-            // Bắt lỗi cụ thể khi gọi API (ví dụ: không có quyền, không tìm thấy)
-            _errorMessage = $"Lỗi tải dữ liệu (Mã lỗi: {ex.StatusCode}). Bạn có chắc mình đã đăng nhập với tài khoản Admin chưa?";
-            _tickets = new List<SupportTicketListDto>(); // Gán là list rỗng để ngừng hiển thị "Đang tải..."
+            _errorMessage = $"Lỗi tải dữ liệu (Mã lỗi: {ex.StatusCode}). Vui lòng kiểm tra lại quyền truy cập.";
+            _tickets = new List<SupportTicketListDto>();
         }
         catch (Exception ex)
         {
-            // Bắt các lỗi chung khác
             _errorMessage = $"Đã xảy ra lỗi không mong muốn: {ex.Message}";
             _tickets = new List<SupportTicketListDto>();
         }
@@ -114,7 +141,6 @@ else
 
     private void NavigateToDetails(int ticketId)
     {
-        // Bạn sẽ cần tạo trang chi tiết cho Admin sau này
         NavigationManager.NavigateTo($"/admin/support-tickets/{ticketId}");
     }
 
@@ -129,3 +155,114 @@ else
         };
     }
 }
+
+<style>
+    .support-tickets-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+        background-color: #e0f2f7;
+        min-height: 100vh;
+    }
+
+    .header {
+        text-align: center;
+        margin-bottom: 30px;
+        color: #2196f3;
+    }
+
+    .header-icon {
+        font-size: 3em;
+        color: #2196f3;
+        margin-bottom: 10px;
+    }
+
+    .header-title {
+        font-size: 2em;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .header-subtitle {
+        font-size: 1.1em;
+        color: #666;
+    }
+
+    .filter-card, .tickets-card {
+        width: 100%;
+        max-width: 1200px; /* Tăng max-width để hiển thị bảng */
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .form-group {
+        margin-bottom: 0; /* Xóa margin dưới để g-3 xử lý khoảng cách */
+    }
+
+    .form-label {
+        font-weight: bold;
+        color: #333;
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .icon-label {
+        margin-right: 8px;
+        color: #2196f3;
+    }
+
+    .form-control, .form-select {
+        border-radius: 8px;
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #2196f3;
+            box-shadow: 0 0 0 0.25rem rgba(33, 150, 243, 0.25);
+        }
+
+    .filter-button {
+        padding: 10px;
+        font-size: 1em;
+        border-radius: 8px;
+        background-color: #2196f3;
+        border-color: #2196f3;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: background-color 0.2s ease;
+    }
+
+        .filter-button:hover {
+            background-color: #1976d2;
+            border-color: #1976d2;
+        }
+
+    .send-icon {
+        margin-right: 8px;
+    }
+
+    .loading-indicator {
+        text-align: center;
+        margin-top: 50px;
+        color: #1976d2;
+    }
+
+    .icon-table-header {
+        margin-right: 5px;
+        color: #2196f3;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #e3f2fd; /* Màu nền nhẹ khi hover */
+    }
+
+    .badge {
+        padding: 0.5em 0.8em;
+        border-radius: 1rem;
+        font-weight: bold;
+    }
+</style>
