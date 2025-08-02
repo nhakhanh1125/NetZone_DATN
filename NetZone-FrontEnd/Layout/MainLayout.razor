@@ -6,9 +6,9 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Web
 
-<div class="page">
+<div class="page @(isSidebarHidden ? "sidebar-hidden" : null)">
     @* Sidebar cho màn hình trung bình trở lên (Bây giờ là Admin Sidebar) *@
-    <div class="sidebar d-none d-md-flex">
+    <div class="sidebar d-none d-md-flex @(isSidebarHidden ? "hidden" : null)">
         <NavMenu /> @* NavMenu bây giờ chứa các liên kết Admin *@
     </div>
 
@@ -26,6 +26,11 @@
     <main>
         <nav class="navbar navbar-expand-lg navbar-light shadow px-3">
             <div class="container-fluid">
+                @* Nút Hamburger cho màn hình lớn *@
+                <button class="btn btn-link me-3 d-none d-md-block" @onclick="ToggleSidebar">
+                    <i class="fas fa-bars fa-lg"></i>
+                </button>
+
                 @* Thương hiệu này sẽ chỉ hiển thị trên màn hình nhỏ khi sidebar ẩn đi *@
                 <a class="navbar-brand d-md-none fw-bold" href="/">NetZone</a>
 
@@ -38,7 +43,7 @@
                     <Authorized>
                         <a class="navbar-brand d-flex align-items-center" href="/">
                             <img src="/images/logo.jpg" alt="NetZone Logo"
-                                 style="height: 40px; margin-right: 10px; border-radius: 5px;" />
+                                                  style="height: 40px; margin-right: 10px; border-radius: 5px;" />
                             <span class="fw-bold text-dark">NetZone</span>
                         </a>
                         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
@@ -61,7 +66,7 @@
                     <Authorized>
                         <a class="navbar-brand d-flex align-items-center" href="/">
                             <img src="/images/logo.jpg" alt="NetZone Logo"
-                                 style="height: 40px; margin-right: 10px; border-radius: 5px;" />
+                                                  style="height: 40px; margin-right: 10px; border-radius: 5px;" />
                             <span class="fw-bold text-dark">NetZone</span>
                         </a>
                         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
@@ -122,27 +127,23 @@
 
 @code {
     private bool showUserPanel = false;
+    private bool isSidebarHidden = false; // Biến trạng thái để ẩn/hiện sidebar
 
-    private void ToggleUserPanel()
+    private void ToggleUserPanel()
     {
         showUserPanel = !showUserPanel;
+    }
+
+    private void ToggleSidebar()
+    {
+        isSidebarHidden = !isSidebarHidden;
     }
 
     private async Task Logout()
     {
         showUserPanel = false; // Đóng dropdown ngay lập tức
-        await localStorage.RemoveItemAsync("authToken");
+        await localStorage.RemoveItemAsync("authToken");
         authProvider.NotifyUserLogout();
         Navigation.NavigateTo("/login");
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            // Đảm bảo Bootstrap JS được tải nếu chưa.
-            // Nếu bạn đã include nó trong _Host.cshtml hoặc index.html, thì không cần dòng này.
-            // await JSRuntime.InvokeVoidAsync("import", "_content/Bootstrap/bootstrap.bundle.min.js");
-        }
     }
 }
