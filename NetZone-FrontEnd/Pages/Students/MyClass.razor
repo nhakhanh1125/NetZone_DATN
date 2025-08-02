@@ -2,8 +2,10 @@
 @attribute [Authorize(Roles = "Student")]
 
 @using NETZONE_Shared.DTOs
+@using NetZone_FrontEnd.Pages.Profile
 @inject HttpClient Http
 @inject NavigationManager Navigation
+        <ProfileNav /> 
 
 <h3>Các lớp học của tôi</h3>
 <p>Dưới đây là danh sách tất cả các lớp học bạn đã đăng ký.</p>
