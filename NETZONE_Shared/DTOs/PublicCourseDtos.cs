@@ -33,7 +33,7 @@
         // Thời gian đăng ký (nếu cần hiển thị hoặc lọc)
         public DateTime RegistrationStart { get; set; }
         public DateTime RegistrationEnd { get; set; }
-        public int SessionsPerWeek { get; set; }
+        public int? SessionsPerWeek { get; set; }
         public string TimeSlot { get; set; } = null!;
 
         // Thuộc tính phụ để biết có còn đăng ký được không

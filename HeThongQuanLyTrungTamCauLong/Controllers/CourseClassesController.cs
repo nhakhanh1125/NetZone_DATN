@@ -23,7 +23,110 @@ namespace NETZONE_BackEnd.API.Controllers
         {
             _context = context;
         }
+        [HttpGet("details/{id}")]
+        [Authorize(Roles = "Student")]
+        public async Task<ActionResult<CourseClassDetailsDto>> GetClassDetails(int id)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var studentId))
+            {
+                return Unauthorized("ID người dùng không hợp lệ.");
+            }
 
+            // Kiểm tra bảo mật: Đảm bảo sinh viên này đã đăng ký lớp học đang được yêu cầu.
+            var isRegistered = await _context.CourseRegistrations
+                .AnyAsync(r => r.StudentId == studentId && r.CourseClassId == id && r.Status == "Approved");
+
+            if (!isRegistered)
+            {
+                return Forbid("Bạn không có quyền xem thông tin lớp học này.");
+            }
+
+            var classDetails = await _context.CourseClasses
+                .Where(cc => cc.Id == id)
+                .Select(cc => new CourseClassDetailsDto
+                {
+                    CourseClassId = cc.Id,
+                    CourseClassName = cc.Name,
+                    CourseName = cc.Course.Name,
+                    CourseDescription = cc.Course.Description,
+                    CourseImageUrl = cc.Course.ImageUrl,
+                    CoachName = cc.Coach.FullName,
+                    CoachAvatarUrl = cc.Coach.AvatarUrl, // Lấy ảnh đại diện của HLV
+                    StartDate = cc.StartDate,
+                    EndDate = cc.EndDate,
+                    Status = cc.Status, // Lấy trực tiếp trạng thái từ CSDL
+                    Lessons = cc.Schedules
+                        .OrderBy(s => s.ScheduleDate)
+                        .ThenBy(s => s.Pattern.StartTime)
+                        .Select(s => new LessonDetailsDto1
+                        {
+                            ScheduleDate = s.ScheduleDate,
+                            StartTime = s.Pattern.StartTime,
+                            EndTime = s.Pattern.EndTime,
+                            CourtName = s.Court.Name,
+                            CourtLocation = s.Court.Location,
+                            // Lấy trạng thái điểm danh của sinh viên hiện tại cho buổi học này
+                            IsPresent = s.Attendances
+                                         .Where(a => a.StudentId == studentId)
+                                         .Select(a => (bool?)a.IsPresent)
+                                         .FirstOrDefault(),
+                            // Lấy nhận xét của HLV cho buổi học này
+                            LessonComment = s.LessonComments.Select(lc => lc.Content).FirstOrDefault()
+                        }).ToList()
+                })
+                .FirstOrDefaultAsync();
+
+            if (classDetails == null)
+            {
+                return NotFound("Không tìm thấy lớp học.");
+            }
+
+            return Ok(classDetails);
+        }
+        [HttpGet("my-classes")]
+        [Authorize(Roles = "Student")]
+        public async Task<ActionResult<IEnumerable<StudentClassDto>>> GetMyRegisteredClasses()
+        {
+            // Lấy ID người dùng từ token
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var studentId))
+            {
+                return Unauthorized("ID người dùng không hợp lệ.");
+            }
+
+            var today = DateTime.UtcNow.Date;
+
+            // Lấy các lớp học mà sinh viên đã đăng ký và được duyệt
+            var classes = await _context.CourseRegistrations
+                .Where(r => r.StudentId == studentId && r.Status == "Approved")
+                .Include(r => r.CourseClass)
+                    .ThenInclude(cc => cc.Course) // Để lấy tên, ảnh khóa học
+                .Include(r => r.CourseClass)
+                    .ThenInclude(cc => cc.Coach) // Để lấy tên HLV
+                .Select(r => new StudentClassDto
+                {
+                    CourseClassId = r.CourseClassId,
+                    CourseClassName = r.CourseClass.Name,
+                    CourseName = r.CourseClass.Course.Name,
+                    CourseImageUrl = r.CourseClass.Course.ImageUrl, // Lấy URL hình ảnh
+                    CoachName = r.CourseClass.Coach != null ? r.CourseClass.Coach.FullName : "Chưa có HLV",
+                    CourseId = r.CourseClass.CourseId,
+                    // Xác định trạng thái lớp học dựa trên ngày bắt đầu và kết thúc
+                    Status = r.CourseClass.EndDate < today
+                                ? "Completed"
+                                : (r.CourseClass.StartDate > today ? "Upcoming" : "Ongoing")
+                })
+                .ToListAsync();
+
+            if (classes == null || !classes.Any())
+            {
+                // Trả về danh sách rỗng là hợp lệ, không phải lỗi NotFound
+                return Ok(new List<StudentClassDto>());
+            }
+
+            return Ok(classes);
+        }
         // GET: api/CourseClasses/{classId}/schedules
         [HttpGet("{classId}/schedules")]
         [Authorize(Roles = "Admin,Coach,Student,Employee")]
@@ -122,9 +225,7 @@ namespace NETZONE_BackEnd.API.Controllers
                 RegistrationEnd = dto.RegistrationEnd,
                 StartDate = dto.StartDate,
                 EndDate = dto.EndDate,
-                Status = dto.Status,
-                  SessionsPerWeek = dto.SessionsPerWeek,
-                TimeSlot = dto.TimeSlot
+                Status = dto.Status
             };
 
             _context.CourseClasses.Add(courseClass);
@@ -147,9 +248,7 @@ namespace NETZONE_BackEnd.API.Controllers
                                                         RegistrationEnd = cc.RegistrationEnd,
                                                         StartDate = cc.StartDate,
                                                         EndDate = cc.EndDate,
-                                                        Status = cc.Status,
-                                                          SessionsPerWeek = cc.SessionsPerWeek,
-                                                        TimeSlot = cc.TimeSlot
+                                                        Status = cc.Status
                                                     })
                                                     .FirstOrDefaultAsync();
 

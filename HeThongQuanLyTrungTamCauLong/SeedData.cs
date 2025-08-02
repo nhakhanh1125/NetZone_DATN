@@ -77,7 +77,7 @@ namespace NETZONE_BackEnd.Data
             {
                 var tech = context.CourseCategory.First(c => c.Name == "Technique");
                 context.Courses.AddRange(
-                    new Course { Name = "Badminton Basics", Description = "Introduction to badminton", Price = 50m, DurationMonths = 1, Level = "Beginner", CategoryId = tech.Id },
+                    new Course { Name = "Badminton Basics", Description = "Introduction to badminton", Price = 50m, DurationMonths = 1, Level = "Beginner", CategoryId = tech.Id, ImageUrl = "https://localhost:7168/uploads/courses/download.jpg" },
                     new Course { Name = "Advanced Smashes", Description = "Smash techniques and power", Price = 80m, DurationMonths = 2, Level = "Advanced", CategoryId = tech.Id , ImageUrl = "https://localhost:7168/uploads/courses/images1_20250721133537.jpg" });
                 await context.SaveChangesAsync();
             }

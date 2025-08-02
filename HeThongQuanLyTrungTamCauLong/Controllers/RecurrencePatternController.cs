@@ -108,56 +108,89 @@ using NETZONE_Shared.Models;
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
-        // 1) Tìm pattern
+        // 1) Find the pattern
         var pattern = await _db.RecurrencePatterns.FindAsync(id);
         if (pattern == null)
             return NotFound($"Pattern với Id = {id} không tồn tại.");
 
-        // 2) Lấy tất cả schedules dùng pattern này
+        // capture the ClassId before we delete
+        var classId = pattern.CourseClassId;
+
+        // 2) Load all schedules using this pattern
         var schedules = await _db.ClassSchedules
                                  .Where(cs => cs.PatternId == id)
                                  .ToListAsync();
 
-        // Nếu không có schedule nào thì chỉ xóa pattern
-        if (!schedules.Any())
+        // 3) Remove attendances
+        if (schedules.Any())
         {
-            _db.RecurrencePatterns.Remove(pattern);
-            await _db.SaveChangesAsync();
-            return NoContent();
-        }
-
-        // 3) Xác định danh sách ClassSchedule Id để xóa attendances
-        var scheduleIds = schedules.Select(s => s.Id).ToList();
-
-        // 4) Lấy và xóa tất cả attendances liên quan
-        var attendances = await _db.Attendances
+            var scheduleIds = schedules.Select(s => s.Id).ToList();
+            var attends = await _db.Attendances
                                    .Where(a => scheduleIds.Contains(a.ClassScheduleId))
                                    .ToListAsync();
-        if (attendances.Any())
-            _db.Attendances.RemoveRange(attendances);
+            if (attends.Any())
+                _db.Attendances.RemoveRange(attends);
+        }
 
-        // 5) Lấy các CourtBooking liên quan qua ClassSchedules (nếu có)
-        var bookingIds = schedules
-                            .Where(s => s.CourtBookingId != 0)
-                            .Select(s => s.CourtBookingId)
-                            .ToList();
-        var bookings = await _db.CourtBookings
-                                .Where(b => bookingIds.Contains(b.Id))
-                                .ToListAsync();
-        if (bookings.Any())
-            _db.CourtBookings.RemoveRange(bookings);
+        // 4) Remove related court bookings
+        if (schedules.Any())
+        {
+            var bookingIds = schedules
+                .Where(s => s.CourtBookingId != 0)
+                .Select(s => s.CourtBookingId)
+                .ToList();
+            var bookings = await _db.CourtBookings
+                                    .Where(b => bookingIds.Contains(b.Id))
+                                    .ToListAsync();
+            if (bookings.Any())
+                _db.CourtBookings.RemoveRange(bookings);
+        }
 
-        // 6) Xóa hết schedules
-        _db.ClassSchedules.RemoveRange(schedules);
+        // 5) Remove schedules themselves
+        if (schedules.Any())
+            _db.ClassSchedules.RemoveRange(schedules);
 
-        // 7) Cuối cùng xóa pattern
+        // 6) Finally remove the pattern
         _db.RecurrencePatterns.Remove(pattern);
 
-        // 8) Lưu thay đổi
+        // 7) Recompute metadata on the CourseClass
+        //    – load remaining patterns
+        var cls = await _db.CourseClasses
+                           .Include(c => c.Patterns)
+                           .FirstOrDefaultAsync(c => c.Id == classId);
+        if (cls != null)
+        {
+            // group & distinct by (DayOfWeek, Start, End)
+            var rem = cls.Patterns
+                        .GroupBy(p => new { p.DayOfWeek, p.StartTime, p.EndTime })
+                        .Select(g => g.First())
+                        .ToList();
+
+            // rebuild TimeSlot string
+            cls.TimeSlot = string.Join("; ",
+                rem.GroupBy(p => new { p.StartTime, p.EndTime })
+                   .Select(g =>
+                   {
+                       var days = g.Select(p =>
+                               p.DayOfWeek == DayOfWeek.Sunday
+                                   ? "Chủ nhật"
+                                   : $"Thứ {(int)p.DayOfWeek + 1}")
+                           .OrderBy(s => s == "Chủ nhật" ? 8 : int.Parse(s.Split(' ')[1]))
+                           .ToArray();
+
+                       return $"{string.Join(", ", days)} - {g.Key.StartTime:hh\\:mm}-{g.Key.EndTime:hh\\:mm}";
+                   }));
+
+            // recompute sessions/week
+            cls.SessionsPerWeek = rem.Count;
+        }
+
+        // 8) Commit all changes
         await _db.SaveChangesAsync();
 
         return NoContent();
     }
+
 
 
 }

@@ -1,0 +1,148 @@
+﻿@page "/my-classes/{ClassId:int}"
+@attribute [Authorize(Roles = "Student")]
+
+@using NETZONE_Shared.DTOs
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+@if (isLoading)
+{
+    <div class="text-center mt-5">
+        <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+        <p class="mt-3">Đang tải chi tiết lớp học...</p>
+    </div>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+else if (classDetails != null)
+{
+    <div class="container mt-4">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/my-classes">Các lớp học của tôi</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@classDetails.CourseClassName</li>
+            </ol>
+        </nav>
+
+        <!-- Header thông tin lớp học -->
+        <div class="card mb-4">
+            <div class="row g-0">
+                <div class="col-md-4">
+                    <img src="@(string.IsNullOrEmpty(classDetails.CourseImageUrl) ? "https://placehold.co/600x400/eee/222?text=Khóa+học" : classDetails.CourseImageUrl)" class="img-fluid rounded-start" alt="Hình khóa học">
+                </div>
+                <div class="col-md-8">
+                    <div class="card-body">
+                        <h3 class="card-title text-primary">@classDetails.CourseClassName</h3>
+                        <p class="card-text"><small class="text-muted">@classDetails.CourseName</small></p>
+                        <p class="card-text">@classDetails.CourseDescription</p>
+                        <hr>
+                        <div class="d-flex align-items-center mb-3">
+                            <img src="@(string.IsNullOrEmpty(classDetails.CoachAvatarUrl) ? "https://placehold.co/100/eee/222?text=HLV" : classDetails.CoachAvatarUrl)" class="rounded-circle me-3" width="60" height="60" alt="Ảnh HLV">
+                            <div>
+                                <strong>Huấn luyện viên:</strong> @classDetails.CoachName
+                            </div>
+                        </div>
+                        <p><strong>Thời gian:</strong> @classDetails.StartDate.ToString("dd/MM/yyyy") - @classDetails.EndDate.ToString("dd/MM/yyyy")</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Danh sách các buổi học -->
+        <h4>Lịch trình các buổi học</h4>
+        @if (!classDetails.Lessons.Any())
+        {
+            <div class="alert alert-secondary">Lớp học này chưa có lịch trình chi tiết.</div>
+        }
+        else
+        {
+            <div class="list-group">
+                @foreach (var lesson in classDetails.Lessons)
+                {
+                    <div class="list-group-item list-group-item-action flex-column align-items-start mb-2 shadow-sm">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h5 class="mb-1">@lesson.ScheduleDate.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))</h5>
+                            <span class="badge @GetAttendanceBadgeClass(lesson.IsPresent)">
+                                @GetAttendanceText(lesson.IsPresent)
+                            </span>
+                        </div>
+                        <p class="mb-1"><strong>Thời gian:</strong> @lesson.StartTime.ToString(@"hh\:mm") - @lesson.EndTime.ToString(@"hh\:mm")</p>
+                        <p class="mb-1"><strong>Địa điểm:</strong> Sân @lesson.CourtName (@lesson.CourtLocation)</p>
+
+                        @if (!string.IsNullOrWhiteSpace(lesson.LessonComment))
+                        {
+                            <div class="mt-2 p-2 bg-light border rounded">
+                                <strong class="text-primary"><span class="oi oi-comment-square me-2"></span>Nhận xét của HLV:</strong>
+                                <p class="mb-0 ms-1 fst-italic">"@lesson.LessonComment"</p>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int ClassId { get; set; }
+
+    private CourseClassDetailsDto? classDetails;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var apiUrl = $"api/CourseClasses/details/{ClassId}";
+            classDetails = await Http.GetFromJsonAsync<CourseClassDetailsDto>(apiUrl);
+        }
+        catch (System.Net.Http.HttpRequestException ex)
+        {
+            if (ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                errorMessage = "Bạn không có quyền truy cập vào lớp học này.";
+            }
+            else if (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                errorMessage = "Lớp học không tồn tại.";
+            }
+            else
+            {
+                errorMessage = $"Lỗi kết nối đến máy chủ: {ex.Message}";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Đã xảy ra lỗi không mong muốn: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string GetAttendanceBadgeClass(bool? isPresent)
+    {
+        return isPresent switch
+        {
+            true => "bg-success",
+            false => "bg-danger",
+            null => "bg-secondary"
+        };
+    }
+
+    private string GetAttendanceText(bool? isPresent)
+    {
+        return isPresent switch
+        {
+            true => "Có mặt",
+            false => "Vắng mặt",
+            null => "Chưa điểm danh"
+        };
+    }
+}

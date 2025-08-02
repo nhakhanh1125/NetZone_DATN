@@ -1,0 +1,148 @@
+﻿@page "/my-classes"
+@attribute [Authorize(Roles = "Student")]
+
+@using NETZONE_Shared.DTOs
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<h3>Các lớp học của tôi</h3>
+<p>Dưới đây là danh sách tất cả các lớp học bạn đã đăng ký.</p>
+
+@if (isLoading)
+{
+    <div class="text-center mt-4">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2">Đang tải danh sách lớp học...</p>
+    </div>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+else if (myClasses == null || !myClasses.Any())
+{
+    <div class="alert alert-info">
+        Bạn chưa đăng ký lớp học nào. Hãy <a href="/courses">khám phá các khóa học</a> của chúng tôi!
+    </div>
+}
+else
+{
+    <div class="row">
+        @foreach (var classItem in myClasses)
+        {
+            <div class="col-md-6 col-lg-4 mb-4">
+                <!-- SỬA LỖI: Sử dụng @onclick cho card và loại bỏ thẻ <a> bao ngoài -->
+                <div class="card h-100 shadow-sm card-clickable" @onclick="() => NavigateToDetails(classItem.CourseClassId)">
+                    <img src="@(string.IsNullOrEmpty(classItem.CourseImageUrl) ? "https://placehold.co/600x400/eee/222?text=Khóa+học" : classItem.CourseImageUrl)"
+                         class="card-img-top"
+                         alt="Hình ảnh khóa học @classItem.CourseName"
+                         style="height: 200px; object-fit: cover;">
+
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title text-primary">@classItem.CourseClassName</h5>
+                        <p class="card-text text-muted">@classItem.CourseName</p>
+                        <p class="card-text"><strong>HLV:</strong> @classItem.CoachName</p>
+
+                        <div class="mt-auto">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span>Trạng thái:</span>
+                                <span class="badge @GetStatusBadgeClass(classItem.Status)">
+                                    @TranslateStatus(classItem.Status)
+                                </span>
+                            </div>
+
+                            @if (classItem.Status == "Completed")
+                            {
+                                <!-- SỬA LỖI: Thêm @onclick:stopPropagation để ngăn sự kiện click lan ra card cha -->
+                                <a href="/courses/@classItem.CourseId/review" class="btn btn-success w-100" @onclick:stopPropagation="true">
+                                    <span class="oi oi-star me-2"></span>Đánh giá khóa học
+                                </a>
+                            }
+                            else
+                            {
+                                <!-- SỬA LỖI: Thêm @onclick:stopPropagation cho cả nút bị vô hiệu hóa -->
+                                <button class="btn btn-secondary w-100" disabled @onclick:stopPropagation="true">Chưa thể đánh giá</button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Thêm CSS để làm đẹp hiệu ứng hover và con trỏ chuột -->
+<style>
+    .card-clickable {
+        cursor: pointer;
+        transition: all 0.3s ease-in-out;
+    }
+
+        .card-clickable:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+        }
+</style>
+
+@code {
+    private List<StudentClassDto>? myClasses;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            myClasses = await Http.GetFromJsonAsync<List<StudentClassDto>>("api/CourseClasses/my-classes");
+        }
+        catch (System.Net.Http.HttpRequestException ex)
+        {
+            if (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized || ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                Navigation.NavigateTo("/login");
+            }
+            else
+            {
+                errorMessage = $"Lỗi kết nối đến máy chủ: {ex.Message}";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Đã xảy ra lỗi không mong muốn: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    // THÊM MỚI: Hàm để điều hướng khi click vào card
+    private void NavigateToDetails(int classId)
+    {
+        Navigation.NavigateTo($"/my-classes/{classId}");
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Completed" => "bg-success",
+            "Ongoing" => "bg-primary",
+            "Scheduled" => "bg-info text-dark",
+            "Cancelled" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string TranslateStatus(string status)
+    {
+        return status switch
+        {
+            "Completed" => "Hoàn thành",
+            "Ongoing" => "Đang diễn ra",
+            "Scheduled" => "Lên lịch",
+            "Cancelled" => "Đã hủy",
+            _ => status
+        };
+    }
+}

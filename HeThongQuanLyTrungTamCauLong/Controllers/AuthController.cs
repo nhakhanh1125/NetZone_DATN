@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using NETZONE_BackEnd.Data;
+using NETZONE_Shared.DTOs;
 using NETZONE_Shared.Models;
 using Newtonsoft.Json;
 using System.ComponentModel.DataAnnotations;
@@ -47,6 +48,58 @@ namespace ASM.API.Controllers
             _logger = logger;
         }
 
+        [HttpGet("my-unified-schedule")]
+        [Authorize] // Bất kỳ người dùng nào đã đăng nhập cũng có thể xem lịch của mình
+        public async Task<ActionResult<IEnumerable<MyScheduleItemDto>>> GetMyUnifiedSchedule()
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+            {
+                return Unauthorized("ID người dùng không hợp lệ.");
+            }
+
+            var unifiedSchedule = new List<MyScheduleItemDto>();
+
+            // 1. Lấy tất cả LỊCH HỌC của người dùng (với vai trò là học viên)
+            var courseLessons = await _context.ClassSchedules
+                .Where(cs => cs.CourseClass.Registrations.Any(r => r.StudentId == userId && r.Status == "Approved"))
+                .Select(cs => new MyScheduleItemDto
+                {
+                    EventType = "CourseLesson",
+                    EventDate = cs.ScheduleDate,
+                    StartTime = cs.Pattern.StartTime,
+                    EndTime = cs.Pattern.EndTime,
+                    Location = cs.Court.Name + " (" + cs.Court.Location + ")",
+                    CourseClassName = cs.CourseClass.Name,
+                    CourseName = cs.CourseClass.Course.Name,
+                    CoachName = cs.Coach.FullName,
+                    IsPresent = cs.Attendances
+                                  .Where(a => a.StudentId == userId)
+                                  .Select(a => (bool?)a.IsPresent)
+                                  .FirstOrDefault()
+                })
+                .ToListAsync();
+            unifiedSchedule.AddRange(courseLessons);
+
+            // 2. Lấy tất cả LỊCH ĐẶT SÂN của người dùng
+            var courtBookings = await _context.CourtBookings
+                .Where(cb => cb.UserId == userId)
+                .Select(cb => new MyScheduleItemDto
+                {
+                    EventType = "CourtBooking",
+                    EventDate = cb.BookingDate,
+                    StartTime = cb.StartTime,
+                    EndTime = cb.EndTime,
+                    Location = cb.Court.Name + " (" + cb.Court.Location + ")",
+                    BookingStatus = cb.Status.ToString(), // Giả sử BookingStatus là một enum
+                    Price = cb.Price
+                })
+                .ToListAsync();
+            unifiedSchedule.AddRange(courtBookings);
+
+            // Sắp xếp tất cả sự kiện theo ngày và giờ bắt đầu
+            return Ok(unifiedSchedule.OrderBy(item => item.EventDate).ThenBy(item => item.StartTime));
+        }
         [HttpPost("google-login")]
         public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest req)
         {

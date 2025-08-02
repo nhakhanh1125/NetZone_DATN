@@ -364,6 +364,7 @@ else
         {
             await JSRuntime.InvokeVoidAsync("alert", "Xóa thất bại!");
         }
+        await LoadSchedules();
     }
 
     private async Task GenerateSchedules()

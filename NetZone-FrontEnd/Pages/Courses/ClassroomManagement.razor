@@ -60,7 +60,7 @@
                                     <th>HLV</th>
                                     <th>Khóa học</th>
                                     <th>Số buổi/tuần</th>
-                                    <th>Giờ học</th>
+                                    <th class="text-center">Giờ học</th>
                                     <th>Trạng thái</th>
                                     <th class="text-center" style="width: 220px;">Thao tác</th>
                                 </tr>
@@ -72,8 +72,24 @@
                                         <td>@courseClass.Name</td>
                                         <td>@courseClass.CoachName</td>
                                         <td>@courseClass.CourseName</td>
-                                        <td>@courseClass.SessionsPerWeek</td>
-                                        <td>@courseClass.TimeSlot</td>
+
+                     
+                                        @if (courseClass.SessionsPerWeek is null or 0 || string.IsNullOrWhiteSpace(courseClass.TimeSlot))
+                                        {
+                                            <td class="text-center text-muted fst-italic">
+                                                Chưa tạo lịch
+                                            </td>
+                                            <td class="text-center text-muted fst-italic">
+                                                Chưa tạo lịch
+                                            </td>
+                                        }
+                                        else
+                                        {
+                                            <td>@courseClass.SessionsPerWeek</td>
+                                            <td>@courseClass.TimeSlot</td>
+                                        }
+
+
                                         <td>@courseClass.Status</td>
                                         <td class="text-center">
                                             <button class="btn btn-sm btn-success me-1" @onclick="() => ShowClassSchedules(courseClass.Id, courseClass.Name)">Tạo và xem lịch học</button>
@@ -215,13 +231,13 @@
                 <div class="col-md-6"><label class="form-label">Ngày bắt đầu lớp:</label><InputDate class="form-control" @bind-Value="EditingClass.StartDate" /></div>
                 <div class="col-md-6"><label class="form-label">Ngày kết thúc lớp:</label><InputDate class="form-control" @bind-Value="EditingClass.EndDate" /></div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-6" hidden>
                 <label class="form-label">Số buổi/tuần:</label>
                 <InputNumber class="form-control" @bind-Value="EditingClass.SessionsPerWeek" />
                 <ValidationMessage For="@(() => EditingClass.SessionsPerWeek)" />
             </div>
 
-            <div class="col-md-6">
+            <div class="col-md-6" hidden>
                 <label class="form-label">Giờ học (vd: 18:00-20:00):</label>
                 <InputText class="form-control" @bind-Value="EditingClass.TimeSlot" />
                 <ValidationMessage For="@(() => EditingClass.TimeSlot)" />

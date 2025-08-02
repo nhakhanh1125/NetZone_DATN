@@ -15,7 +15,7 @@ namespace NETZONE_BackEnd.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin")] // Bảo vệ toàn bộ Controller, chỉ Admin mới có quyền truy cập
+    //[Authorize(Roles = "Admin")] // Bảo vệ toàn bộ Controller, chỉ Admin mới có quyền truy cập
     public class UserManagementController : ControllerBase
     {
         private readonly ApplicationDbContext _context;

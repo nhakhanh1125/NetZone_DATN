@@ -1,0 +1,208 @@
+﻿@page "/my-schedules"
+@attribute [Authorize]
+
+@using NETZONE_Shared.DTOs
+@using NetZone_FrontEnd.Pages.Profile
+@inject HttpClient Http
+@inject NavigationManager Navigation
+<ProfileNav /> 
+<PageTitle>Lịch trình của tôi</PageTitle>
+
+<h3>Lịch trình của tôi</h3>
+<p>Xem lịch học và lịch đặt sân cá nhân của bạn tại một nơi duy nhất.</p>
+
+<!-- BỘ LỌC CHUNG -->
+<!-- SỬA LỖI: Thêm align-items-end để căn chỉnh các bộ lọc -->
+<div class="d-flex flex-wrap align-items-end gap-3 mb-4">
+    <!-- Bộ lọc loại lịch trình -->
+    <div>
+        <label class="form-label fw-bold">Xem lịch:</label>
+        <div class="btn-group" role="group">
+            <button type="button" class="btn @(currentView == "CourseLesson" ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => SetView("CourseLesson"))">Lịch học</button>
+            <button type="button" class="btn @(currentView == "CourtBooking" ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => SetView("CourtBooking"))">Lịch đặt sân</button>
+        </div>
+    </div>
+    <!-- Bộ lọc thời gian -->
+    <div style="max-width: 300px;">
+        <label for="filter-select" class="form-label fw-bold">Khoảng thời gian:</label>
+        <select id="filter-select" class="form-select" @onchange="OnDateFilterChanged">
+            <option value="past30">30 ngày qua</option>
+            <option value="past7">7 ngày qua</option>
+            <option value="today">Hôm nay</option>
+            <option value="next7" selected>7 ngày tới</option>
+            <option value="next30">30 ngày tới</option>
+            <option value="all_upcoming">Tất cả lịch sắp tới</option>
+        </select>
+    </div>
+</div>  
+
+@if (isLoading)
+{
+    <div class="text-center mt-4">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2">Đang tải lịch trình...</p>
+    </div>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+else if (!filteredEvents.Any())
+{
+    <div class="alert alert-info">
+        Không có lịch trình nào phù hợp với bộ lọc đã chọn.
+    </div>
+}
+else
+{
+    @foreach (var dateGroup in filteredEvents.GroupBy(e => e.EventDate.Date).OrderBy(g => g.Key))
+    {
+        <div class="mb-4">
+            <h5 class="mb-3 p-2 rounded" style="background-color: #f0f2f5;">
+                <span class="oi oi-calendar me-2"></span>
+                @dateGroup.Key.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))
+            </h5>
+
+            <ul class="list-group">
+                @foreach (var item in dateGroup.OrderBy(e => e.StartTime))
+                {
+                    @if (item.EventType == "CourseLesson")
+                    {
+                        <li class="list-group-item mb-2 shadow-sm @GetAttendanceRowClass(item.IsPresent)">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong class="text-primary" style="font-size: 1.1rem;">
+                                    <span class="oi oi-book me-2"></span>
+                                    @item.StartTime.ToString(@"hh\:mm") - @item.EndTime.ToString(@"hh\:mm")
+                                </strong>
+                                <span class="badge @GetAttendanceBadgeClass(item.IsPresent)">
+                                    @GetAttendanceText(item.IsPresent)
+                                </span>
+                            </div>
+                            <div class="ps-1">
+                                <p class="mb-1"><strong>Lớp:</strong> @item.CourseClassName (@item.CourseName)</p>
+                                <p class="mb-1"><strong>HLV:</strong> @item.CoachName</p>
+                                <p class="mb-1"><strong>Sân:</strong> @item.Location</p>
+                            </div>
+                        </li>
+                    }
+                    else if (item.EventType == "CourtBooking")
+                    {
+                        <li class="list-group-item mb-2 shadow-sm">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong class="text-info" style="font-size: 1.1rem;">
+                                    <span class="oi oi-tennis-ball me-2"></span>
+                                    @item.StartTime.ToString(@"hh\:mm") - @item.EndTime.ToString(@"hh\:mm")
+                                </strong>
+                                <span class="badge @GetBookingStatusBadgeClass(item.BookingStatus)">
+                                    @item.BookingStatus
+                                </span>
+                            </div>
+                            <div class="ps-1">
+                                <p class="mb-1"><strong>Sự kiện:</strong> Đặt sân cá nhân</p>
+                                <p class="mb-1"><strong>Sân:</strong> @item.Location</p>
+                                <p class="mb-1"><strong>Chi phí:</strong> @(item.Price?.ToString("N0") ?? "0") VNĐ</p>
+                            </div>
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+    }
+}
+
+
+@code {
+    private List<MyScheduleItemDto> allEvents = new();
+    private List<MyScheduleItemDto> filteredEvents = new();
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    private string currentView = "CourseLesson"; // Mặc định hiển thị "Lịch học"
+    private string activeDateFilter = "next7"; // Bộ lọc thời gian mặc định
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            allEvents = await Http.GetFromJsonAsync<List<MyScheduleItemDto>>("api/Auth/my-unified-schedule") ?? new();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Đã xảy ra lỗi khi tải dữ liệu: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+            ApplyFilters(); // Áp dụng bộ lọc mặc định
+        }
+    }
+
+    private void SetView(string view)
+    {
+        currentView = view;
+        ApplyFilters();
+    }
+
+    private void OnDateFilterChanged(ChangeEventArgs e)
+    {
+        activeDateFilter = e.Value?.ToString() ?? "next7";
+        ApplyFilters();
+    }
+
+    private void ApplyFilters()
+    {
+        var today = DateTime.Today;
+
+        // 1. Lọc theo loại lịch trình (Lịch học / Đặt sân)
+        var eventsByType = allEvents.Where(e => e.EventType == currentView);
+
+        // 2. Lọc theo khoảng thời gian
+        switch (activeDateFilter)
+        {
+            case "past30":
+                filteredEvents = eventsByType.Where(e => e.EventDate.Date <= today && e.EventDate.Date >= today.AddDays(-30)).ToList();
+                break;
+            case "past7":
+                filteredEvents = eventsByType.Where(e => e.EventDate.Date <= today && e.EventDate.Date >= today.AddDays(-7)).ToList();
+                break;
+            case "today":
+                filteredEvents = eventsByType.Where(e => e.EventDate.Date == today).ToList();
+                break;
+            case "next30":
+                filteredEvents = eventsByType.Where(e => e.EventDate.Date >= today && e.EventDate.Date <= today.AddDays(30)).ToList();
+                break;
+            case "all_upcoming":
+                filteredEvents = eventsByType.Where(e => e.EventDate.Date >= today).ToList();
+                break;
+            case "next7":
+            default:
+                filteredEvents = eventsByType.Where(e => e.EventDate.Date >= today && e.EventDate.Date <= today.AddDays(7)).ToList();
+                break;
+        }
+        StateHasChanged(); // Thông báo cho Blazor re-render
+    }
+
+    // --- Các hàm tiện ích cho Lịch học ---
+    private string GetAttendanceRowClass(bool? isPresent) => isPresent.HasValue ? (isPresent.Value ? "bg-success-light" : "bg-danger-light") : "";
+    private string GetAttendanceBadgeClass(bool? isPresent) => isPresent switch { true => "bg-success", false => "bg-danger", null => "bg-secondary" };
+    private string GetAttendanceText(bool? isPresent) => isPresent switch { true => "Có mặt", false => "Vắng mặt", null => "Chưa điểm danh" };
+
+    // --- Hàm tiện ích cho Lịch đặt sân ---
+    private string GetBookingStatusBadgeClass(string? status) => status switch
+    {
+        "Confirmed" => "bg-success",
+        "PendingPayment" => "bg-warning text-dark",
+        "Cancelled" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<style>
+    .bg-success-light {
+        background-color: rgba(25, 135, 84, 0.1) !important;
+    }
+
+    .bg-danger-light {
+        background-color: rgba(220, 53, 69, 0.1) !important;
+    }
+</style>
