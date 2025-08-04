@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 
 namespace NETZONE_BackEnd.Controllers
 {
+
     [ApiController]
     [Route("api/schedules")] // Route chung cho các API về lịch trình
     public class ScheduleController : ControllerBase
@@ -27,12 +28,89 @@ namespace NETZONE_BackEnd.Controllers
             _context = context;
             _userManager = userManager;
         }
+
+        [HttpPost("add-single")]
+        [Authorize(Roles = "Admin, Coach")]
+        public async Task<IActionResult> AddSingleLesson([FromBody] AddSingleLessonDto lessonDto)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            if (lessonDto.EndTime <= lessonDto.StartTime)
+            {
+                return BadRequest("Giờ kết thúc phải sau giờ bắt đầu.");
+            }
+
+            var courseClass = await _context.CourseClasses.FindAsync(lessonDto.CourseClassId);
+            if (courseClass == null) return NotFound("Không tìm thấy lớp học.");
+
+            var court = await _context.Courts.FindAsync(lessonDto.CourtId);
+            if (court == null) return NotFound("Không tìm thấy sân.");
+
+            // Kiểm tra sân có bị trùng lịch không
+            var isCourtBooked = await _context.CourtBookings
+                .AnyAsync(cb => cb.CourtId == lessonDto.CourtId &&
+                                cb.BookingDate.Date == lessonDto.ScheduleDate.Date &&
+                                (cb.StartTime < lessonDto.EndTime && cb.EndTime > lessonDto.StartTime));
+
+            if (isCourtBooked)
+            {
+                return BadRequest($"Sân '{court.Name}' đã được đặt trong khung giờ này vào ngày {lessonDto.ScheduleDate:dd/MM/yyyy}.");
+            }
+
+            // TẠO MỘT MẪU TẠM THỜI (PATTERN) CHO TIẾT HỌC LẺ NÀY
+            var singleUsePattern = new RecurrencePattern
+            {
+                CourseClassId = lessonDto.CourseClassId,
+                DayOfWeek = lessonDto.ScheduleDate.DayOfWeek,
+                StartTime = lessonDto.StartTime,
+                EndTime = lessonDto.EndTime,
+                IsSingleUse = true // Thêm một cờ để nhận biết và có thể ẩn đi ở UI quản lý mẫu
+            };
+            _context.RecurrencePatterns.Add(singleUsePattern);
+            await _context.SaveChangesAsync(); // Lưu để lấy được Pattern ID
+
+            // Tạo CourtBooking
+            var newBooking = new CourtBooking
+            {
+                CourtId = lessonDto.CourtId,
+                UserId = courseClass.CoachId,
+                CourseClassId = lessonDto.CourseClassId,
+                BookingDate = lessonDto.ScheduleDate.Date,
+                StartTime = lessonDto.StartTime,
+                EndTime = lessonDto.EndTime,
+                Price = 0,
+                Status = BookingStatus.Confirmed,
+                BookingTime = DateTime.UtcNow
+            };
+            _context.CourtBookings.Add(newBooking);
+            await _context.SaveChangesAsync(); // Lưu để lấy được Booking ID
+
+            // Tạo ClassSchedule
+            var newSchedule = new ClassSchedule
+            {
+                CourseClassId = lessonDto.CourseClassId,
+                ScheduleDate = lessonDto.ScheduleDate.Date,
+                PatternId = singleUsePattern.Id, // Sử dụng ID của mẫu vừa tạo
+                CoachId = courseClass.CoachId,
+                CourtId = lessonDto.CourtId,
+                CourtBookingId = newBooking.Id
+            };
+            _context.ClassSchedules.Add(newSchedule);
+            await _context.SaveChangesAsync();
+
+            return Ok(newSchedule); // Trả về kết quả thành công
+        }
+
         // POST: api/schedules/generate/{classId}
         /// <summary>
         /// Tạo các lịch học (ClassSchedule) dựa trên mẫu (Pattern) của một lớp học.
         /// </summary>
         /// <param name="classId">ID của lớp học.</param>
         /// <returns>Số lượng lịch học được tạo.</returns>
+        /// 
         [HttpPost("generate/{classId}")]
         [Authorize]
         public async Task<IActionResult> Generate(int classId, [FromQuery] int courtId)

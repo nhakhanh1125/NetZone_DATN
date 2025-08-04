@@ -8,6 +8,23 @@ using System.Threading.Tasks;
 
 namespace NETZONE_Shared.DTOs
 {
+    public class AddSingleLessonDto
+    {
+        [Required]
+        public int CourseClassId { get; set; }
+
+        [Required]
+        public DateTime ScheduleDate { get; set; }
+
+        [Required(ErrorMessage = "Vui lòng nhập giờ bắt đầu.")]
+        public TimeSpan StartTime { get; set; }
+
+        [Required(ErrorMessage = "Vui lòng nhập giờ kết thúc.")]
+        public TimeSpan EndTime { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn sân.")]
+        public int CourtId { get; set; }
+    }
     public class LessonDetailsDto
     {
         public DateTime ScheduleDate { get; set; }

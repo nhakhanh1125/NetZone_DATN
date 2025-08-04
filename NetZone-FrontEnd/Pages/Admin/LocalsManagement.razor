@@ -1,0 +1,172 @@
+﻿@page "/admin/locals"
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JsRuntime
+@using NETZONE_Shared.Models
+@using System.ComponentModel.DataAnnotations
+
+<PageTitle>Quản Lý Vị Trí</PageTitle>
+
+<AuthorizeView Roles="Admin" Context="authContext">
+    <Authorized>
+     
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3>Quản Lý Vị Trí</h3>
+            <button class="btn btn-success" @onclick="ShowAddModal">
+                <span class="oi oi-plus me-2"></span> Thêm Vị Trí Mới
+            </button>
+        </div>
+
+        <button class="btn btn-secondary mb-4" @onclick="NavigateToCourtsPage">
+            <span class="oi oi-arrow-left me-2"></span> Quay Lại Quản Lý Sân
+        </button>
+        @if (_locals == null)
+        {
+            <p><em>Đang tải...</em></p>
+        }
+        else
+        {
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Tên Vị Trí</th>
+                        <th style="width: 150px;">Hành Động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var local in _locals)
+                    {
+                        <tr>
+                            <td>@local.Id</td>
+                            <td>@local.local</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" @onclick="() => ShowEditModal(local)">Sửa</button>
+                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteLocal(local.Id)">Xóa</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        @if (_showModal)
+        {
+            <div class="modal fade show" tabindex="-1" style="display: block;" role="dialog">
+                <div class="modal-dialog modal-sm">
+                    <div class="modal-content">
+                        <EditForm Model="@_localModel" OnValidSubmit="HandleSave">
+                            <DataAnnotationsValidator />
+                            <div class="modal-header">
+                                <h5 class="modal-title">@_modalTitle</h5>
+                                <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Tên Vị Trí</label>
+                                    <InputText class="form-control" @bind-Value="_localModel.local" />
+                                    <ValidationMessage For="@(() => _localModel.local)" />
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" @onclick="CloseModal">Hủy</button>
+                                <button type="submit" class="btn btn-primary">Lưu</button>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-backdrop fade show"></div>
+        }
+    </Authorized>
+    <NotAuthorized>
+        <p class="alert alert-danger">Bạn không có quyền truy cập chức năng này.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+
+@code {
+    private List<Local>? _locals;
+    private Local _localModel = new();
+    private bool _showModal = false;
+    private string _modalTitle = "";
+
+
+        private void NavigateToCourtsPage()
+        {
+            NavigationManager.NavigateTo("/admin/courts");
+        }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLocals();
+    }
+
+    private async Task LoadLocals()
+    {
+        _locals = await Http.GetFromJsonAsync<List<Local>>("api/locals");
+        StateHasChanged();
+    }
+
+    private void ShowAddModal()
+    {
+        _localModel = new Local { local = "" };
+        _modalTitle = "Thêm Vị Trí Mới";
+        _showModal = true;
+    }
+
+    private void ShowEditModal(Local localToEdit)
+    {
+        // Tạo một bản sao để không ảnh hưởng đến list UI khi đang edit
+        _localModel = new Local { Id = localToEdit.Id, local = localToEdit.local };
+        _modalTitle = $"Sửa Vị Trí: {localToEdit.local}";
+        _showModal = true;
+    }
+
+    private void CloseModal()
+    {
+        _showModal = false;
+    }
+
+    private async Task HandleSave()
+    {
+        HttpResponseMessage response;
+        if (_localModel.Id == 0) // Thêm mới
+        {
+            response = await Http.PostAsJsonAsync("api/locals", _localModel);
+        }
+        else // Cập nhật
+        {
+            response = await Http.PutAsJsonAsync($"api/locals/{_localModel.Id}", _localModel);
+        }
+
+        if (response.IsSuccessStatusCode)
+        {
+            CloseModal();
+            await LoadLocals();
+        }
+        else
+        {
+            Console.WriteLine("Lưu vị trí thất bại!");
+            // Cần có cơ chế báo lỗi cho người dùng
+        }
+    }
+
+    private async Task DeleteLocal(int localId)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Bạn có chắc chắn muốn xóa vị trí có ID là {localId}? Thao tác này sẽ không thể hoàn tác.");
+        if (confirmed)
+        {
+            var response = await Http.DeleteAsync($"api/locals/{localId}");
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadLocals();
+            }
+            else
+            {
+                Console.WriteLine("Xóa vị trí thất bại!");
+                // Cần có cơ chế báo lỗi cho người dùng
+            }
+        }
+    }
+}

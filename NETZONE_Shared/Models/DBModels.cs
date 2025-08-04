@@ -143,7 +143,7 @@ namespace NETZONE_Shared.Models
         public int Id { get; set; }
 
 
-        public required string local { get; set; }
+        public string local { get; set; }
     }
   
         public class CourseClass
@@ -254,6 +254,7 @@ namespace NETZONE_Shared.Models
         public DayOfWeek DayOfWeek { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
+        public bool IsSingleUse { get; set; } = false; 
     }
 
     // ClassSchedule.cs

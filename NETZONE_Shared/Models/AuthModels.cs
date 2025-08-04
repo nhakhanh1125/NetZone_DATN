@@ -10,6 +10,7 @@ namespace NETZONE_Shared.Models
         public DayOfWeek DayOfWeek { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
+        public bool IsSingleUse { get; set; } 
     }
 
     public class AttendanceDto
