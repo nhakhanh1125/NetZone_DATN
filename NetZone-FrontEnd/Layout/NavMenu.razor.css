@@ -1,7 +1,7 @@
-﻿/* Styling cho toàn bộ thanh điều hướng */
+﻿﻿ /* Styling cho toàn bộ thanh điều hướng */
 nav {
     background-color: #B2EBF2; /* Màu nền xanh nhạt của bạn */
-  
+
     height: 100vh; /* Đảm bảo nav menu chiếm toàn bộ chiều cao */
     display: flex;
     flex-direction: column; /* Quan trọng: xếp các mục theo chiều dọc */
@@ -9,7 +9,7 @@ nav {
 
 /* Phần header của sidebar (chứa logo và tên thương hiệu) */
 .sidebar-header {
-     /* Màu nền hơi khác để làm nổi bật */
+    /* Màu nền hơi khác để làm nổi bật */
     padding: 20px;
     text-align: center;
 }

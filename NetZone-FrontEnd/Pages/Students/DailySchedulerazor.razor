@@ -5,110 +5,276 @@
 @using NetZone_FrontEnd.Pages.Profile
 @inject HttpClient Http
 @inject NavigationManager Navigation
-<ProfileNav /> 
+
+<ProfileNav />
 <PageTitle>Lịch trình của tôi</PageTitle>
 
-<h3>Lịch trình của tôi</h3>
-<p>Xem lịch học và lịch đặt sân cá nhân của bạn tại một nơi duy nhất.</p>
+<style>
 
-<!-- BỘ LỌC CHUNG -->
-<!-- SỬA LỖI: Thêm align-items-end để căn chỉnh các bộ lọc -->
-<div class="d-flex flex-wrap align-items-end gap-3 mb-4">
-    <!-- Bộ lọc loại lịch trình -->
-    <div>
-        <label class="form-label fw-bold">Xem lịch:</label>
-        <div class="btn-group" role="group">
-            <button type="button" class="btn @(currentView == "CourseLesson" ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => SetView("CourseLesson"))">Lịch học</button>
-            <button type="button" class="btn @(currentView == "CourtBooking" ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => SetView("CourtBooking"))">Lịch đặt sân</button>
+    /* Custom styles for My Schedules page */
+    .page-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 40px;
+        position: relative;
+        padding-bottom: 20px;
+    }
+
+        .page-header .icon {
+            font-size: 3rem;
+            color: #0097a7;
+            margin-bottom: 10px;
+        }
+
+        .page-header h3 {
+            font-weight: 700;
+            text-align: center;
+            color: #004d40;
+        }
+
+        .page-header p {
+            color: #666;
+        }
+
+        .page-header::after {
+            content: '';
+            width: 80px;
+            height: 4px;
+            background-color: #b2ebf2;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 2px;
+        }
+
+    .filter-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        justify-content: flex-start;
+        padding-left: 20px; /* Thêm padding-left để thẳng hàng với date-group-header */
+    }
+
+        .filter-group > div {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start; /* Căn lề trái cho nhãn và control */
+        }
+
+        .filter-group .btn-group {
+            width: 100%;
+            display: flex;
+        }
+
+            .filter-group .btn-group .btn {
+                flex: 1;
+            }
+
+    .date-group-header {
+        background-color: #e0f7fa;
+        color: #004d40;
+        font-weight: bold;
+        padding: 12px 20px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        border-left: 5px solid #0097a7;
+        font-size: 1.25rem;
+    }
+
+        .date-group-header i {
+            margin-right: 10px;
+        }
+
+    .schedule-item {
+        background-color: #fff;
+        border-left: 5px solid transparent;
+        transition: all 0.3s ease;
+        border-radius: 8px;
+        margin-top: 10px;
+        margin-bottom: 10px;
+    }
+
+        .schedule-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+    .item-title {
+        font-weight: bold;
+    }
+
+    .item-icon {
+        font-size: 1.2rem;
+        margin-right: 10px;
+    }
+
+    .item-time {
+        color: #006064;
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+    /* Trạng thái lịch học */
+    .lesson-item.is-present {
+        border-left-color: #198754;
+    }
+
+    .lesson-item.is-absent {
+        border-left-color: #dc3545;
+    }
+
+    .lesson-item.is-pending {
+        border-left-color: #6c757d;
+    }
+
+    /* Trạng thái đặt sân */
+    .booking-item {
+        border-left-color: #0d6efd;
+    }
+
+    .badge {
+        font-weight: 500;
+    }
+
+    /* Các phần tử văn bản trong item sẽ căn trái */
+    .schedule-item .d-flex {
+        text-align: left;
+    }
+
+    /* Responsive adjustment for small screens */
+    @@media (max-width: 575.98px) {
+        .filter-group {
+            padding-left: 0;
+            justify-content: center;
+        }
+    }
+</style>
+
+<div class="container my-5 text-center">
+    <div class="page-header">
+        <i class="fas fa-calendar-alt icon"></i>
+        <h3>Lịch Trình Của Tôi</h3>
+        <p class="text-secondary">Xem và quản lý lịch học lớp và các lịch đặt sân cá nhân tại một nơi duy nhất.</p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="filter-group">
+                <div class="me-3 mb-2 mb-md-0">
+                    <label class="form-label fw-bold d-block mb-1">LOẠI LỊCH TRÌNH:</label>
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn @(currentView == "CourseLesson" ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => SetView("CourseLesson"))">
+                            <i class="fas fa-book me-2"></i>Lịch học
+                        </button>
+                        <button type="button" class="btn @(currentView == "CourtBooking" ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => SetView("CourtBooking"))">
+                            <i class="fas fa-dumbbell me-2"></i>Lịch đặt sân
+                        </button>
+                    </div>
+                </div>
+
+                <div class="me-3 mb-2 mb-md-0">
+                    <label for="filter-select" class="form-label fw-bold d-block mb-1">KHOẢNG THỜI GIAN:</label>
+                    <select id="filter-select" class="form-select" @onchange="OnDateFilterChanged">
+                        <option value="past30">30 ngày qua</option>
+                        <option value="past7">7 ngày qua</option>
+                        <option value="today">Hôm nay</option>
+                        <option value="next7" selected>7 ngày tới</option>
+                        <option value="next30">30 ngày tới</option>
+                        <option value="all_upcoming">Tất cả lịch sắp tới</option>
+                    </select>
+                </div>
+            </div>
         </div>
     </div>
-    <!-- Bộ lọc thời gian -->
-    <div style="max-width: 300px;">
-        <label for="filter-select" class="form-label fw-bold">Khoảng thời gian:</label>
-        <select id="filter-select" class="form-select" @onchange="OnDateFilterChanged">
-            <option value="past30">30 ngày qua</option>
-            <option value="past7">7 ngày qua</option>
-            <option value="today">Hôm nay</option>
-            <option value="next7" selected>7 ngày tới</option>
-            <option value="next30">30 ngày tới</option>
-            <option value="all_upcoming">Tất cả lịch sắp tới</option>
-        </select>
-    </div>
-</div>  
 
-@if (isLoading)
-{
-    <div class="text-center mt-4">
-        <div class="spinner-border text-primary" role="status"></div>
-        <p class="mt-2">Đang tải lịch trình...</p>
-    </div>
-}
-else if (!string.IsNullOrEmpty(errorMessage))
-{
-    <div class="alert alert-danger">@errorMessage</div>
-}
-else if (!filteredEvents.Any())
-{
-    <div class="alert alert-info">
-        Không có lịch trình nào phù hợp với bộ lọc đã chọn.
-    </div>
-}
-else
-{
-    @foreach (var dateGroup in filteredEvents.GroupBy(e => e.EventDate.Date).OrderBy(g => g.Key))
+    @if (isLoading)
     {
-        <div class="mb-4">
-            <h5 class="mb-3 p-2 rounded" style="background-color: #f0f2f5;">
-                <span class="oi oi-calendar me-2"></span>
-                @dateGroup.Key.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))
-            </h5>
-
-            <ul class="list-group">
-                @foreach (var item in dateGroup.OrderBy(e => e.StartTime))
-                {
-                    @if (item.EventType == "CourseLesson")
-                    {
-                        <li class="list-group-item mb-2 shadow-sm @GetAttendanceRowClass(item.IsPresent)">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <strong class="text-primary" style="font-size: 1.1rem;">
-                                    <span class="oi oi-book me-2"></span>
-                                    @item.StartTime.ToString(@"hh\:mm") - @item.EndTime.ToString(@"hh\:mm")
-                                </strong>
-                                <span class="badge @GetAttendanceBadgeClass(item.IsPresent)">
-                                    @GetAttendanceText(item.IsPresent)
-                                </span>
-                            </div>
-                            <div class="ps-1">
-                                <p class="mb-1"><strong>Lớp:</strong> @item.CourseClassName (@item.CourseName)</p>
-                                <p class="mb-1"><strong>HLV:</strong> @item.CoachName</p>
-                                <p class="mb-1"><strong>Sân:</strong> @item.Location</p>
-                            </div>
-                        </li>
-                    }
-                    else if (item.EventType == "CourtBooking")
-                    {
-                        <li class="list-group-item mb-2 shadow-sm">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <strong class="text-info" style="font-size: 1.1rem;">
-                                    <span class="oi oi-tennis-ball me-2"></span>
-                                    @item.StartTime.ToString(@"hh\:mm") - @item.EndTime.ToString(@"hh\:mm")
-                                </strong>
-                                <span class="badge @GetBookingStatusBadgeClass(item.BookingStatus)">
-                                    @item.BookingStatus
-                                </span>
-                            </div>
-                            <div class="ps-1">
-                                <p class="mb-1"><strong>Sự kiện:</strong> Đặt sân cá nhân</p>
-                                <p class="mb-1"><strong>Sân:</strong> @item.Location</p>
-                                <p class="mb-1"><strong>Chi phí:</strong> @(item.Price?.ToString("N0") ?? "0") VNĐ</p>
-                            </div>
-                        </li>
-                    }
-                }
-            </ul>
+        <div class="text-center mt-5">
+            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+            <p class="mt-3 text-secondary">Đang tải lịch trình...</p>
         </div>
     }
-}
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger text-center shadow-sm">
+            <i class="fas fa-exclamation-triangle me-2"></i> @errorMessage
+        </div>
+    }
+    else if (!filteredEvents.Any())
+    {
+        <div class="alert alert-info text-center shadow-sm">
+            <i class="fas fa-info-circle me-2"></i> Không có lịch trình nào phù hợp với bộ lọc đã chọn.
+        </div>
+    }
+    else
+    {
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                @foreach (var dateGroup in filteredEvents.GroupBy(e => e.EventDate.Date).OrderBy(g => g.Key))
+                {
+                    <div class="mb-4">
+                        <div class="date-group-header mb-3">
+                            <i class="fas fa-calendar-day me-3"></i>
+                            @dateGroup.Key.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))
+                        </div>
+
+                        <ul class="list-group list-group-flush text-start">
+                            @foreach (var item in dateGroup.OrderBy(e => e.StartTime))
+                            {
+                                @if (item.EventType == "CourseLesson")
+                                {
+                                    <li class="list-group-item schedule-item shadow-sm lesson-item @GetAttendanceItemClass(item.IsPresent)">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <span class="item-time">
+                                                    <i class="fas fa-clock item-icon"></i> @item.StartTime.ToString(@"hh\:mm") - @item.EndTime.ToString(@"hh\:mm")
+                                                </span>
+                                                <div class="mt-2 text-muted">
+                                                    <p class="mb-1"><strong class="text-primary">@item.CourseClassName</strong> (@item.CourseName)</p>
+                                                    <p class="mb-1"><i class="fas fa-user-tie me-2"></i> <strong>HLV:</strong> @item.CoachName</p>
+                                                    <p class="mb-0"><i class="fas fa-map-marker-alt me-2"></i> <strong>Sân:</strong> @item.Location</p>
+                                                </div>
+                                            </div>
+                                            <span class="badge @GetAttendanceBadgeClass(item.IsPresent)">
+                                                @GetAttendanceText(item.IsPresent)
+                                            </span>
+                                        </div>
+                                    </li>
+                                }
+                                else if (item.EventType == "CourtBooking")
+                                {
+                                    <li class="list-group-item schedule-item shadow-sm booking-item">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <span class="item-time">
+                                                    <i class="fas fa-clock item-icon"></i> @item.StartTime.ToString(@"hh\:mm") - @item.EndTime.ToString(@"hh\:mm")
+                                                </span>
+                                                <div class="mt-2 text-muted">
+                                                    <p class="mb-1"><i class="fas fa-info-circle me-2"></i> <strong>Sự kiện:</strong> Đặt sân cá nhân</p>
+                                                    <p class="mb-1"><i class="fas fa-map-marker-alt me-2"></i> <strong>Sân:</strong> @item.Location</p>
+                                                    <p class="mb-0"><i class="fas fa-money-bill-wave me-2"></i> <strong>Chi phí:</strong> @(item.Price?.ToString("N0") ?? "0") VNĐ</p>
+                                                </div>
+                                            </div>
+                                            <span class="badge @GetBookingStatusBadgeClass(item.BookingStatus)">
+                                                @TranslateBookingStatus(item.BookingStatus)
+                                            </span>
+                                        </div>
+                                    </li>
+                                }
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
 
 
 @code {
@@ -117,8 +283,8 @@ else
     private bool isLoading = true;
     private string? errorMessage;
 
-    private string currentView = "CourseLesson"; // Mặc định hiển thị "Lịch học"
-    private string activeDateFilter = "next7"; // Bộ lọc thời gian mặc định
+    private string currentView = "CourseLesson"; // Default view
+    private string activeDateFilter = "next7"; // Default filter
 
     protected override async Task OnInitializedAsync()
     {
@@ -133,7 +299,7 @@ else
         finally
         {
             isLoading = false;
-            ApplyFilters(); // Áp dụng bộ lọc mặc định
+            ApplyFilters();
         }
     }
 
@@ -153,10 +319,8 @@ else
     {
         var today = DateTime.Today;
 
-        // 1. Lọc theo loại lịch trình (Lịch học / Đặt sân)
         var eventsByType = allEvents.Where(e => e.EventType == currentView);
 
-        // 2. Lọc theo khoảng thời gian
         switch (activeDateFilter)
         {
             case "past30":
@@ -179,15 +343,24 @@ else
                 filteredEvents = eventsByType.Where(e => e.EventDate.Date >= today && e.EventDate.Date <= today.AddDays(7)).ToList();
                 break;
         }
-        StateHasChanged(); // Thông báo cho Blazor re-render
+        StateHasChanged();
     }
 
-    // --- Các hàm tiện ích cho Lịch học ---
-    private string GetAttendanceRowClass(bool? isPresent) => isPresent.HasValue ? (isPresent.Value ? "bg-success-light" : "bg-danger-light") : "";
+    // --- Lesson-specific utility methods ---
+    private string GetAttendanceItemClass(bool? isPresent)
+    {
+        return isPresent switch
+        {
+            true => "is-present",
+            false => "is-absent",
+            _ => "is-pending"
+        };
+    }
+
     private string GetAttendanceBadgeClass(bool? isPresent) => isPresent switch { true => "bg-success", false => "bg-danger", null => "bg-secondary" };
     private string GetAttendanceText(bool? isPresent) => isPresent switch { true => "Có mặt", false => "Vắng mặt", null => "Chưa điểm danh" };
 
-    // --- Hàm tiện ích cho Lịch đặt sân ---
+    // --- Booking-specific utility methods ---
     private string GetBookingStatusBadgeClass(string? status) => status switch
     {
         "Confirmed" => "bg-success",
@@ -195,14 +368,12 @@ else
         "Cancelled" => "bg-danger",
         _ => "bg-secondary"
     };
+
+    private string TranslateBookingStatus(string? status) => status switch
+    {
+        "Confirmed" => "Đã xác nhận",
+        "PendingPayment" => "Chờ thanh toán",
+        "Cancelled" => "Đã hủy",
+        _ => status
+    };
 }
-
-<style>
-    .bg-success-light {
-        background-color: rgba(25, 135, 84, 0.1) !important;
-    }
-
-    .bg-danger-light {
-        background-color: rgba(220, 53, 69, 0.1) !important;
-    }
-</style>

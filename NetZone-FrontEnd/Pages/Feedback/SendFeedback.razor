@@ -1,17 +1,421 @@
 ﻿@page "/send-feedback"
-@layout StudentLayout // Add this line
+@layout StudentLayout
 @using System.Security.Claims
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @using NETZONE_Shared.DTOs.Feedback
+@using Microsoft.AspNetCore.Components.Forms
 
 <PageTitle>Gửi Phản hồi</PageTitle>
 
+<style>
+    /* Global variables for consistent styling */
+    :root {
+        --primary-color: #0097a7; /* Teal */
+        --primary-hover-color: #007985;
+        --secondary-color: #6c757d; /* Grey */
+        --secondary-hover-color: #5a6268;
+        --background-light: #e0f7fa; /* Light cyan - consistent with other pages */
+        --background-paper: #ffffff; /* White for cards/boxes */
+        --border-color: #b2ebf2; /* Light blue border */
+        --text-dark: #004d40; /* Dark green text */
+        --text-medium: #495057; /* Medium grey text */
+        --text-light: #666; /* Lighter grey text */
+        --star-color: #ffc107; /* Gold for stars */
+        --shadow-light: 0 4px 8px rgba(0, 0, 0, 0.08);
+        --shadow-medium: 0 5px 15px rgba(0, 0, 0, 0.1);
+        --shadow-strong: 0 8px 16px rgba(0, 0, 0, 0.15);
+        --success-message-bg: #e6ffed;
+        --success-message-text: #28a745;
+        --error-message-bg: #fdeded;
+        --error-message-text: #dc3545;
+    }
+
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--background-light);
+        color: var(--text-dark);
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden;
+    }
+
+    .page-wrapper {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-bottom: 50px;
+    }
+
+    .header-section-multron {
+        width: 100%;
+        background-image: url('/images/banner.jpg');
+        background-size: cover;
+        background-position: center center;
+        background-repeat: no-repeat;
+        position: relative;
+        color: white;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        background-color: rgba(0, 0, 0, 0.3);
+        background-blend-mode: multiply;
+        transition: transform 0.3s ease;
+    }
+
+        .header-section-multron:hover {
+            transform: scale(1.01);
+        }
+
+    .contact-nav-banner {
+        width: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        padding: 60px 0; /* Tăng padding để tạo khoảng trống */
+        position: relative;
+        z-index: 1;
+    }
+
+    .contact-nav-text {
+        text-align: center;
+        color: #ffffff;
+        text-shadow: 2px 2px 5px rgba(0,0,0,0.6);
+    }
+
+        .contact-nav-text h3 {
+            font-weight: 700;
+            margin: 0 0 8px 0;
+            font-size: 3rem; /* Kích thước chữ lớn */
+        }
+
+        .contact-nav-text p {
+            color: rgba(255, 255, 255, 0.9);
+            margin: 0;
+            font-size: 1.2rem;
+        }
+
+    .contact-info-boxes-wrapper {
+        width: 100%;
+        max-width: 1200px;
+        padding: 0 20px;
+        margin-top: -80px; /* Kéo lên banner */
+        z-index: 10;
+        position: relative;
+        margin-bottom: 50px;
+    }
+
+    .contact-info-boxes {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 25px;
+    }
+
+    .info-box {
+        background-color: var(--background-paper);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: var(--shadow-medium);
+        padding: 25px 30px;
+        text-align: center;
+        flex: 1;
+        min-width: 220px;
+        max-width: 280px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+        .info-box:hover {
+            transform: translateY(-10px);
+            box-shadow: var(--shadow-strong);
+        }
+
+    .icon-box {
+        font-size: 2.8rem;
+        color: var(--primary-color); /* Màu xanh ngọc lam chủ đạo */
+        margin-bottom: 15px;
+        background-color: #e0f7fa; /* Nền xanh nhạt */
+        border-radius: 50%;
+        width: 70px;
+        height: 70px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.3s ease, color 0.3s ease;
+    }
+
+    .info-box:hover .icon-box {
+        transform: scale(1.1);
+        color: var(--primary-hover-color);
+    }
+
+    .info-text {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--text-dark);
+        margin-bottom: 5px;
+    }
+
+    .info-subtext {
+        font-size: 0.95rem;
+        color: var(--text-light);
+        line-height: 1.4;
+    }
+
+    .feedback-container {
+        max-width: 800px;
+        width: 90%;
+        margin: 0 auto 50px auto;
+        padding: 50px;
+        background-color: var(--background-paper);
+        border-radius: 12px;
+        box-shadow: var(--shadow-medium);
+        animation: fadeIn 0.8s ease-out;
+        border: 1px solid var(--border-color);
+    }
+
+        .feedback-container h3 {
+            text-align: center;
+            color: var(--text-dark);
+            margin-bottom: 15px;
+            font-weight: 700;
+            font-size: 2rem;
+        }
+
+    .feedback-intro {
+        text-align: center;
+        color: var(--text-light);
+        margin-bottom: 40px;
+    }
+
+    .form-group {
+        margin-bottom: 28px;
+    }
+
+        .form-group label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: var(--text-medium);
+            font-size: 0.95rem;
+        }
+
+    .icon-label {
+        color: var(--primary-color);
+        margin-right: 8px;
+        font-size: 1rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 12px 15px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 1rem;
+        box-sizing: border-box;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+        .form-control:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 0.25rem rgba(0, 151, 167, 0.2);
+        }
+
+    textarea.form-control {
+        resize: vertical;
+        min-height: 120px;
+    }
+
+    .validation-message {
+        color: var(--error-message-text);
+        font-size: 0.875em;
+        margin-top: 6px;
+        display: block;
+    }
+
+    .submission-message {
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 25px;
+        font-weight: 600;
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        animation: fadeAndSlideIn 0.5s forwards;
+    }
+
+    .icon-message {
+        font-size: 1.2rem;
+    }
+
+    .submission-message.success {
+        background-color: var(--success-message-bg);
+        color: var(--success-message-text);
+        border: 1px solid #2ecc71;
+    }
+
+    .submission-message.error {
+        background-color: var(--error-message-bg);
+        color: var(--error-message-text);
+        border: 1px solid #c0392b;
+    }
+
+    .button-group {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 30px;
+    }
+
+    .btn {
+        padding: 12px 25px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 1.1rem;
+        font-weight: 700;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-primary {
+        background-color: var(--primary-color);
+        color: white;
+    }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover-color);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 151, 167, 0.2);
+        }
+
+    .btn-secondary {
+        background-color: var(--secondary-color);
+        color: white;
+    }
+
+        .btn-secondary:hover {
+            background-color: var(--secondary-hover-color);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(108, 117, 125, 0.2);
+        }
+
+    .btn:disabled {
+        background-color: #cccccc;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+        opacity: 0.7;
+    }
+
+    .spinner-border {
+        display: inline-block;
+        width: 1.1rem;
+        height: 1.1rem;
+        vertical-align: middle;
+        border: 0.18em solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: spinner-border .75s linear infinite;
+        margin-right: 8px;
+    }
+
+    .contact-footer-text {
+        text-align: center;
+        margin-top: 40px;
+        margin-bottom: 50px;
+        color: var(--text-light);
+        line-height: 1.6;
+        max-width: 800px;
+        padding: 0 20px;
+    }
+
+    /* Responsive adjustments */
+    @@media (max-width: 768px) {
+        .contact-nav-banner {
+            padding: 40px 0;
+        }
+
+        .contact-nav-text h3 {
+            font-size: 2.5rem;
+        }
+
+        .contact-nav-text p {
+            font-size: 1rem;
+        }
+
+        .contact-info-boxes-wrapper {
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+
+        .contact-info-boxes {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .info-box {
+            width: 80%;
+            max-width: 350px;
+            padding: 20px;
+        }
+
+        .feedback-container {
+            padding: 30px 20px;
+            margin-bottom: 30px;
+        }
+
+        .button-group {
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            width: 100%;
+        }
+    }
+
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @@keyframes fadeAndSlideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@keyframes spinner-border {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+</style>
+
 <div class="page-wrapper">
     <div class="header-section-multron">
-        <div class="multron-branding">
-        </div>
         <div class="contact-nav-banner">
             <div class="contact-nav-text">
                 <h3>LIÊN HỆ</h3>
@@ -191,482 +595,3 @@
         NavigationManager.NavigateTo("/");
     }
 }
-<style>
-    /* Tổng quan: Đặt font và màu nền chung */
-    body {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        margin: 0;
-        padding: 0;
-        background-color: #f0f2f5; /* Màu nền xám nhạt khớp với phần dưới của ảnh */
-        overflow-x: hidden;
-    }
-
-    /* Vỏ bọc toàn bộ trang để quản lý bố cục */
-    .page-wrapper {
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        align-items: center; /* Căn giữa các phần theo chiều ngang */
-    }
-
-    /* Phần Header MULTROM */
-    .header-section-multron {
-        width: 100%;
-        background-image: url('/images/banner.jpg'); /* ĐƯỜNG DẪN TỚI ẢNH NỀN CỦA BẠN */
-        background-size: cover;
-        background-position: center center; /* Đã thay đổi từ "bottom" sang "center" để hình ảnh được căn giữa tốt hơn */
-        background-repeat: no-repeat;
-        padding-top: 40px; /* Khoảng cách từ trên cùng */
-        position: relative;
-        color: white;
-        text-align: center;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-        /* --- MỚI: Thêm lớp phủ gradient để dễ đọc văn bản hơn --- */
-        background-blend-mode: multiply; /* Kết hợp gradient với ảnh nền */
-        background-color: rgba(0, 0, 0, 0.3); /* Màu cơ sở cho việc kết hợp */
-    }
-
-    .multron-branding {
-        display: flex;
-        align-items: center;
-        justify-content: flex-start; /* Căn trái theo ảnh */
-        padding-left: 5%; /* Khoảng cách từ lề trái */
-        margin-bottom: 20px; /* Khoảng cách với banner dưới */
-        position: relative;
-        z-index: 2; /* Đảm bảo logo nằm trên mọi hiệu ứng nền */
-    }
-
-    .multron-logo {
-        margin-right: 15px;
-        filter: drop-shadow(3px 3px 6px rgba(0,0,0,0.5)); /* Thêm bóng mạnh hơn cho logo */
-        transition: transform 0.3s ease; /* Thêm hiệu ứng chuyển động mượt mà khi hover */
-    }
-
-        .multron-logo:hover {
-            transform: scale(1.05); /* Hiệu ứng phóng to nhẹ khi hover */
-        }
-
-    /* Nếu dùng text thay ảnh logo, dùng các style này */
-    .multron-text {
-        font-size: 3rem; /* Kích thước chữ MULTRON */
-        font-weight: 900;
-        color: #fff;
-        text-shadow: 2px 2px 5px rgba(0,0,0,0.6); /* Bóng chữ mạnh */
-        letter-spacing: 1px;
-    }
-
-    .multron-singapore-text {
-        font-size: 1.2rem;
-        font-weight: 500;
-        color: rgba(255, 255, 255, 0.8);
-        margin-left: 10px;
-        padding: 5px 10px;
-        background-color: rgba(0, 0, 0, 0.3); /* Nền nhẹ cho chữ Singapore */
-        border-radius: 5px;
-    }
-
-    .contact-nav-banner {
-        width: 100%;
-        background-color: rgba(0, 0, 0, 0.4); /* Đã làm tối hơn một chút cho banner LIÊN HỆ để tăng độ tương phản */
-        padding: 25px 0; /* Đệm trên dưới */
-        position: relative;
-        z-index: 1;
-    }
-
-    .contact-nav-text {
-        text-align: center;
-        color: #ffffff;
-    }
-
-        .contact-nav-text h3 {
-            font-weight: 700;
-            margin: 0 0 8px 0; /* Đã điều chỉnh margin */
-            text-shadow: 1px 1px 4px rgba(0,0,0,0.6); /* Đã làm bóng mạnh hơn */
-            letter-spacing: 0.5px; /* Thêm khoảng cách chữ nhẹ */
-        }
-
-        .contact-nav-text p {
-            color: rgba(255, 255, 255, 0.9); /* Đã giảm độ trong suốt một chút */
-            margin: 0;
-            line-height: 1.5; /* Đảm bảo dễ đọc */
-        }
-
-    /* Vỏ bọc cho các box thông tin liên hệ để điều khiển vị trí */
-    .contact-info-boxes-wrapper {
-        width: 100%;
-        max-width: 1200px;
-        padding: 0 20px;
-        margin-top: 30px; /* Kéo các box lên trên phần header background */
-        z-index: 10; /* Đảm bảo các box nằm trên mọi thứ */
-        position: relative;
-        margin-bottom: 50px; /* Khoảng cách với form feedback */
-    }
-
-    .contact-info-boxes {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 25px; /* Khoảng cách giữa các box */
-    }
-
-    .info-box {
-        background-color: #ffffff;
-        border-radius: 12px;
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-        padding: 25px 30px;
-        text-align: center;
-        flex: 1;
-        min-width: 220px; /* Chiều rộng tối thiểu của mỗi box */
-        max-width: 280px; /* Chiều rộng tối đa */
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-
-        .info-box:hover {
-            transform: translateY(-10px); /* Nâng cao hơn khi hover */
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.18);
-        }
-
-    .icon-box {
-        font-size: 2.8rem; /* Kích thước icon lớn hơn */
-        color: #007bff; /* Màu xanh dương chủ đạo */
-        margin-bottom: 15px;
-        background-color: #e6f7ff; /* Nền xanh nhạt cho icon */
-        border-radius: 50%;
-        width: 70px; /* Kích thước hình tròn */
-        height: 70px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: inset 0 0 8px rgba(0, 123, 255, 0.25);
-        transition: background-color 0.3s ease, transform 0.3s ease;
-    }
-
-    .info-box:hover .icon-box {
-        background-color: #cceeff; /* Đậm hơn khi hover */
-        transform: scale(1.1);
-    }
-
-    .info-text {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: #2c3e50;
-        margin-bottom: 5px;
-    }
-
-    .info-subtext {
-        font-size: 0.95rem;
-        color: #7f8c8d;
-        line-height: 1.4;
-    }
-
-    /* Phần Form Gửi Phản hồi */
-    .feedback-container {
-        max-width: 800px;
-        width: 90%;
-        margin: 0 auto 50px auto; /* Điều chỉnh margin để phù hợp với bố cục mới */
-        padding: 50px;
-        background-color: #ffffff;
-        border-radius: 12px;
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-        animation: fadeIn 0.8s ease-out; /* Giữ lại animation */
-    }
-
-
-
-        .feedback-container h3 {
-            text-align: center;
-            color: #2c3e50;
-            margin-bottom: 15px;
-            font-weight: 700;
-        }
-
-    .feedback-intro { /* Class riêng cho đoạn "Theo mẫu dưới đây" */
-        text-align: center;
-        color: #7f8c8d;
-        margin-bottom: 40px;
-    }
-
-    .form-group {
-        margin-bottom: 28px;
-    }
-
-        .form-group label {
-            display: flex; /* Dùng flex để căn chỉnh icon và text */
-            align-items: center;
-            margin-bottom: 10px;
-            font-weight: 600;
-            color: #34495e;
-            font-size: 0.95rem;
-        }
-
-    .icon-label { /* Style cho icon trong label */
-        color: #007bff;
-        margin-right: 8px;
-        font-size: 1rem;
-    }
-
-    .form-control {
-        width: 100%;
-        padding: 12px 15px;
-        border: 1px solid #dfe6e9;
-        border-radius: 8px;
-        font-size: 1rem;
-        box-sizing: border-box;
-        transition: border-color 0.3s ease, box-shadow 0.3s ease;
-    }
-
-        .form-control:focus {
-            border-color: #007bff;
-            outline: none;
-            box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.2);
-        }
-
-    textarea.form-control {
-        resize: vertical;
-        min-height: 120px;
-    }
-
-    .validation-message {
-        color: #dc3545;
-        font-size: 0.875em;
-        margin-top: 6px;
-        display: block;
-    }
-
-    .validation-summary ul {
-        list-style-type: none;
-        padding: 0;
-        margin-bottom: 20px;
-        background-color: #fdeded;
-        border: 1px solid #e74c3c;
-        border-radius: 8px;
-        padding: 15px;
-    }
-
-        .validation-summary ul li {
-            color: #e74c3c;
-            margin-bottom: 5px;
-        }
-
-    .submission-message {
-        padding: 15px;
-        border-radius: 8px;
-        margin-top: 25px;
-        font-weight: 600;
-        text-align: center;
-        display: flex; /* Dùng flex để căn chỉnh icon và text */
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        animation: fadeAndSlideIn 0.5s forwards;
-    }
-
-
-    .icon-message { /* Style cho icon trong submission message */
-        font-size: 1.2rem;
-    }
-
-    .submission-message.success {
-        background-color: #d4edda;
-        color: #27ae60;
-        border: 1px solid #2ecc71;
-    }
-
-    .submission-message.error {
-        background-color: #fdeded;
-        color: #e74c3c;
-        border: 1px solid #c0392b;
-    }
-
-    .button-group { /* Nhóm các nút lại để dễ quản lý */
-        display: flex;
-        justify-content: center;
-        gap: 15px;
-        margin-top: 30px;
-    }
-
-    .btn {
-        padding: 6px 12px;
-        border: none;
-        border-radius: 8px;
-        cursor: pointer;
-        font-size: 1.1rem;
-        font-weight: 700;
-        transition: background-color 0.3s ease, transform 0.15s ease, box-shadow 0.2s ease;
-        /* text-transform: uppercase; */
-        /* letter-spacing: 0.5px; */
-        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        display: inline-flex; /* Dùng flex để căn chỉnh icon và text trong nút */
-        align-items: center;
-        gap: 8px;
-    }
-
-    .btn-primary {
-        background-color: #007bff; /* Màu xanh dương chủ đạo */
-        color: white;
-    }
-
-        .btn-primary:hover {
-            background-color: #0056b3;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-        }
-
-        .btn-primary:active {
-            transform: translateY(0);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-
-    .btn-secondary {
-        background-color: #6c757d; /* Màu xám thứ cấp */
-        color: white;
-    }
-
-        .btn-secondary:hover {
-            background-color: #5a6268;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-        }
-
-        .btn-secondary:active {
-            transform: translateY(0);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-
-    .btn:disabled {
-        background-color: #cccccc;
-        cursor: not-allowed;
-        box-shadow: none;
-        transform: none;
-        opacity: 0.7;
-    }
-
-    .spinner-border {
-        display: inline-block;
-        width: 1.1rem;
-        height: 1.1rem;
-        vertical-align: middle;
-        border: 0.18em solid currentColor;
-        border-right-color: transparent;
-        border-radius: 50%;
-        -webkit-animation: spinner-border .75s linear infinite;
-        animation: spinner-border .75s linear infinite;
-        margin-right: 8px;
-    }
-
-    .contact-footer-text {
-        text-align: center;
-        margin-top: 40px;
-        margin-bottom: 50px;
-        color: #57606f;
-        line-height: 1.6;
-    }
-
-    /* Điều chỉnh Responsive */
-    @@media (max-width: 1024px) {
-        .multron-branding {
-            padding-left: 3%;
-        }
-
-        .contact-info-boxes-wrapper {
-            margin-top: -40px; /* Điều chỉnh kéo lên */
-            gap: 20px;
-        }
-
-        .info-box {
-            min-width: 200px;
-            max-width: unset;
-        }
-    }
-
-    @@media (max-width: 768px) {
-        .multron-branding {
-            flex-direction: column; /* Xếp chồng logo và chữ */
-            align-items: center;
-            padding-left: 0;
-        }
-
-        .multron-logo {
-            margin-bottom: 10px;
-            margin-right: 0;
-        }
-
-        .multron-singapore-text {
-            margin-left: 0;
-            margin-top: 5px;
-        }
-
-        .contact-info-boxes-wrapper {
-            margin-top: 20px; /* Đẩy xuống một chút trên mobile */
-            margin-bottom: 30px;
-        }
-
-        .contact-info-boxes {
-            flex-direction: column; /* Xếp chồng các box thông tin */
-            align-items: center;
-        }
-
-        .info-box {
-            width: 80%; /* Chiếm nhiều chiều rộng hơn */
-            max-width: 350px;
-            padding: 20px;
-        }
-
-        .feedback-container {
-            padding: 30px 20px;
-            margin-bottom: 30px;
-        }
-
-        .feedback-intro {
-            margin-bottom: 30px;
-        }
-
-        .button-group {
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .btn {
-            width: 100%; /* Nút chiếm toàn bộ chiều rộng khi xếp chồng */
-        }
-    }
-
-    @@media (max-width: 480px) {
-        .multron-logo {
-            height: 40px;
-        }
-
-        .multron-text {
-            font-size: 2.5rem;
-        }
-
-        .multron-singapore-text {
-            font-size: 1rem;
-        }
-
-        .info-box {
-            width: 95%;
-            padding: 15px;
-        }
-
-        .icon-box {
-            font-size: 2.2rem; /* Kept this as it's specific for icons */
-            width: 60px;
-            height: 60px;
-        }
-
-        .feedback-container {
-            padding: 20px 15px;
-        }
-
-        .btn {
-            font-size: 1rem;
-            padding: 10px 20px;
-        }
-    }
-</style>
-<Footer />
