@@ -17,7 +17,7 @@
 
 <PageTitle>Quản lý Tổng hợp</PageTitle>
 
-<div class="management-container">
+<div class="user-management-container">
     <div class="header">
         <i class="fas fa-tasks header-icon"></i>
         <h3 class="header-title">Bảng điều khiển Quản trị</h3>
@@ -40,7 +40,7 @@
     <div class="tab-content">
         @if (activeTab == "classes")
         {
-            <div class="card shadow-sm custom-card">
+            <div class="card shadow-sm user-list-card">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <button class="btn btn-primary btn-icon" @onclick="ShowCreateCourseClass">
@@ -62,7 +62,7 @@
                     else
                     {
                         <div class="table-responsive">
-                            <table class="table table-hover management-table">
+                            <table class="table table-hover user-table">
                                 <thead class="table-light">
                                     <tr>
                                         <th>Tên lớp</th>
@@ -77,7 +77,7 @@
                                 <tbody>
                                     @foreach (var courseClass in FilteredCourseClasses)
                                     {
-                                        <tr class="table-row">
+                                        <tr class="user-row">
                                             <td>@courseClass.Name</td>
                                             <td>@courseClass.CoachName</td>
                                             <td>@courseClass.CourseName</td>
@@ -102,7 +102,7 @@
         }
         else if (activeTab == "registrations")
         {
-            <div class="card shadow-sm custom-card">
+            <div class="card shadow-sm user-list-card">
                 <div class="card-body">
                     <div class="d-flex justify-content-end mb-4">
                         <div class="input-group search-box">
@@ -121,7 +121,7 @@
                     else
                     {
                         <div class="table-responsive">
-                            <table class="table table-hover management-table">
+                            <table class="table table-hover user-table">
                                 <thead class="table-light">
                                     <tr>
                                         <th>Học viên</th>
@@ -134,7 +134,7 @@
                                 <tbody>
                                     @foreach (var reg in FilteredRegistrations)
                                     {
-                                        <tr class="table-row">
+                                        <tr class="user-row">
                                             <td>@reg.StudentFullName</td>
                                             <td>@reg.CourseClassName</td>
                                             <td>@reg.RegisteredAt.ToString("dd/MM/yyyy")</td>
@@ -187,13 +187,13 @@
                         </div>
                         <div class="row g-3">
                             <div class="col-md-12 form-group">
-                                <label class="form-label"><i class="fas fa-signature me-2"></i>Tên lớp:</label>
+                                <label class="form-label"><i class="fas fa-signature me-2 icon-label"></i>Tên lớp:</label>
                                 <InputText class="form-control" @bind-Value="EditingClass.Name" />
                                 <ValidationMessage For="@(() => EditingClass.Name)" />
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-user-tie me-2"></i>Huấn luyện viên:</label>
+                                <label class="form-label"><i class="fas fa-user-tie me-2 icon-label"></i>Huấn luyện viên:</label>
                                 <InputSelect class="form-select" @bind-Value="EditingClass.CoachId">
                                     <option value="@Guid.Empty">-- Chọn huấn luyện viên --</option>
                                     @if (_allCoaches != null)
@@ -208,7 +208,7 @@
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-book me-2"></i>Khóa học:</label>
+                                <label class="form-label"><i class="fas fa-book me-2 icon-label"></i>Khóa học:</label>
                                 <InputSelect class="form-select" @bind-Value="EditingClass.CourseId">
                                     <option value="0">-- Chọn khóa học --</option>
                                     @if (_allCourses != null)
@@ -223,13 +223,13 @@
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-users me-2"></i>Sức chứa:</label>
+                                <label class="form-label"><i class="fas fa-users me-2 icon-label"></i>Sức chứa:</label>
                                 <InputNumber class="form-control" @bind-Value="EditingClass.Capacity" />
                                 <ValidationMessage For="@(() => EditingClass.Capacity)" />
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-info-circle me-2"></i>Trạng thái:</label>
+                                <label class="form-label"><i class="fas fa-info-circle me-2 icon-label"></i>Trạng thái:</label>
                                 <InputSelect class="form-select" @bind-Value="EditingClass.Status">
                                     <option value="Scheduled">Lên lịch</option>
                                     <option value="Ongoing">Đang diễn ra</option>
@@ -240,28 +240,28 @@
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-calendar-plus me-2"></i>Bắt đầu ĐK:</label>
+                                <label class="form-label"><i class="fas fa-calendar-plus me-2 icon-label"></i>Bắt đầu ĐK:</label>
                                 <InputDate class="form-control" @bind-Value="EditingClass.RegistrationStart" />
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-calendar-times me-2"></i>Kết thúc ĐK:</label>
+                                <label class="form-label"><i class="fas fa-calendar-times me-2 icon-label"></i>Kết thúc ĐK:</label>
                                 <InputDate class="form-control" @bind-Value="EditingClass.RegistrationEnd" />
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-calendar-check me-2"></i>Ngày bắt đầu lớp:</label>
+                                <label class="form-label"><i class="fas fa-calendar-check me-2 icon-label"></i>Ngày bắt đầu lớp:</label>
                                 <InputDate class="form-control" @bind-Value="EditingClass.StartDate" />
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-calendar-minus me-2"></i>Ngày kết thúc lớp:</label>
+                                <label class="form-label"><i class="fas fa-calendar-minus me-2 icon-label"></i>Ngày kết thúc lớp:</label>
                                 <InputDate class="form-control" @bind-Value="EditingClass.EndDate" />
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-calendar-day me-2"></i>Số buổi/tuần:</label>
+                                <label class="form-label"><i class="fas fa-calendar-day me-2 icon-label"></i>Số buổi/tuần:</label>
                                 <InputNumber class="form-control" @bind-Value="EditingClass.SessionsPerWeek" />
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-clock me-2"></i>Giờ học (vd: 18:00-20:00):</label>
+                                <label class="form-label"><i class="fas fa-clock me-2 icon-label"></i>Giờ học (vd: 18:00-20:00):</label>
                                 <InputText class="form-control" @bind-Value="EditingClass.TimeSlot" />
                             </div>
                         </div>
@@ -478,163 +478,201 @@
         _ => "Không xác định"
     };
 }
-
 <style>
-    .management-container {
-        padding: 20px;
-        background-color: #f8f9fa;
+    .user-management-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 15px;
+        background-color: #f5f7fa;
         min-height: 100vh;
     }
 
     .header {
         text-align: center;
-        margin-bottom: 40px;
-        color: #343a40;
+        margin-bottom: 20px;
+        color: #0d47a1;
     }
 
     .header-icon {
-        font-size: 3em;
-        color: #007bff;
+        font-size: 2.5em;
+        color: #1976d2;
+        margin-bottom: 5px;
     }
 
     .header-title {
-        font-size: 2.5em;
+        font-size: 1.75em;
         font-weight: bold;
-        margin-top: 10px;
+        margin-bottom: 5px;
     }
 
     .header-subtitle {
         font-size: 1em;
-        color: #6c757d;
+        color: #616161;
     }
 
-    .management-pills .nav-link {
-        font-size: 1.1em;
-        font-weight: 500;
-        color: #495057;
-        border-radius: 8px;
-        transition: all 0.3s ease;
-    }
-
-        .management-pills .nav-link.active {
-            background-color: #007bff;
-            color: white;
-            transform: translateY(-2px);
-        }
-
-    .custom-card {
-        border: none;
-        border-radius: 12px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-    }
-
-    .btn-icon {
+    .user-management-content {
         display: flex;
-        align-items: center;
-        gap: 8px;
+        width: 100%;
+        max-width: 1100px;
+        gap: 15px;
     }
 
-    .search-box {
-        max-width: 350px;
+    .filter-sidebar {
+        flex: 0 0 200px;
+        background-color: #fff;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        padding: 15px;
+        height: fit-content;
+        position: sticky;
+        top: 15px;
     }
 
-        .search-box .form-control {
-            border-top-left-radius: 0;
-            border-bottom-left-radius: 0;
+    .main-table-section {
+        flex: 1;
+        margin-left: 0;
+    }
+
+    .card {
+        border-radius: 10px;
+        border: 1px solid #e0e0e0;
+    }
+
+    .card-header {
+        background-color: #e3f2fd;
+        border-bottom: 1px solid #b3e5fc;
+        font-weight: 600;
+        color: #212121;
+        padding: 0.75rem 1.25rem;
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+    }
+
+    .filter-group label {
+        font-weight: 500;
+        color: #424242;
+        font-size: 0.9em;
+        margin-bottom: 5px;
+    }
+
+    .icon-label {
+        margin-right: 5px;
+        color: #1976d2;
+    }
+
+    .form-control, .form-select {
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-size: 0.9em;
+        border: 1px solid #ccc;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #1976d2;
+            box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.25);
         }
 
-        .search-box .input-group-text {
-            border-top-right-radius: 0;
-            border-bottom-right-radius: 0;
-            background-color: #e9ecef;
-            border-color: #ced4da;
+    .form-check-label {
+        font-weight: normal;
+        color: #424242;
+        font-size: 0.9em;
+    }
+
+    .user-list-card {
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .user-table th {
+        background-color: #eceff1;
+        color: #455a64;
+        font-weight: 600;
+        font-size: 0.9em;
+        padding: 0.75rem 1rem;
+    }
+
+    .user-table td {
+        vertical-align: middle;
+        padding: 8px 1rem;
+        font-size: 0.9em;
+    }
+
+    .icon-table-header {
+        margin-right: 5px;
+        color: #1976d2;
+    }
+
+    .user-row.active-row {
+        background-color: #e8f5e9;
+    }
+
+    .user-row:hover {
+        background-color: #f0f4f7;
+        cursor: pointer;
+    }
+
+    .btn-group-actions {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        font-size: 0.85em;
+        padding: 6px 10px;
+    }
+
+    .btn-info {
+        background-color: #03a9f4;
+        border-color: #03a9f4;
+    }
+
+        .btn-info:hover {
+            background-color: #039be5;
+            border-color: #039be5;
         }
+
+    .btn-danger {
+        background-color: #ef5350;
+        border-color: #ef5350;
+    }
+
+        .btn-danger:hover {
+            background-color: #e53935;
+            border-color: #e53935;
+        }
+
+    .btn-success {
+        background-color: #66bb6a;
+        border-color: #66bb6a;
+    }
+
+        .btn-success:hover {
+            background-color: #43a047;
+            border-color: #43a047;
+        }
+
+    .form-add-user {
+        max-width: 400px;
+        margin: 15px auto 0 auto;
+    }
+
+        .form-add-user .form-group {
+            margin-bottom: 1rem;
+        }
+
+    .validation-summary-container {
+        margin-bottom: 10px;
+    }
 
     .loading-indicator {
-        text-align: center;
-        padding: 50px 0;
+        margin-top: 30px;
+        color: #1e88e5;
     }
 
-    .management-table th {
-        font-weight: 600;
-        color: #495057;
-        background-color: #f1f3f5;
-        border-bottom: 2px solid #e9ecef;
-    }
-
-    .management-table td {
-        vertical-align: middle;
-    }
-
-    .table-row {
-        transition: background-color 0.3s ease;
-    }
-
-        .table-row:hover {
-            background-color: #f8f9fa;
-        }
-
-    .btn-group-actions .btn {
-        padding: 8px 12px;
-        font-size: 0.9rem;
-    }
-
-    .btn-group-actions .btn-info {
-        background-color: #17a2b8;
-        border-color: #17a2b8;
-    }
-
-        .btn-group-actions .btn-info:hover {
-            background-color: #138496;
-            border-color: #138496;
-        }
-
-    .modal-backdrop.show {
-        opacity: 0.5;
-    }
-
-    .modal.show {
-        transition: transform 0.3s ease-out;
-        transform: scale(1);
-    }
-
-    .modal-content {
-        border-radius: 12px;
-        animation: fadeInScale 0.3s ease-out;
-    }
-
-    .modal-header {
-        border-bottom: none;
-        padding-bottom: 0;
-    }
-
-    .modal-body {
-        padding-top: 0;
-    }
-
-    .modal-footer {
-        border-top: none;
-        padding-top: 0;
-    }
-
-    .form-group {
-        margin-bottom: 1rem;
-    }
-
-        .form-group .form-label {
-            font-weight: 500;
-            color: #495057;
-        }
-
-    @@keyframes fadeInScale {
-        from {
-            opacity: 0;
-            transform: scale(0.95);
-        }
-
-        to {
-            opacity: 1;
-            transform: scale(1);
-        }
+    .alert {
+        font-size: 0.9em;
+        padding: 10px 15px;
     }
 </style>
