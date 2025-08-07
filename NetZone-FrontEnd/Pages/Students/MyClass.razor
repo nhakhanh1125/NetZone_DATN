@@ -1,0 +1,221 @@
+﻿@page "/my-classes"
+@attribute [Authorize(Roles = "Student")]
+
+@using NETZONE_Shared.DTOs
+@using NetZone_FrontEnd.Pages.Profile
+@inject HttpClient Http
+@inject NavigationManager Navigation
+<ProfileNav />
+<PageTitle>Các lớp học của tôi</PageTitle>
+
+<style>
+
+    /* Custom styles for My Classes page */
+    .page-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 40px;
+        position: relative;
+        padding-bottom: 20px;
+    }
+
+        .page-header .icon {
+            font-size: 3rem;
+            color: #0097a7;
+            margin-bottom: 10px;
+        }
+
+        .page-header h3 {
+            font-weight: 700;
+            color: #004d40;
+        }
+
+        .page-header p {
+            color: #666;
+        }
+
+        .page-header::after {
+            content: '';
+            width: 80px;
+            height: 4px;
+            background-color: #b2ebf2;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 2px;
+        }
+
+    .card-clickable {
+        cursor: pointer;
+        transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        border-radius: 12px;
+        border: 1px solid #e0f7fa;
+    }
+
+        .card-clickable:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
+        }
+
+    .card-img-top {
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+    }
+
+    .card-title {
+        color: #006064;
+        font-weight: 600;
+    }
+
+    .card-text strong {
+        color: #004d40;
+    }
+
+    .status-badge {
+        font-size: 0.9em;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 20px;
+    }
+
+    .btn-success, .btn-secondary {
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.2s ease-in-out;
+    }
+</style>
+
+<div class="container my-5">
+    <div class="page-header">
+        <i class="fas fa-chalkboard-teacher icon"></i>
+        <h3>Các Lớp Học Của Tôi</h3>
+        <p class="text-secondary">Dưới đây là danh sách tất cả các lớp học bạn đã đăng ký tại NetZone. Hãy theo dõi tiến độ học tập của mình!</p>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center mt-5">
+            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+            <p class="mt-3 text-secondary">Đang tải danh sách lớp học...</p>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger text-center shadow-sm">
+            <i class="fas fa-exclamation-triangle me-2"></i> @errorMessage
+        </div>
+    }
+    else if (myClasses == null || !myClasses.Any())
+    {
+        <div class="alert alert-info text-center shadow-sm">
+            <i class="fas fa-info-circle me-2"></i> Bạn chưa đăng ký lớp học nào. Hãy <a href="/courses" class="alert-link fw-bold">khám phá các khóa học</a> của chúng tôi để bắt đầu!
+        </div>
+    }
+    else
+    {
+        <div class="row justify-content-center">
+            @foreach (var classItem in myClasses)
+            {
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm card-clickable" @onclick="() => NavigateToDetails(classItem.CourseClassId)">
+                        <img src="@(string.IsNullOrEmpty(classItem.CourseImageUrl) ? "https://placehold.co/600x400/b2ebf2/006064?text=Lớp+học+của+tôi" : classItem.CourseImageUrl)"
+                             class="card-img-top"
+                             alt="Hình ảnh khóa học @classItem.CourseName"
+                             style="height: 200px; object-fit: cover;">
+
+                        <div class="card-body d-flex flex-column text-start">
+                            <h5 class="card-title">@classItem.CourseClassName</h5>
+                            <p class="card-text text-muted">@classItem.CourseName</p>
+                            <p class="card-text"><strong>HLV:</strong> @classItem.CoachName</p>
+
+                            <div class="mt-auto">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="text-secondary">Trạng thái:</span>
+                                    <span class="badge status-badge @GetStatusBadgeClass(classItem.Status)">
+                                        @TranslateStatus(classItem.Status)
+                                    </span>
+                                </div>
+
+                                @if (classItem.Status == "Completed")
+                                {
+                                    <a href="/courses/@classItem.CourseId/review" class="btn btn-success w-100" @onclick:stopPropagation="true">
+                                        <span class="oi oi-star me-2"></span>Đánh giá khóa học
+                                    </a>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-secondary w-100" disabled @onclick:stopPropagation="true">Chưa thể đánh giá</button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<StudentClassDto>? myClasses;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            myClasses = await Http.GetFromJsonAsync<List<StudentClassDto>>("api/CourseClasses/my-classes");
+        }
+        catch (System.Net.Http.HttpRequestException ex)
+        {
+            if (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized || ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                Navigation.NavigateTo("/login");
+            }
+            else
+            {
+                errorMessage = $"Lỗi kết nối đến máy chủ: {ex.Message}";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Đã xảy ra lỗi không mong muốn: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void NavigateToDetails(int classId)
+    {
+        Navigation.NavigateTo($"/my-classes/{classId}");
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Completed" => "bg-success",
+            "Ongoing" => "bg-primary",
+            "Scheduled" => "bg-info text-dark",
+            "Cancelled" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string TranslateStatus(string status)
+    {
+        return status switch
+        {
+            "Completed" => "Hoàn thành",
+            "Ongoing" => "Đang diễn ra",
+            "Scheduled" => "Lên lịch",
+            "Cancelled" => "Đã hủy",
+            _ => status
+        };
+    }
+}

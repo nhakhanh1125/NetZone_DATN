@@ -3,6 +3,7 @@
 
 @using NetZone_FrontEnd.Services
 @using NETZONE_Shared.DTOs
+@using Microsoft.AspNetCore.Components.Forms
 @inject INotificationService NotificationService
 @inject IJSRuntime JSRuntime
 
@@ -10,19 +11,23 @@
 
 <div class="send-notification-container">
     <div class="header">
-        <i class="fas fa-bullhorn header-icon"></i> @* Changed to Font Awesome megaphone icon *@
+        <i class="fas fa-bullhorn header-icon"></i>
         <h3 class="header-title">Gửi Thông Báo Mới</h3>
         <p class="header-subtitle">Soạn thảo và gửi thông báo đến các nhóm người dùng cụ thể trong hệ thống.</p>
     </div>
 
-    <div class="card shadow-sm send-notification-card">
+    <div class="card shadow-sm send-notification-form-container">
         <div class="card-body">
             <EditForm Model="@notificationModel" OnValidSubmit="HandleSendNotification">
                 <DataAnnotationsValidator />
 
+                <div class="validation-summary-container">
+                    <ValidationSummary />
+                </div>
+
                 <div class="mb-3 form-group">
                     <label for="targetRole" class="form-label">
-                        <i class="fas fa-users icon-label"></i> Gửi đến: @* Changed to Font Awesome users icon *@
+                        <i class="fas fa-users icon-label me-2"></i> Gửi đến:
                     </label>
                     <InputSelect id="targetRole" class="form-select" @bind-Value="notificationModel.TargetRole">
                         <option value="All">Tất cả người dùng</option>
@@ -34,7 +39,7 @@
 
                 <div class="mb-3 form-group">
                     <label for="title" class="form-label">
-                        <i class="fas fa-heading icon-label"></i> Tiêu đề: @* Changed to Font Awesome heading icon (or similar) *@
+                        <i class="fas fa-heading icon-label me-2"></i> Tiêu đề:
                     </label>
                     <InputText id="title" class="form-control" placeholder="Nhập tiêu đề thông báo" @bind-Value="notificationModel.Title" />
                     <ValidationMessage For="@(() => notificationModel.Title)" />
@@ -42,7 +47,7 @@
 
                 <div class="mb-3 form-group">
                     <label for="message" class="form-label">
-                        <i class="fas fa-edit icon-label"></i> Nội dung: @* Changed to Font Awesome edit/pencil icon *@
+                        <i class="fas fa-edit icon-label me-2"></i> Nội dung:
                     </label>
                     <InputTextArea id="message" class="form-control" placeholder="Soạn nội dung thông báo chi tiết..." @bind-Value="notificationModel.Message" rows="5" />
                     <ValidationMessage For="@(() => notificationModel.Message)" />
@@ -56,7 +61,7 @@
                     }
                     else
                     {
-                        <i class="fas fa-paper-plane send-icon"></i> @* Changed to Font Awesome paper-plane icon *@
+                        <i class="fas fa-paper-plane send-icon me-2"></i>
                         <span>Gửi Thông Báo</span>
                     }
                 </button>
@@ -64,116 +69,142 @@
         </div>
     </div>
 </div>
-
 @code {
+
     private NotificationCreateDto notificationModel = new() { TargetRole = "All" };
+
     private bool isSending = false;
 
+
+
     private async Task HandleSendNotification()
+
     {
+
         isSending = true;
+
+
 
         var response = await NotificationService.SendNotificationAsync(notificationModel);
 
+
+
         if (response.IsSuccessStatusCode)
+
         {
+
             var result = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+
             await JSRuntime.InvokeVoidAsync("alert", result?["message"] ?? "Gửi thông báo thành công!");
+
             notificationModel = new() { TargetRole = "All" }; // Reset form
-        }
+
+        }
+
         else
+
         {
+
             var error = await response.Content.ReadAsStringAsync();
+
             await JSRuntime.InvokeVoidAsync("alert", $"Gửi thất bại: {error}");
+
         }
+
+
 
         isSending = false;
-    }
-}
 
+    }
+
+}
 <style>
+    
     .send-notification-container {
         display: flex;
         flex-direction: column;
         align-items: center;
-        padding: 20px;
-        background-color: #e0f2f7; /* Light blue background as in image */
+        padding: 15px;
+        background-color: #f5f7fa; /* Màu nền đồng nhất */
         min-height: 100vh;
     }
 
     .header {
         text-align: center;
-        margin-bottom: 30px;
-        color: #2196f3; /* Blue color for header text */
+        margin-bottom: 20px; /* Khoảng cách dưới đồng nhất */
+        color: #0d47a1;
     }
 
     .header-icon {
-        font-size: 3em; /* Larger icon */
-        color: #2196f3;
-        margin-bottom: 10px;
+        font-size: 2.5em; /* Kích thước icon đồng nhất */
+        color: #1976d2;
+        margin-bottom: 5px;
     }
 
     .header-title {
-        font-size: 2em;
+        font-size: 1.75em; /* Kích thước tiêu đề đồng nhất */
         font-weight: bold;
         margin-bottom: 5px;
     }
 
     .header-subtitle {
-        font-size: 1.1em;
-        color: #666;
+        font-size: 1em;
+        color: #616161;
     }
 
-    .send-notification-card {
+    .send-notification-form-container {
         width: 100%;
-        max-width: 700px; /* Adjust max-width as needed */
-        border-radius: 15px; /* Rounded corners for the card */
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); /* Softer shadow */
+        max-width: 700px;
+        border-radius: 10px; /* Bo góc đồng nhất */
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); /* Đổ bóng đồng nhất */
+        margin: 15px auto 0 auto; /* Đã được căn giữa */
     }
 
     .form-group {
-        margin-bottom: 20px;
+        margin-bottom: 1.5rem;
     }
 
     .form-label {
-        font-weight: bold;
-        color: #333;
+        font-weight: 500; /* Font weight đồng nhất */
+        color: #424242;
+        font-size: 0.9em;
         display: flex;
         align-items: center;
-        margin-bottom: 8px;
+        margin-bottom: 5px;
     }
 
     .icon-label {
         margin-right: 8px;
-        color: #2196f3; /* Blue color for icons */
+        color: #1976d2;
     }
 
     .form-control, .form-select {
-        border-radius: 8px;
-        padding: 10px 15px;
-        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-size: 0.9em;
+        border: 1px solid #ccc;
     }
 
         .form-control:focus, .form-select:focus {
-            border-color: #2196f3;
-            box-shadow: 0 0 0 0.25rem rgba(33, 150, 243, 0.25);
+            border-color: #1976d2;
+            box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.25);
         }
 
     .send-button {
         width: 100%;
-        padding: 12px;
-        font-size: 1.1em;
-        border-radius: 8px;
-        background-color: #2196f3; /* Blue button */
-        border-color: #2196f3;
+        padding: 10px;
+        font-size: 1em;
+        border-radius: 6px;
+        background-color: #1976d2; /* Màu nút đồng nhất */
+        border-color: #1976d2;
         display: flex;
         justify-content: center;
         align-items: center;
     }
 
         .send-button:hover {
-            background-color: #1976d2; /* Darker blue on hover */
-            border-color: #1976d2;
+            background-color: #1565c0; /* Màu hover đồng nhất */
+            border-color: #1565c0;
         }
 
     .send-icon {
@@ -182,5 +213,9 @@
 
     .spinner-border {
         margin-right: 8px;
+    }
+
+    .validation-summary-container {
+        margin-bottom: 15px;
     }
 </style>

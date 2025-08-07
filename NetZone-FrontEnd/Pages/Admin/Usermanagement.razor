@@ -7,270 +7,170 @@
 @using NETZONE_Shared.Models
 @using NETZONE_Shared.DTOs
 @using System.Security.Claims
+@using System.Timers
+@using System.Net.Http.Json
+@using Microsoft.AspNetCore.Components.Forms
 
-<style>
-    /* Custom styles for a cleaner look, inspired by the image */
-    .user-management-container {
-        display: flex;
-        gap: 20px;
-        padding: 20px;
-        background-color: #f8f9fa;
-        min-height: calc(100vh - 56px); /* Adjust based on header/footer height */
-    }
-
-    .sidebar {
-        flex: 0 0 250px; /* Fixed width sidebar */
-        background-color: #fff;
-        border-radius: 8px;
-        box-shadow: 0 0 15px rgba(0, 0, 0, 0.05);
-        padding: 20px;
-    }
-
-    .main-content {
-        flex: 1;
-        background-color: #fff;
-        border-radius: 8px;
-        box-shadow: 0 0 15px rgba(0, 0, 0, 0.05);
-        padding: 20px;
-    }
-
-    .sidebar h5 {
-        margin-bottom: 20px;
-        color: #343a40;
-        font-weight: 600;
-    }
-
-    .filter-group label {
-        display: block;
-        margin-bottom: 5px;
-        font-weight: 500;
-        color: #555;
-    }
-
-    .filter-group .form-control,
-    .filter-group .form-select {
-        border-radius: 5px;
-        border-color: #dee2e6;
-    }
-
-    .filter-group .form-check-label {
-        font-weight: normal;
-        color: #343a40;
-    }
-
-    .user-table th {
-        background-color: #e9ecef;
-        color: #495057;
-        font-weight: 600;
-        vertical-align: middle;
-    }
-
-    .user-table td {
-        vertical-align: middle;
-        padding: 12px 8px;
-    }
-
-    .user-row.active-row {
-        background-color: #e6ffe6; /* Light green for active user, similar to the image */
-    }
-
-    .user-row:hover {
-        background-color: #f1f1f1;
-    }
-
-    .table-responsive {
-        margin-top: 20px;
-    }
-
-    .btn-group-actions {
-        display: flex;
-        gap: 5px;
-        flex-wrap: wrap; /* Allow wrapping on smaller screens */
-    }
-
-    .search-filter-section {
-        display: flex;
-        gap: 10px;
-        margin-bottom: 20px;
-        align-items: flex-end; /* Align buttons and inputs at the bottom */
-    }
-
-        .search-filter-section .form-control,
-        .search-filter-section .form-select {
-            flex: 1; /* Allow inputs to grow */
-        }
-
-        .search-filter-section .btn {
-            flex-shrink: 0; /* Prevent buttons from shrinking */
-        }
-
-    .form-add-user .card-header {
-        background-color: #007bff;
-        color: white;
-        font-weight: 600;
-    }
-
-    .form-add-user .card-body {
-        padding: 25px;
-    }
-
-    .form-add-user .form-label {
-        font-weight: 500;
-        color: #495057;
-        margin-bottom: 5px;
-    }
-
-    .form-add-user .form-control,
-    .form-add-user .form-select {
-        border-radius: 5px;
-        border-color: #ced4da;
-    }
-
-    .form-add-user .btn-group {
-        margin-top: 20px;
-    }
-</style>
+<PageTitle>Quản Lý Người Dùng</PageTitle>
 
 <div class="user-management-container">
-    <div class="sidebar">
-        <h5><i class="bi bi-person-fill me-2"></i>Người dùng</h5>
-
-        <div class="mb-3 filter-group">
-            <label for="searchBranch" class="form-label">Chọn chi nhánh</label>
-            <select id="searchBranch" class="form-select">
-                <option value="">Tất cả chi nhánh</option>
-            </select>
-        </div>
-
-        <div class="mb-3 filter-group">
-            <label for="selectRole" class="form-label">Vai trò</label>
-            <select id="selectRole" class="form-select" @bind="selectedRoleName">
-                <option value="">Tất cả vai trò</option>
-                <option value="Admin">Quản trị viên</option>
-                <option value="Coach">Huấn luyện viên</option>
-                <option value="Student">Học viên</option>
-                <option value="Employee">Nhân viên</option>
-            </select>
-        </div>
-
-        <div class="mb-3 filter-group">
-            <label class="form-label">Trạng thái</label>
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="statusFilter" id="statusAll" value="" @onchange="() => { /* Add logic for status filter if needed */ }" checked>
-                <label class="form-check-label" for="statusAll">Tất cả</label>
-            </div>
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="statusFilter" id="statusActive" value="true" @onchange="() => { /* Add logic for status filter if needed */ }">
-                <label class="form-check-label" for="statusActive">Đang hoạt động</label>
-            </div>
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="statusFilter" id="statusInactive" value="false" @onchange="() => { /* Add logic for status filter if needed */ }">
-                <label class="form-check-label" for="statusInactive">Ngừng hoạt động</label>
-            </div>
-        </div>
+    <div class="header">
+        <i class="fas fa-users-cog header-icon"></i>
+        <h3 class="header-title">Quản Lý Người Dùng</h3>
+        <p class="header-subtitle">Thực hiện các thao tác quản lý tài khoản người dùng trong hệ thống.</p>
     </div>
 
-    <div class="main-content">
-        <h3 class="mb-4">Quản lý Người Dùng</h3>
+    <div class="user-management-content">
+        <div class="filter-sidebar card shadow-sm">
+            <div class="card-body">
+                <h5 class="mb-3"><i class="fas fa-filter me-2 icon-label"></i> Bộ lọc</h5>
 
-        <div class="search-filter-section">
-            <input type="text" @bind="searchKeyword" placeholder="Tìm kiếm theo tên hoặc email..." class="form-control me-2" />
-            <button class="btn btn-primary" @onclick="SearchUsers"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
-            <button class="btn btn-success" @onclick="ShowAddUserForm"><i class="bi bi-plus-circle me-1"></i>➕Thêm người dùng</button>
+                <div class="mb-3 filter-group">
+                    <label for="selectRole" class="form-label"><i class="fas fa-user-tag me-2 icon-label"></i> Vai trò</label>
+                    <select id="selectRole" class="form-select" @bind="selectedRoleName">
+                        <option value="">Tất cả vai trò</option>
+                        <option value="Admin">Quản trị viên</option>
+                        <option value="Coach">Huấn luyện viên</option>
+                        <option value="Student">Học viên</option>
+                        <option value="Employee">Nhân viên</option>
+                    </select>
+                </div>
+
+                <div class="mb-3 filter-group">
+                    <label class="form-label"><i class="fas fa-user-check me-2 icon-label"></i> Trạng thái</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="statusFilter" id="statusAll" value="all"
+                               @onchange="OnStatusFilterChange" checked="@(statusFilter == "all")" />
+                        <label class="form-check-label" for="statusAll">Tất cả</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="statusFilter" id="statusActive" value="true"
+                               @onchange="OnStatusFilterChange" checked="@(statusFilter == "true")" />
+                        <label class="form-check-label" for="statusActive">Đang hoạt động</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="statusFilter" id="statusInactive" value="false"
+                               @onchange="OnStatusFilterChange" checked="@(statusFilter == "false")" />
+                        <label class="form-check-label" for="statusInactive">Ngừng hoạt động</label>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        @if (users == null)
-        {
-            <p class="text-info"><em><i class="bi bi-hourglass-split me-2"></i>Đang tải dữ liệu...</em></p>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="table table-hover user-table">
-                    <thead>
-                        <tr>
-                            <th style="width: 5%;">Avatar</th>
-                            <th>Tên đăng nhập</th>
-                            <th>Tên người dùng</th>
-                            <th>Điện thoại</th>
-                            <th>Mã nhân viên</th>
-                            <th>Trạng thái</th>
-                            <th style="width: 20%;">Hành động</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var user in users.Where(u => u.Id != _currentUserId))
-                        {
-                            <tr class="user-row @(user.IsActive ? "active-row" : "")">
-                                <td>
-                                    <img src="@(string.IsNullOrEmpty(user.AvatarUrl) ? "/images/default-avatar.png" : (Http.BaseAddress + user.AvatarUrl.TrimStart('/')))"
-                                         class="rounded-circle"
-                                         style="width: 40px; height: 40px; object-fit: cover; border: 1px solid #ddd;"
-                                         alt="Avatar" />
-                                </td>
-                                <td>@user.Email</td>
-                                <td>@user.FullName</td>
-                                <td>@user.PhoneNumber</td>
-                                <td>@user.StaffCode</td>
-                                <td>
-                                    <span class="badge @(user.IsActive ? "bg-success" : "bg-danger")">
-                                        @(user.IsActive ? "Hoạt động" : "Dừng hoạt động")
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="btn-group-actions">
-                                        <button class="btn btn-sm btn-info" @onclick="() => ViewUserDetails(user.Id)">
-                                            <i class="bi bi-eye-fill"></i> Xem chi tiết
-                                        </button>
-
-                                        @if (user.IsActive)
-                                        {
-                                            <button class="btn btn-sm btn-danger" @onclick="() => DeactivateUser(user.Id)">
-                                                <i class="bi bi-person-slash"></i> BAN tài khoản
-                                            </button>
-                                        }
-                                        else
-                                        {
-                                            <button class="btn btn-sm btn-success" @onclick="() => ActivateUser(user.Id)">
-                                                <i class="bi bi-arrow-counterclockwise"></i> Khôi phục
-                                            </button>
-                                        }
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-
-
-        @if (showForm)
-        {
-            <div class="card mt-4 form-add-user">
-                <div class="card-header">
-                    <h5><i class="bi bi-person-plus-fill me-2"></i>Thêm người dùng mới</h5>
+        <div class="main-table-section">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="w-100 me-2">
+                    <input type="text" @bind-value="searchKeyword" placeholder="Tìm kiếm theo tên hoặc email..." class="form-control" />
                 </div>
-                <div class="card-body">
-                    <EditForm Model="editingUser" OnValidSubmit="SaveUser">
-                        <DataAnnotationsValidator />
-                        <ValidationSummary />
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary" @onclick="SearchUsers"><i class="fas fa-search me-1"></i> Tìm kiếm</button>
+                    <button class="btn btn-success" @onclick="ShowAddUserForm"><i class="fas fa-user-plus me-1"></i> Thêm người dùng</button>
+                </div>
+            </div>
 
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="fullName" class="form-label">Họ tên:</label>
+            @if (users == null)
+            {
+                <div class="loading-indicator mt-5">
+                    <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+                    <p class="mt-2 text-muted">Đang tải dữ liệu...</p>
+                </div>
+            }
+            else
+            {
+                <div class="card shadow-sm user-list-card">
+                    <div class="card-body p-0 table-responsive">
+                        @if (!users.Any(u => u.Id != _currentUserId))
+                        {
+                            <div class="alert alert-info m-3"><i class="fas fa-info-circle me-2"></i>Không tìm thấy người dùng nào phù hợp.</div>
+                        }
+                        else
+                        {
+                            <table class="table table-hover user-table mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 5%;"><i class="fas fa-image icon-table-header"></i></th>
+                                        <th><i class="fas fa-id-card icon-table-header"></i> Tên đăng nhập</th>
+                                        <th><i class="fas fa-user icon-table-header"></i> Tên người dùng</th>
+                                        <th><i class="fas fa-user-tag icon-table-header"></i> Vai trò</th>
+                                        <th><i class="fas fa-phone icon-table-header"></i> Điện thoại</th>
+                                        <th><i class="fas fa-check-circle icon-table-header"></i> Trạng thái</th>
+                                        <th style="width: 20%;">Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var user in users.Where(u => u.Id != _currentUserId))
+                                    {
+                                        <tr class="user-row @(user.IsActive ? "active-row" : "")">
+                                            <td>
+                                                <img src="@(string.IsNullOrEmpty(user.AvatarUrl) ? "/images/default-avatar.png" : (Http.BaseAddress + user.AvatarUrl.TrimStart('/')))"
+                                                     class="rounded-circle"
+                                                     style="width: 40px; height: 40px; object-fit: cover; border: 1px solid #ddd;"
+                                                     alt="Avatar" />
+                                            </td>
+                                            <td>@user.Email</td>
+                                            <td>@user.FullName</td>
+                                            <td>@RoleNameInVietnamese(user.RoleName)</td>
+                                            <td>@user.PhoneNumber</td>
+                                            <td>
+                                                <span class="badge @(user.IsActive ? "bg-success" : "bg-danger")">
+                                                    @(user.IsActive ? "Hoạt động" : "Dừng hoạt động")
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group-actions">
+                                                    <button class="btn btn-sm btn-info" @onclick="() => ViewUserDetails(user.Id)">
+                                                        <i class="fas fa-eye"></i> Chi tiết
+                                                    </button>
+                                                    @if (user.IsActive)
+                                                    {
+                                                        <button class="btn btn-sm btn-danger" @onclick="() => DeactivateUser(user.Id)">
+                                                            <i class="fas fa-ban"></i> BAN
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button class="btn btn-sm btn-success" @onclick="() => ActivateUser(user.Id)">
+                                                            <i class="fas fa-undo"></i> Khôi phục
+                                                        </button>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (showForm)
+            {
+                <div class="card mt-4 form-add-user shadow-sm">
+                    <div class="card-header">
+                        <h5><i class="fas fa-user-plus me-2"></i>Thêm người dùng mới</h5>
+                    </div>
+                    <div class="card-body">
+                        <EditForm Model="editingUser" OnValidSubmit="SaveUser">
+                            <DataAnnotationsValidator />
+                            <div class="validation-summary-container">
+                                <ValidationSummary />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="fullName" class="form-label"><i class="fas fa-user me-2 icon-label"></i>Họ tên:</label>
                                 <InputText id="fullName" class="form-control" @bind-Value="editingUser.FullName" />
                             </div>
-                            <div class="col-md-6">
-                                <label for="email" class="form-label">Email:</label>
+                            <div class="form-group">
+                                <label for="email" class="form-label"><i class="fas fa-envelope me-2 icon-label"></i>Email:</label>
                                 <InputText id="email" class="form-control" @bind-Value="editingUser.Email" />
                             </div>
-                            <div class="col-md-6">
-                                <label for="password" class="form-label">Mật khẩu:</label>
+                            <div class="form-group">
+                                <label for="password" class="form-label"><i class="fas fa-key me-2 icon-label"></i>Mật khẩu:</label>
                                 <InputText id="password" class="form-control" @bind-Value="editingUser.Password" type="password" />
                             </div>
-                            <div class="col-md-6">
-                                <label for="gender" class="form-label">Giới tính:</label>
+                            <div class="form-group">
+                                <label for="gender" class="form-label"><i class="fas fa-venus-mars me-2 icon-label"></i>Giới tính:</label>
                                 <select id="gender" class="form-select" @bind="editingUser.Gender">
                                     <option value="">-- Chọn giới tính --</option>
                                     <option value="Nam">Nam</option>
@@ -278,21 +178,20 @@
                                     <option value="Khác">Khác</option>
                                 </select>
                             </div>
-                            <div class="col-md-6">
-                                <label for="phoneNumber" class="form-label">Số điện thoại:</label>
+                            <div class="form-group">
+                                <label for="phoneNumber" class="form-label"><i class="fas fa-phone me-2 icon-label"></i>Số điện thoại:</label>
                                 <InputText id="phoneNumber" class="form-control" @bind-Value="editingUser.PhoneNumber" />
                             </div>
-                            <div class="col-md-6">
-                                <label for="address" class="form-label">Địa chỉ:</label>
+                            <div class="form-group">
+                                <label for="address" class="form-label"><i class="fas fa-map-marker-alt me-2 icon-label"></i>Địa chỉ:</label>
                                 <InputText id="address" class="form-control" @bind-Value="editingUser.Address" />
                             </div>
-                            <div class="col-md-6">
-                                <label for="dateOfBirth" class="form-label">Ngày sinh:</label>
+                            <div class="form-group">
+                                <label for="dateOfBirth" class="form-label"><i class="fas fa-calendar-alt me-2 icon-label"></i>Ngày sinh:</label>
                                 <InputDate id="dateOfBirth" class="form-control" @bind-Value="editingUser.DateOfBirth" />
                             </div>
-                            
-                            <div class="col-md-6">
-                                <label for="roleName" class="form-label">Vai trò:</label>
+                            <div class="form-group">
+                                <label for="roleName" class="form-label"><i class="fas fa-user-tag me-2 icon-label"></i>Vai trò:</label>
                                 <select id="roleName" class="form-select" @bind="editingUser.RoleName">
                                     <option value="Admin">Quản trị viên</option>
                                     <option value="Coach">Huấn luyện viên</option>
@@ -300,23 +199,24 @@
                                     <option value="Employee">Nhân viên</option>
                                 </select>
                             </div>
-                        </div>
 
-                        <div class="btn-group mt-4">
-                            <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Lưu</button>
-                            <button class="btn btn-secondary ms-2" type="button" @onclick="CancelAdd"><i class="bi bi-x-circle me-1"></i>Hủy</button>
-                        </div>
-                    </EditForm>
+                            <div class="btn-group-actions mt-4">
+                                <button class="btn btn-primary" type="submit"><i class="fas fa-save me-1"></i>Lưu</button>
+                                <button class="btn btn-secondary ms-2" type="button" @onclick="CancelAdd"><i class="fas fa-times me-1"></i>Hủy</button>
+                            </div>
+                        </EditForm>
+                    </div>
                 </div>
-            </div>
-        }
+            }
+        </div>
     </div>
 </div>
 
 @code {
-    private List<UserDto> users;
-    private string searchKeyword;
+    private List<UserDto>? users;
+    private string searchKeyword = string.Empty;
     private string selectedRoleName = string.Empty;
+    private string statusFilter = "all";
     private bool showForm = false;
     private UserDto editingUser = new();
     private Guid _currentUserId;
@@ -325,50 +225,88 @@
     {
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;
-        if (user.Identity.IsAuthenticated)
+        if (user.Identity?.IsAuthenticated == true)
         {
-            _currentUserId = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier));
+            _currentUserId = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
         }
         await SearchUsers();
     }
 
     private async Task SearchUsers()
     {
-        var url = $"api/UserManagement/search?keyword={searchKeyword}&roleName={selectedRoleName}";
-        users = await Http.GetFromJsonAsync<List<UserDto>>(url);
+        users = null;
+        StateHasChanged();
+
+        try
+        {
+            var url = $"api/UserManagement/search?keyword={searchKeyword}&roleName={selectedRoleName}&status={statusFilter}";
+            users = await Http.GetFromJsonAsync<List<UserDto>>(url);
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Lỗi tải dữ liệu người dùng: {ex.Message}");
+            users = new List<UserDto>();
+        }
+    }
+    
+    private async Task HandleFilterChange()
+    {
+        await SearchUsers();
+    }
+    
+    private async Task OnStatusFilterChange(ChangeEventArgs e)
+    {
+        statusFilter = e.Value?.ToString() ?? "all";
+        await SearchUsers();
     }
 
-    // << THAY ĐỔI: Chuyển sang điều hướng, không còn form sửa >>
     private void ViewUserDetails(Guid userId)
     {
         NavManager.NavigateTo($"/admin/user-details/{userId}");
     }
 
-    // << THAY ĐỔI: Thêm hộp thoại xác nhận cho nút BAN >>
     private async Task DeactivateUser(Guid id)
     {
         var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc muốn BAN tài khoản này?");
         if (confirmed)
         {
-            await Http.PutAsync($"api/UserManagement/deactivate/{id}", null);
-            await SearchUsers(); // Tải lại danh sách
+            try
+            {
+                var response = await Http.PutAsync($"api/UserManagement/deactivate/{id}", null);
+                response.EnsureSuccessStatusCode();
+                await SearchUsers();
+            }
+            catch (Exception ex)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", $"Lỗi khi BAN tài khoản: {ex.Message}");
+            }
         }
     }
 
-    // << THÊM HÀM MỚI >>
     private async Task ActivateUser(Guid id)
     {
-        await Http.PutAsync($"api/UserManagement/activate/{id}", null);
-        await SearchUsers(); // Tải lại danh sách
+        try
+        {
+            var response = await Http.PutAsync($"api/UserManagement/activate/{id}", null);
+            response.EnsureSuccessStatusCode();
+            await SearchUsers();
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Lỗi khi khôi phục tài khoản: {ex.Message}");
+        }
     }
 
-    // Giữ nguyên các hàm cho form "Thêm người dùng"
     private void ShowAddUserForm()
     {
         editingUser = new UserDto();
         showForm = true;
     }
-
+    private async Task HandleRoleChange(ChangeEventArgs e)
+    {
+        selectedRoleName = e.Value?.ToString() ?? string.Empty;
+        await SearchUsers();
+    }
     private void CancelAdd()
     {
         editingUser = new();
@@ -377,8 +315,7 @@
 
     private async Task SaveUser()
     {
-        // Logic này giờ chỉ dùng để thêm mới
-        if (editingUser.Id == Guid.Empty)
+        try
         {
             var response = await Http.PostAsJsonAsync("api/UserManagement/add", editingUser);
             if (!response.IsSuccessStatusCode)
@@ -387,28 +324,237 @@
                 await JSRuntime.InvokeVoidAsync("alert", $"Lỗi khi thêm người dùng: {errors}");
                 return;
             }
+            showForm = false;
+            await SearchUsers();
         }
-        showForm = false;
-        await SearchUsers();
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Lỗi khi thêm người dùng: {ex.Message}");
+        }
     }
 
-    // Dummy UserDto for compilation if not already defined elsewhere
-    // In a real project, this would be in your NETZONE_Shared.DTOs namespace
+    private string RoleNameInVietnamese(string? englishRoleName)
+    {
+        return englishRoleName switch
+        {
+            "Admin" => "Quản trị viên",
+            "Coach" => "Huấn luyện viên",
+            "Student" => "Học viên",
+            "Employee" => "Nhân viên",
+            _ => "Chưa có vai trò"
+        };
+    }
+
     public class UserDto
     {
         public Guid Id { get; set; }
-        public string FullName { get; set; }
-        public string Email { get; set; }
-        public string Password { get; set; } // Only for adding new user
-        public string RoleName { get; set; }
+        public string? FullName { get; set; }
+        public string? Email { get; set; }
+        public string? Password { get; set; }
+        public string? RoleName { get; set; }
         public bool IsActive { get; set; }
-        public string AvatarUrl { get; set; }
-        public string Gender { get; set; }
-        public string PhoneNumber { get; set; }
-        public string Address { get; set; }
+        public string? AvatarUrl { get; set; }
+        public string? Gender { get; set; }
+        public string? PhoneNumber { get; set; }
+        public string? Address { get; set; }
         public DateTime? DateOfBirth { get; set; }
-        public string Country { get; set; }
-        public string City { get; set; }
-        public string StaffCode { get; set; } // Added based on image table header
     }
 }
+<style>
+     .user-management-container {
+         display: flex;
+         flex-direction: column;
+         align-items: center;
+         padding: 15px;
+         background-color: #f5f7fa;
+         min-height: 100vh;
+     }
+
+     .header {
+         text-align: center;
+         margin-bottom: 20px;
+         color: #0d47a1;
+     }
+
+     .header-icon {
+         font-size: 2.5em;
+         color: #1976d2;
+         margin-bottom: 5px;
+     }
+
+     .header-title {
+         font-size: 1.75em;
+         font-weight: bold;
+         margin-bottom: 5px;
+     }
+
+     .header-subtitle {
+         font-size: 1em;
+         color: #616161;
+     }
+
+     .user-management-content {
+         display: flex;
+         width: 100%;
+         max-width: 1100px;
+         gap: 15px;
+     }
+
+     .filter-sidebar {
+         flex: 0 0 200px;
+         background-color: #fff;
+         border-radius: 10px;
+         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+         padding: 15px;
+         height: fit-content;
+         position: sticky;
+         top: 15px;
+     }
+
+     .main-table-section {
+         flex: 1;
+         margin-left: 0;
+     }
+
+     .card {
+         border-radius: 10px;
+         border: 1px solid #e0e0e0;
+     }
+
+     .card-header {
+         background-color: #e3f2fd;
+         border-bottom: 1px solid #b3e5fc;
+         font-weight: 600;
+         color: #212121;
+         padding: 0.75rem 1.25rem;
+         border-top-left-radius: 10px;
+         border-top-right-radius: 10px;
+     }
+
+     .filter-group label {
+         font-weight: 500;
+         color: #424242;
+         font-size: 0.9em;
+         margin-bottom: 5px;
+     }
+
+     .icon-label {
+         margin-right: 5px;
+         color: #1976d2;
+     }
+
+     .form-control, .form-select {
+         border-radius: 6px;
+         padding: 8px 12px;
+         font-size: 0.9em;
+         border: 1px solid #ccc;
+     }
+
+         .form-control:focus, .form-select:focus {
+             border-color: #1976d2;
+             box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.25);
+         }
+
+     .form-check-label {
+         font-weight: normal;
+         color: #424242;
+         font-size: 0.9em;
+     }
+
+     .user-list-card {
+         border-radius: 10px;
+         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+     }
+
+     .user-table th {
+         background-color: #eceff1;
+         color: #455a64;
+         font-weight: 600;
+         font-size: 0.9em;
+         padding: 0.75rem 1rem;
+     }
+
+     .user-table td {
+         vertical-align: middle;
+         padding: 8px 1rem;
+         font-size: 0.9em;
+     }
+
+     .icon-table-header {
+         margin-right: 5px;
+         color: #1976d2;
+     }
+
+     .user-row.active-row {
+         background-color: #e8f5e9;
+     }
+
+     .user-row:hover {
+         background-color: #f0f4f7;
+         cursor: pointer;
+     }
+
+     .btn-group-actions {
+         display: flex;
+         gap: 4px;
+         flex-wrap: wrap;
+     }
+
+     .btn {
+         font-size: 0.85em;
+         padding: 6px 10px;
+     }
+
+     .btn-info {
+         background-color: #03a9f4;
+         border-color: #03a9f4;
+     }
+
+         .btn-info:hover {
+             background-color: #039be5;
+             border-color: #039be5;
+         }
+
+     .btn-danger {
+         background-color: #ef5350;
+         border-color: #ef5350;
+     }
+
+         .btn-danger:hover {
+             background-color: #e53935;
+             border-color: #e53935;
+         }
+
+     .btn-success {
+         background-color: #66bb6a;
+         border-color: #66bb6a;
+     }
+
+         .btn-success:hover {
+             background-color: #43a047;
+             border-color: #43a047;
+         }
+
+     .form-add-user {
+         max-width: 400px;
+         margin: 15px auto 0 auto;
+     }
+
+         .form-add-user .form-group {
+             margin-bottom: 1rem;
+         }
+
+     .validation-summary-container {
+         margin-bottom: 10px;
+     }
+
+     .loading-indicator {
+         margin-top: 30px;
+         color: #1e88e5;
+     }
+
+     .alert {
+         font-size: 0.9em;
+         padding: 10px 15px;
+     }
+</style>

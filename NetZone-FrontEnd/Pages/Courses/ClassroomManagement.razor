@@ -17,223 +17,266 @@
 
 <PageTitle>Quản lý Tổng hợp</PageTitle>
 
-<h2 class="mb-4 text-primary">Bảng điều khiển Quản trị</h2>
+<div class="user-management-container">
+    <div class="header">
+        <i class="fas fa-tasks header-icon"></i>
+        <h3 class="header-title">Bảng điều khiển Quản trị</h3>
+        <p class="header-subtitle">Quản lý tổng hợp các lớp học và đơn đăng ký.</p>
+    </div>
 
-<ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
-    <li class="nav-item" role="presentation">
-        <button class="nav-link @(activeTab == "classes" ? "active" : "")" @onclick='() => activeTab = "classes"'>
-            <span class="oi oi-project me-2"></span>Quản lý Lớp học
-        </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link @(activeTab == "registrations" ? "active" : "")" @onclick='() => activeTab = "registrations"'>
-            <span class="oi oi-task me-2"></span>Quản lý Đăng ký
-        </button>
-    </li>
-</ul>
+    <ul class="nav nav-pills management-pills mb-4" id="pills-tab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(activeTab == "classes" ? "active" : "")" @onclick='() => activeTab = "classes"'>
+                <i class="fas fa-graduation-cap me-2"></i>Quản lý Lớp học
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(activeTab == "registrations" ? "active" : "")" @onclick='() => activeTab = "registrations"'>
+                <i class="fas fa-file-invoice me-2"></i>Quản lý Đăng ký
+            </button>
+        </li>
+    </ul>
 
-<div class="tab-content">
-    @if (activeTab == "classes")
-    {
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <button class="btn btn-primary" @onclick="ShowCreateCourseClass">
-                        <i class="oi oi-plus"></i> Thêm lớp học mới
-                    </button>
-                    <div class="input-group w-50">
-                        <input type="text" class="form-control" placeholder="Tìm kiếm lớp học..." @bind="ClassSearchTerm" @bind:event="oninput" />
+    <div class="tab-content">
+        @if (activeTab == "classes")
+        {
+            <div class="card shadow-sm user-list-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <button class="btn btn-primary btn-icon" @onclick="ShowCreateCourseClass">
+                            <i class="fas fa-plus me-2"></i>Thêm lớp học mới
+                        </button>
+                        <div class="input-group search-box">
+                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                            <input type="text" class="form-control" placeholder="Tìm kiếm lớp học..." @bind="ClassSearchTerm" @bind:event="oninput" />
+                        </div>
                     </div>
-                </div>
 
-                @if (isClassLoading)
-                {
-                    <p><em>Đang tải danh sách lớp học...</em></p>
-                }
-                else
-                {
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Tên lớp</th>
-                                    <th>HLV</th>
-                                    <th>Khóa học</th>
-                                    <th>Số buổi/tuần</th>
-                                    <th>Giờ học</th>
-                                    <th>Trạng thái</th>
-                                    <th class="text-center" style="width: 220px;">Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var courseClass in FilteredCourseClasses)
-                                {
+                    @if (isClassLoading)
+                    {
+                        <div class="loading-indicator">
+                            <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+                            <p class="mt-2 text-muted">Đang tải danh sách lớp học...</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover user-table">
+                                <thead class="table-light">
                                     <tr>
-                                        <td>@courseClass.Name</td>
-                                        <td>@courseClass.CoachName</td>
-                                        <td>@courseClass.CourseName</td>
-                                        <td>@courseClass.SessionsPerWeek</td>
-                                        <td>@courseClass.TimeSlot</td>
-                                        <td>@courseClass.Status</td>
-                                        <td class="text-center">
-                                            <button class="btn btn-sm btn-success me-1" @onclick="() => ShowClassSchedules(courseClass.Id, courseClass.Name)">Tạo và xem lịch học</button>
-                                            <button class="btn btn-sm btn-warning me-1" @onclick="() => EditCourseClass(courseClass)">Chỉnh sửa</button>
-                                            <button class="btn btn-sm btn-danger" @onclick="() => CancelCourseClass(courseClass.Id)">Hủy lớp</button>
-                                        </td>
+                                        <th>Tên lớp</th>
+                                        <th>HLV</th>
+                                        <th>Khóa học</th>
+                                        <th>Số buổi/tuần</th>
+                                        <th>Giờ học</th>
+                                        <th>Trạng thái</th>
+                                        <th class="text-center" style="width: 280px;">Thao tác</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
-            </div>
-        </div>
-    }
-    else if (activeTab == "registrations")
-    {
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <div class="input-group mb-3 w-50">
-                    <input type="text" class="form-control" placeholder="Tìm kiếm đăng ký..." @bind="RegistrationSearchTerm" @bind:event="oninput" />
+                                </thead>
+                                <tbody>
+                                    @foreach (var courseClass in FilteredCourseClasses)
+                                    {
+                                        <tr class="user-row">
+                                            <td>@courseClass.Name</td>
+                                            <td>@courseClass.CoachName</td>
+                                            <td>@courseClass.CourseName</td>
+                                            <td>@(courseClass.SessionsPerWeek > 0 ? courseClass.SessionsPerWeek.ToString() : "Chưa có")</td>
+                                            <td>@(string.IsNullOrWhiteSpace(courseClass.TimeSlot) ? "Chưa có" : courseClass.TimeSlot)</td>
+                                            <td><span class="badge @GetStatusBadgeClass(courseClass.Status)">@GetStatusInVietnamese(courseClass.Status)</span></td>
+                                            <td class="text-center">
+                                                <div class="btn-group-actions">
+                                                    <button class="btn btn-sm btn-info" @onclick="() => ShowClassSchedules(courseClass.Id, courseClass.Name)" title="Xem lịch học"><i class="fas fa-calendar-alt"></i></button>
+                                                    <button class="btn btn-sm btn-warning" @onclick="() => EditCourseClass(courseClass)" title="Chỉnh sửa"><i class="fas fa-edit"></i></button>
+                                                    <button class="btn btn-sm btn-danger" @onclick="() => CancelCourseClass(courseClass.Id)" title="Hủy lớp"><i class="fas fa-trash-alt"></i></button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
                 </div>
-
-                @if (isRegistrationLoading)
-                {
-                    <p><em>Đang tải danh sách đăng ký...</em></p>
-                }
-                else
-                {
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Học viên</th>
-                                    <th>Lớp học</th>
-                                    <th>Ngày ĐK</th>
-                                    <th>Trạng thái Đăng ký</th>
-                                    <th class="text-center">Hành động</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var reg in FilteredRegistrations)
-                                {
-                                    <tr>
-                                        <td>@reg.StudentFullName</td>
-                                        <td>@reg.CourseClassName</td>
-                                        <td>@reg.RegisteredAt.ToString("dd/MM/yyyy")</td>
-                                        <td><span class="badge @GetStatusBadgeClass(reg.Status)">@reg.Status</span></td>
-                                        <td class="text-center">
-                                            @if (reg.Status == "Pending")
-                                            {
-                                                <button class="btn btn-sm btn-success me-1" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt đơn đăng ký này">Duyệt</button>
-                                                <button class="btn btn-sm btn-danger" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký này">Hủy</button>
-                                            }
-                                            else if (reg.Status == "Approved")
-                                            {
-                                                <button class="btn btn-sm btn-warning" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký đã duyệt">Hủy ĐK</button>
-                                            }
-                                            else if (reg.Status == "Cancelled")
-                                            {
-                                                <button class="btn btn-sm btn-info" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt lại đơn đăng ký đã hủy">Duyệt lại</button>
-                                            }
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
             </div>
-        </div>
-    }
+        }
+        else if (activeTab == "registrations")
+        {
+            <div class="card shadow-sm user-list-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-end mb-4">
+                        <div class="input-group search-box">
+                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                            <input type="text" class="form-control" placeholder="Tìm kiếm đăng ký..." @bind="RegistrationSearchTerm" @bind:event="oninput" />
+                        </div>
+                    </div>
+
+                    @if (isRegistrationLoading)
+                    {
+                        <div class="loading-indicator">
+                            <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+                            <p class="mt-2 text-muted">Đang tải danh sách đăng ký...</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover user-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Học viên</th>
+                                        <th>Lớp học</th>
+                                        <th>Ngày ĐK</th>
+                                        <th>Trạng thái Đăng ký</th>
+                                        <th class="text-center" style="width: 250px;">Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var reg in FilteredRegistrations)
+                                    {
+                                        <tr class="user-row">
+                                            <td>@reg.StudentFullName</td>
+                                            <td>@reg.CourseClassName</td>
+                                            <td>@reg.RegisteredAt.ToString("dd/MM/yyyy")</td>
+                                            <td><span class="badge @GetStatusBadgeClass(reg.Status)">@GetRegistrationStatusInVietnamese(reg.Status)</span></td>
+                                            <td class="text-center">
+                                                <div class="btn-group-actions">
+                                                    @if (reg.Status == "Pending")
+                                                    {
+                                                        <button class="btn btn-sm btn-success me-1" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt đơn đăng ký này"><i class="fas fa-check"></i> Duyệt</button>
+                                                        <button class="btn btn-sm btn-danger" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký này"><i class="fas fa-times"></i> Hủy</button>
+                                                    }
+                                                    else if (reg.Status == "Approved")
+                                                    {
+                                                        <button class="btn btn-sm btn-danger" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký đã duyệt"><i class="fas fa-ban"></i> Hủy ĐK</button>
+                                                    }
+                                                    else if (reg.Status == "Cancelled")
+                                                    {
+                                                        <button class="btn btn-sm btn-info" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt lại đơn đăng ký đã hủy"><i class="fas fa-undo"></i> Duyệt lại</button>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
 </div>
 
 
 @if (ShowForm)
 {
-    <div class="card shadow-lg p-4 my-5 bg-light">
-        <h3 class="mb-4">@(EditingClass.Id == 0 ? "Thêm Lớp học mới" : "Chỉnh sửa Lớp học")</h3>
-        <EditForm Model="EditingClass" OnValidSubmit="SaveCourseClass">
-            <DataAnnotationsValidator />
-
-            <div class="row g-3">
-                <div class="col-md-12">
-                    <label class="form-label">Tên lớp:</label>
-                    <InputText class="form-control" @bind-Value="EditingClass.Name" />
-                    <ValidationMessage For="@(() => EditingClass.Name)" />
+    <div class="modal-backdrop show"></div>
+    <div class="modal show d-block" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(EditingClass.Id == 0 ? "Thêm Lớp học mới" : "Chỉnh sửa Lớp học")</h5>
+                    <button type="button" class="btn-close" @onclick="() => ShowForm = false"></button>
                 </div>
+                <EditForm Model="EditingClass" OnValidSubmit="SaveCourseClass">
+                    <div class="modal-body">
+                        <DataAnnotationsValidator />
+                        <div class="validation-summary-container">
+                            <ValidationSummary />
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-12 form-group">
+                                <label class="form-label"><i class="fas fa-signature me-2 icon-label"></i>Tên lớp:</label>
+                                <InputText class="form-control" @bind-Value="EditingClass.Name" />
+                                <ValidationMessage For="@(() => EditingClass.Name)" />
+                            </div>
 
-                <div class="col-md-6">
-                    <label class="form-label">Huấn luyện viên:</label>
-                    <InputSelect class="form-select" @bind-Value="EditingClass.CoachId">
-                        <option value="@Guid.Empty">-- Chọn huấn luyện viên --</option>
-                        @if (_allCoaches != null)
-                        {
-                            @foreach (var coach in _allCoaches)
-                            {
-                                <option value="@coach.Id">@coach.FullName (@coach.Email)</option>
-                            }
-                        }
-                    </InputSelect>
-                    <ValidationMessage For="@(() => EditingClass.CoachId)" />
-                </div>
+                            <div class="col-md-6 form-group">
+                                <label class="form-label"><i class="fas fa-user-tie me-2 icon-label"></i>Huấn luyện viên:</label>
+                                <InputSelect class="form-select" @bind-Value="EditingClass.CoachId">
+                                    <option value="@Guid.Empty">-- Chọn huấn luyện viên --</option>
+                                    @if (_allCoaches != null)
+                                    {
+                                        @foreach (var coach in _allCoaches)
+                                        {
+                                            <option value="@coach.Id">@coach.FullName (@coach.Email)</option>
+                                        }
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => EditingClass.CoachId)" />
+                            </div>
 
-                <div class="col-md-6">
-                    <label class="form-label">Khóa học:</label>
-                    <InputSelect class="form-select" @bind-Value="EditingClass.CourseId">
-                        <option value="0">-- Chọn khóa học --</option>
-                        @if (_allCourses != null)
-                        {
-                            @foreach (var course in _allCourses)
-                            {
-                                <option value="@course.Id">@course.Name</option>
-                            }
-                        }
-                    </InputSelect>
-                    <ValidationMessage For="@(() => EditingClass.CourseId)" />
-                </div>
+                            <div class="col-md-6 form-group">
+                                <label class="form-label"><i class="fas fa-book me-2 icon-label"></i>Khóa học:</label>
+                                <InputSelect class="form-select" @bind-Value="EditingClass.CourseId">
+                                    <option value="0">-- Chọn khóa học --</option>
+                                    @if (_allCourses != null)
+                                    {
+                                        @foreach (var course in _allCourses)
+                                        {
+                                            <option value="@course.Id">@course.Name</option>
+                                        }
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => EditingClass.CourseId)" />
+                            </div>
 
-                <div class="col-md-6">
-                    <label class="form-label">Sức chứa:</label>
-                    <InputNumber class="form-control" @bind-Value="EditingClass.Capacity" />
-                    <ValidationMessage For="@(() => EditingClass.Capacity)" />
-                </div>
+                            <div class="col-md-6 form-group">
+                                <label class="form-label"><i class="fas fa-users me-2 icon-label"></i>Sức chứa:</label>
+                                <InputNumber class="form-control" @bind-Value="EditingClass.Capacity" />
+                                <ValidationMessage For="@(() => EditingClass.Capacity)" />
+                            </div>
 
-                <div class="col-md-6">
-                    <label class="form-label">Trạng thái:</label>
-                    <InputSelect class="form-select" @bind-Value="EditingClass.Status">
-                        <option value="Scheduled">Lên lịch (Scheduled)</option>
-                        <option value="Ongoing">Đang diễn ra (Ongoing)</option>
-                        <option value="Completed">Hoàn thành (Completed)</option>
-                        <option value="Cancelled">Đã hủy (Cancelled)</option>
-                    </InputSelect>
-                    <ValidationMessage For="@(() => EditingClass.Status)" />
-                </div>
+                            <div class="col-md-6 form-group">
+                                <label class="form-label"><i class="fas fa-info-circle me-2 icon-label"></i>Trạng thái:</label>
+                                <InputSelect class="form-select" @bind-Value="EditingClass.Status">
+                                    <option value="Scheduled">Lên lịch</option>
+                                    <option value="Ongoing">Đang diễn ra</option>
+                                    <option value="Completed">Hoàn thành</option>
+                                    <option value="Cancelled">Đã hủy</option>
+                                </InputSelect>
+                                <ValidationMessage For="@(() => EditingClass.Status)" />
+                            </div>
 
-                <div class="col-md-6"><label class="form-label">Ngày bắt đầu đăng ký:</label><InputDate class="form-control" @bind-Value="EditingClass.RegistrationStart" /></div>
-                <div class="col-md-6"><label class="form-label">Ngày kết thúc đăng ký:</label><InputDate class="form-control" @bind-Value="EditingClass.RegistrationEnd" /></div>
-                <div class="col-md-6"><label class="form-label">Ngày bắt đầu lớp:</label><InputDate class="form-control" @bind-Value="EditingClass.StartDate" /></div>
-                <div class="col-md-6"><label class="form-label">Ngày kết thúc lớp:</label><InputDate class="form-control" @bind-Value="EditingClass.EndDate" /></div>
+                            <div class="col-md-6 form-group">
+                                <label class="form-label"><i class="fas fa-calendar-plus me-2 icon-label"></i>Bắt đầu ĐK:</label>
+                                <InputDate class="form-control" @bind-Value="EditingClass.RegistrationStart" />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="form-label"><i class="fas fa-calendar-times me-2 icon-label"></i>Kết thúc ĐK:</label>
+                                <InputDate class="form-control" @bind-Value="EditingClass.RegistrationEnd" />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="form-label"><i class="fas fa-calendar-check me-2 icon-label"></i>Ngày bắt đầu lớp:</label>
+                                <InputDate class="form-control" @bind-Value="EditingClass.StartDate" />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="form-label"><i class="fas fa-calendar-minus me-2 icon-label"></i>Ngày kết thúc lớp:</label>
+                                <InputDate class="form-control" @bind-Value="EditingClass.EndDate" />
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="form-label"><i class="fas fa-calendar-day me-2 icon-label"></i>Số buổi/tuần:</label>
+                                <InputNumber class="form-control" @bind-Value="EditingClass.SessionsPerWeek" />
+                            </div>
+
+                            <div class="col-md-6 form-group">
+                                <label class="form-label"><i class="fas fa-clock me-2 icon-label"></i>Giờ học (vd: 18:00-20:00):</label>
+                                <InputText class="form-control" @bind-Value="EditingClass.TimeSlot" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-success"><i class="fas fa-save me-2"></i>Lưu</button>
+                        <button type="button" class="btn btn-secondary" @onclick="() => ShowForm = false">Hủy</button>
+                    </div>
+                </EditForm>
             </div>
-            <div class="col-md-6">
-                <label class="form-label">Số buổi/tuần:</label>
-                <InputNumber class="form-control" @bind-Value="EditingClass.SessionsPerWeek" />
-                <ValidationMessage For="@(() => EditingClass.SessionsPerWeek)" />
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label">Giờ học (vd: 18:00-20:00):</label>
-                <InputText class="form-control" @bind-Value="EditingClass.TimeSlot" />
-                <ValidationMessage For="@(() => EditingClass.TimeSlot)" />
-            </div>
-
-            <div class="mt-4">
-                <button type="submit" class="btn btn-success me-2">Lưu</button>
-                <button type="button" class="btn btn-secondary" @onclick="() => ShowForm = false">Hủy</button>
-            </div>
-        </EditForm>
+        </div>
     </div>
 }
+
+
 @code {
     private string activeTab = "classes";
     private bool isClassLoading = true;
@@ -293,34 +336,34 @@
     private void ShowCreateCourseClass()
     {
         EditingClass = new CourseClassDto
-            {
-                Id = 0,
-                Status = "Scheduled",
-                RegistrationStart = DateTime.Today,
-                RegistrationEnd = DateTime.Today.AddDays(7),
-                StartDate = DateTime.Today.AddDays(14),
-                EndDate = DateTime.Today.AddMonths(3)
-            };
+        {
+            Id = 0,
+            Status = "Scheduled",
+            RegistrationStart = DateTime.Today,
+            RegistrationEnd = DateTime.Today.AddDays(7),
+            StartDate = DateTime.Today.AddDays(14),
+            EndDate = DateTime.Today.AddMonths(3)
+        };
         ShowForm = true;
     }
 
     private void EditCourseClass(CourseClassDto courseClass)
     {
         EditingClass = new CourseClassDto
-            {
-                Id = courseClass.Id,
-                Name = courseClass.Name,
-                CoachId = courseClass.CoachId,
-                CourseId = courseClass.CourseId,
-                Capacity = courseClass.Capacity,
-                RegistrationStart = courseClass.RegistrationStart,
-                RegistrationEnd = courseClass.RegistrationEnd,
-                StartDate = courseClass.StartDate,
-            SessionsPerWeek= courseClass.SessionsPerWeek,
+        {
+            Id = courseClass.Id,
+            Name = courseClass.Name,
+            CoachId = courseClass.CoachId,
+            CourseId = courseClass.CourseId,
+            Capacity = courseClass.Capacity,
+            RegistrationStart = courseClass.RegistrationStart,
+            RegistrationEnd = courseClass.RegistrationEnd,
+            StartDate = courseClass.StartDate,
+            SessionsPerWeek = courseClass.SessionsPerWeek,
             TimeSlot = courseClass.TimeSlot,
-                EndDate = courseClass.EndDate,
-                Status = courseClass.Status
-            };
+            EndDate = courseClass.EndDate,
+            Status = courseClass.Status
+        };
         ShowForm = true;
     }
 
@@ -330,19 +373,19 @@
         if (EditingClass.Id == 0)
         {
             var createDto = new CourseClassCreateDto
-                {
-                    Name = EditingClass.Name,
-                    CourseId = EditingClass.CourseId,
-                    CoachId = EditingClass.CoachId,
-                    Capacity = EditingClass.Capacity,
-                    RegistrationStart = EditingClass.RegistrationStart,
-                    RegistrationEnd = EditingClass.RegistrationEnd,
-                    StartDate = EditingClass.StartDate,
-                    EndDate = EditingClass.EndDate,
+            {
+                Name = EditingClass.Name,
+                CourseId = EditingClass.CourseId,
+                CoachId = EditingClass.CoachId,
+                Capacity = EditingClass.Capacity,
+                RegistrationStart = EditingClass.RegistrationStart,
+                RegistrationEnd = EditingClass.RegistrationEnd,
+                StartDate = EditingClass.StartDate,
+                EndDate = EditingClass.EndDate,
                 SessionsPerWeek = EditingClass.SessionsPerWeek,
                 TimeSlot = EditingClass.TimeSlot,
-                    Status = EditingClass.Status
-                };
+                Status = EditingClass.Status
+            };
             response = await Http.PostAsJsonAsync("api/CourseClasses", createDto);
         }
         else
@@ -412,6 +455,224 @@
         "Approved" => "bg-success",
         "Pending" => "bg-warning text-dark",
         "Cancelled" => "bg-danger",
+        "Scheduled" => "bg-info",
+        "Ongoing" => "bg-primary",
+        "Completed" => "bg-secondary",
         _ => "bg-secondary"
     };
+
+    private string GetStatusInVietnamese(string status) => status switch
+    {
+        "Scheduled" => "Lên lịch",
+        "Ongoing" => "Đang diễn ra",
+        "Completed" => "Hoàn thành",
+        "Cancelled" => "Đã hủy",
+        _ => "Không xác định"
+    };
+
+    private string GetRegistrationStatusInVietnamese(string status) => status switch
+    {
+        "Approved" => "Đã duyệt",
+        "Pending" => "Chờ duyệt",
+        "Cancelled" => "Đã hủy",
+        _ => "Không xác định"
+    };
 }
+<style>
+    .user-management-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 15px;
+        background-color: #f5f7fa;
+        min-height: 100vh;
+    }
+
+    .header {
+        text-align: center;
+        margin-bottom: 20px;
+        color: #0d47a1;
+    }
+
+    .header-icon {
+        font-size: 2.5em;
+        color: #1976d2;
+        margin-bottom: 5px;
+    }
+
+    .header-title {
+        font-size: 1.75em;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .header-subtitle {
+        font-size: 1em;
+        color: #616161;
+    }
+
+    .user-management-content {
+        display: flex;
+        width: 100%;
+        max-width: 1100px;
+        gap: 15px;
+    }
+
+    .filter-sidebar {
+        flex: 0 0 200px;
+        background-color: #fff;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        padding: 15px;
+        height: fit-content;
+        position: sticky;
+        top: 15px;
+    }
+
+    .main-table-section {
+        flex: 1;
+        margin-left: 0;
+    }
+
+    .card {
+        border-radius: 10px;
+        border: 1px solid #e0e0e0;
+    }
+
+    .card-header {
+        background-color: #e3f2fd;
+        border-bottom: 1px solid #b3e5fc;
+        font-weight: 600;
+        color: #212121;
+        padding: 0.75rem 1.25rem;
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+    }
+
+    .filter-group label {
+        font-weight: 500;
+        color: #424242;
+        font-size: 0.9em;
+        margin-bottom: 5px;
+    }
+
+    .icon-label {
+        margin-right: 5px;
+        color: #1976d2;
+    }
+
+    .form-control, .form-select {
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-size: 0.9em;
+        border: 1px solid #ccc;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #1976d2;
+            box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.25);
+        }
+
+    .form-check-label {
+        font-weight: normal;
+        color: #424242;
+        font-size: 0.9em;
+    }
+
+    .user-list-card {
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .user-table th {
+        background-color: #eceff1;
+        color: #455a64;
+        font-weight: 600;
+        font-size: 0.9em;
+        padding: 0.75rem 1rem;
+    }
+
+    .user-table td {
+        vertical-align: middle;
+        padding: 8px 1rem;
+        font-size: 0.9em;
+    }
+
+    .icon-table-header {
+        margin-right: 5px;
+        color: #1976d2;
+    }
+
+    .user-row.active-row {
+        background-color: #e8f5e9;
+    }
+
+    .user-row:hover {
+        background-color: #f0f4f7;
+        cursor: pointer;
+    }
+
+    .btn-group-actions {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        font-size: 0.85em;
+        padding: 6px 10px;
+    }
+
+    .btn-info {
+        background-color: #03a9f4;
+        border-color: #03a9f4;
+    }
+
+        .btn-info:hover {
+            background-color: #039be5;
+            border-color: #039be5;
+        }
+
+    .btn-danger {
+        background-color: #ef5350;
+        border-color: #ef5350;
+    }
+
+        .btn-danger:hover {
+            background-color: #e53935;
+            border-color: #e53935;
+        }
+
+    .btn-success {
+        background-color: #66bb6a;
+        border-color: #66bb6a;
+    }
+
+        .btn-success:hover {
+            background-color: #43a047;
+            border-color: #43a047;
+        }
+
+    .form-add-user {
+        max-width: 400px;
+        margin: 15px auto 0 auto;
+    }
+
+        .form-add-user .form-group {
+            margin-bottom: 1rem;
+        }
+
+    .validation-summary-container {
+        margin-bottom: 10px;
+    }
+
+    .loading-indicator {
+        margin-top: 30px;
+        color: #1e88e5;
+    }
+
+    .alert {
+        font-size: 0.9em;
+        padding: 10px 15px;
+    }
+</style>

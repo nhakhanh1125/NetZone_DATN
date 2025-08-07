@@ -1,128 +1,15 @@
-﻿﻿@* <AuthorizeView> *@
-@*     <NotAuthorized> *@
-@*         <div class="top-row ps-3 navbar navbar-dark"> *@
-@*             <div class="container-fluid"> *@
-@*                 <a class="navbar-brand" href="">Chưa đang nhập</a> *@
-@*                 <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu"> *@
-@*                     <span class="navbar-toggler-icon"></span> *@
-@*                 </button> *@
-@*             </div> *@
-@*         </div> *@
+﻿﻿@* NavMenu.razor - Component này bây giờ sẽ định nghĩa các liên kết điều hướng cho sidebar của Admin. *@
+@using Microsoft.AspNetCore.Components.Authorization
 
-@*         <div @onclick="ToggleNavMenu"> *@
-@*             <nav> *@
-
-@*                 <div class="nav-item px-3"> *@
-@*                     <NavLink class="nav-link" href="" Match="NavLinkMatch.All"> *@
-@*                         <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home *@
-@*                     </NavLink> *@
-@*                 </div> *@
-@*             </nav> *@
-@*         </div> *@
-@*     </NotAuthorized> *@
-@* </AuthorizeView> *@
-
-@* <AuthorizeView Roles="Student"> *@
-
-
-@*     <div class="top-row ps-3 navbar navbar-dark"> *@
-@*         <div class="container-fluid"> *@
-@*             <a class="navbar-brand" href="">Chức Năng Của Học Viên</a> *@
-@*             <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu"> *@
-@*                 <span class="navbar-toggler-icon"></span> *@
-@*             </button> *@
-@*         </div> *@
-@*     </div> *@
-
-@*     <div @onclick="ToggleNavMenu"> *@
-@*         <nav> *@
-
-
-@* <div class="top-row ps-3 navbar navbar-dark"> *@
-@*     <div class="container-fluid"> *@
-@*         <a class="navbar-brand" href="">Chức Năng Của Học Viên</a> *@
-@*         <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu"> *@
-@*             <span class="navbar-toggler-icon"></span> *@
-@*         </button> *@
-@*     </div> *@
-@* </div> *@
-
-@* <div @onclick="ToggleNavMenu"> *@
-@*     <nav> *@
-
-@*         <div class="nav-item px-3"> *@
-@*             <NavLink class="nav-link" href="" Match="NavLinkMatch.All"> *@
-@*                 <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home *@
-@*             </NavLink> *@
-@*         </div> *@
-@*         <div class="nav-item px-3"> *@
-@*             <NavLink class="nav-link" href="my-schedules"> *@
-@*                 <span class="oi oi-calendar" aria-hidden="true"></span> Lịch học của tôi *@
-@*             </NavLink> *@
-@*         </div> *@
-@*     </nav> *@
-@* </div> *@
-
-@* <div class="nav-item px-3"> *@
-@*     <NavLink class="nav-link" href="courses"> *@
-@*         <span class="oi oi-list-rich" aria-hidden="true"></span> Khóa Học *@
-@*     </NavLink> *@
-@* </div> *@
-@* <div class="nav-item px-3"> *@
-@*     <NavLink class="nav-link" href="my-courses"> *@
-@*         <span class="oi oi-book" aria-hidden="true"></span> Khóa Học Của Tôi *@
-@*     </NavLink> *@
-@* </div> *@
-@* <div class="nav-item px-3"> *@
-@*     <NavLink class="nav-link" href="inbox"> *@
-@*         <span class="oi oi-envelope-closed" aria-hidden="true"></span> Hộp thư đến *@
-@*     </NavLink> *@
-@* </div> *@
-@* <div class="nav-item px-3"> *@
-@*     <NavLink class="nav-link" href="support/create"> *@
-@*         <span class="oi oi-plus" aria-hidden="true"></span> Gửi Yêu Cầu Hỗ Trợ *@
-@*     </NavLink> *@
-@* </div> *@
-@* <div class="nav-item px-3"> *@
-@*     <NavLink class="nav-link" href="support/mytickets"> *@
-@*         <span class="oi oi-envelope-closed" aria-hidden="true"></span> Yêu Cầu Của Tôi *@
-@*     </NavLink> *@
-@* </div> *@
-
-
-@* </AuthorizeView> *@
-
-<AuthorizeView Roles="Coach">
-    @* ////
-
-HLV
-
-///// *@
-
-    <Authorized>
-        <div class="top-row ps-3 navbar navbar-dark">
-            <div class="container-fluid">
-                <a class="navbar-brand" href="">Chức Năng Của HLV</a>
-                <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+<nav class="flex-column">
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+            <div class="sidebar-header d-flex flex-column align-items-center">
+                <a class="navbar-brand" href="/">
+                    <img src="/images/logo.jpg" alt="NetZone Logo" class="logo-image" />
+                    <span class="brand-text">NetZone</span>
+                </a>
             </div>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="coach/my-classes">
-                <span class="oi oi-briefcase" aria-hidden="true"></span> Các Lớp Của Tôi
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="inbox">
-                <span class="oi oi-envelope-closed" aria-hidden="true"></span> Hộp thư đến
-            </NavLink>
-        </div>
-    </Authorized>
-</AuthorizeView>
-
-<AuthorizeView Roles="Admin">
 
     <div class="top-row ps-3 navbar navbar-dark">
         <div class="container-fluid">
@@ -222,12 +109,6 @@ Nhân Viên
 
 
 @code {
-    private bool collapseNavMenu = true;
-
-    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
-
-    private void ToggleNavMenu()
-    {
-        collapseNavMenu = !collapseNavMenu;
-    }
+    // Không cần code ở đây, vì MainLayout sẽ quản lý khả năng hiển thị của sidebar (offcanvas)
+    // và thành phần này chỉ đơn giản là hiển thị các liên kết điều hướng phù hợp dựa trên vai trò.
 }

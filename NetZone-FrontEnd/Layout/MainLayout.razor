@@ -6,40 +6,99 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Web
 
-<div class="page">
-    <div class="sidebar d-none d-md-flex">
-        @* Hide on small screens, show on medium and up *@
-        <NavMenu />
-    </div>
+<AuthorizeView>
+    <Authorized Context="authContext">
+        @* Cấu trúc chính của trang khi đã đăng nhập *@
+        @* Class 'page' sẽ sử dụng flexbox để bố cục sidebar và main content *@
+        <div class="page @(authContext.User.IsInRole("Admin") && isSidebarHidden ? "sidebar-hidden" : null)">
 
-    @* Offcanvas for mobile sidebar *@
-    <div class="offcanvas offcanvas-start" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel">
-        <div class="offcanvas-header">
-            <h5 class="offcanvas-title fw-bold" id="sidebarLabel">NetZone</h5>
-            <button type="button" class="btn-close text-reset btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-        </div>
-        <div class="offcanvas-body p-0">
-            <NavMenu />
-        </div>
-    </div>
+            @* Sidebar chỉ hiển thị nếu user là Admin *@
+            @if (authContext.User.IsInRole("Admin"))
+            {
+                <div class="sidebar d-none d-md-flex @(isSidebarHidden ? "hidden" : null)">
+                    <NavMenu />
+                </div>
 
-    <main>
-        <nav class="navbar navbar-expand-lg navbar-light shadow px-3">
-            <div class="container-fluid">
-                @* This brand will only show on small screens when sidebar is hidden *@
-                <a class="navbar-brand d-md-none fw-bold" href="/">NetZone</a>
+                @* Offcanvas Sidebar cho mobile, chỉ dành cho Admin *@
+                <div class="offcanvas offcanvas-start" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel">
+                    <div class="offcanvas-header">
+                        <h5 class="offcanvas-title fw-bold" id="sidebarLabel">NetZone (Admin)</h5>
+                        <button type="button" class="btn-close text-reset btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+                    </div>
+                    <div class="offcanvas-body p-0">
+                        <NavMenu />
+                    </div>
+                </div>
+            }
 
-                <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+            @* Phần nội dung chính của trang (Main Content Wrapper) *@
+            <main class="main-content-wrapper">
+                <nav class="navbar navbar-expand-lg navbar-light shadow px-3">
+                    <div class="container-fluid">
+                        @* Nút Hamburger cho Admin *@
+                        @if (authContext.User.IsInRole("Admin"))
+                        {
+                            <button class="btn btn-link me-3 d-none d-md-block" @onclick="ToggleSidebar">
+                                <i class="fas fa-bars fa-lg"></i>
+                            </button>
+                        }
 
-                <AuthorizeView Context="authContext">
-                    <Authorized>
+                        @* Thương hiệu trên mobile *@
+                        <a class="navbar-brand @(authContext.User.IsInRole("Admin") ? "d-md-none" : "d-flex align-items-center") fw-bold" href="/">
+                            @if (!authContext.User.IsInRole("Admin"))
+                            {
+                                <img src="/images/logo.jpg" alt="NetZone Logo" style="height: 40px; margin-right: 10px; border-radius: 5px;" />
+                            }
+                            <span class="text-dark">NetZone</span>
+                        </a>
+
+                        @* Nút toggle Offcanvas cho mobile (chỉ Admin) *@
+                        @if (authContext.User.IsInRole("Admin"))
+                        {
+                            <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation">
+                                <span class="navbar-toggler-icon"></span>
+                            </button>
+                        }
+
+                        @* Coach Navigation *@
+                        @if (authContext.User.IsInRole("Coach"))
+                        {
+                            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                                <li class="nav-item">
+                                    <NavLink class="nav-link" href="coach/my-classes">
+                                        <i class="fas fa-chalkboard-teacher"></i> Các Lớp Của Tôi
+                                    </NavLink>
+                                </li>
+                                <li class="nav-item">
+                                    <NavLink class="nav-link" href="inbox">
+                                        <i class="fas fa-inbox"></i> Hộp thư đến
+                                    </NavLink>
+                                </li>
+                            </ul>
+                        }
+
+                        @* Employee Navigation *@
+                        @if (authContext.User.IsInRole("Employee"))
+                        {
+                            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                                <li class="nav-item">
+                                    <NavLink class="nav-link" href="/employee/create-customer">
+                                        <i class="fas fa-user-plus"></i> Tạo tài khoản người dùng
+                                    </NavLink>
+                                </li>
+                                <li class="nav-item">
+                                    <NavLink class="nav-link" href="/employee/offline-booking">
+                                        <i class="fas fa-calendar-alt"></i> Đặt sân
+                                    </NavLink>
+                                </li>
+                            </ul>
+                        }
+
+                        @* Panel người dùng *@
                         <div class="user-panel ms-auto position-relative">
                             <button class="btn btn-dark fw-bold" @onclick="ToggleUserPanel">
-                                <i class="fas fa-user-circle me-2"></i> @authContext.User.FindFirst("FullName")?.Value
+                                <i class="fas fa-user-circle"></i> @authContext.User.FindFirst("FullName")?.Value
                             </button>
-
                             @if (showUserPanel)
                             {
                                 <div class="user-panel-dropdown shadow-lg">
@@ -54,48 +113,63 @@
                                         <li><a class="user-link" href="/notification"><i class="fas fa-bell"></i> Thông báo</a></li>
                                     </ul>
                                     <div class="border-top">
-                                        <a href="#" class="text-danger fw-semibold" @onclick="Logout"><i class="fas fa-sign-out-alt"></i> Đăng xuất</a>
+                                        <a href="#" class="text-danger fw-semibold" @onclick="Logout">
+                                            <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                                        </a>
                                     </div>
                                 </div>
                             }
                         </div>
-                    </Authorized>
-                    <NotAuthorized>
-                        <a class="btn btn-outline-dark ms-auto" href="/login"><i class="fas fa-sign-in-alt me-2"></i>Đăng nhập</a>
-                    </NotAuthorized>
-                </AuthorizeView>
-            </div>
-        </nav>
+                    </div>
+                </nav>
 
-        <article class="content">
-            @Body
-        </article>
-    </main>
-</div>
+                <article class="content">
+                    @Body
+                </article>
+            </main>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        @* Cấu trúc chính của trang khi chưa đăng nhập *@
+        <div class="page full-page-login">
+            <main class="main-content-wrapper">
+                <nav class="navbar navbar-expand-lg navbar-light shadow px-3">
+                    <div class="container-fluid">
+                        
+
+                        @* Nút Đăng nhập - CHỈ hiển thị khi chưa đăng nhập *@
+                        <a class="btn btn-outline-dark ms-auto" href="/login">
+                            <i class="fas fa-sign-in-alt me-2"></i> Đăng nhập
+                        </a>
+                    </div>
+                </nav>
+                <article class="content">
+                    @Body
+                </article>
+            </main>
+        </div>
+    </NotAuthorized>
+</AuthorizeView>
 
 @code {
     private bool showUserPanel = false;
+    private bool isSidebarHidden = false;
 
     private void ToggleUserPanel()
     {
         showUserPanel = !showUserPanel;
     }
 
-    private async Task Logout()
+    private void ToggleSidebar()
     {
-        showUserPanel = false; // Close dropdown immediately
-        await localStorage.RemoveItemAsync("authToken");
-        authProvider.NotifyUserLogout();
-        Navigation.NavigateTo("/login");
+        isSidebarHidden = !isSidebarHidden;
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private async Task Logout()
     {
-        if (firstRender)
-        {
-            // You might need to include Bootstrap's JS for offcanvas and dropdown to work fully.
-            // If you are already including it globally, you might not need this.
-            // await JSRuntime.InvokeVoidAsync("import", "_content/Bootstrap/bootstrap.bundle.min.js");
-        }
+        showUserPanel = false;
+        await localStorage.RemoveItemAsync("authToken");
+        authProvider.NotifyUserLogout();
+        Navigation.NavigateTo("/login", forceLoad: true);
     }
 }

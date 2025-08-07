@@ -329,6 +329,7 @@
 
 <AuthorizeView>
     <Authorized Context="studentContext">
+
         <div class="top-navigation">
             <a href="profile" @onclick="@(() => NavigateToPage("/profile"))" class="nav-link-item @GetNavLinkClass("/profile")">
                 <i class="fas fa-user"></i> Hồ sơ
@@ -338,11 +339,16 @@
                     <a href="/my-schedules" @onclick="@(() => NavigateToPage("/my-schedules"))" class="nav-link-item @GetNavLinkClass("/my-schedules")">
                         <i class="fas fa-bell"></i> Lịch học của tôi
                     </a>
+                    <a href="/my-classes" @onclick="@(() => NavigateToPage("/my-classes"))" class="nav-link-item @GetNavLinkClass("/my-classes")">
+                        <i class="fas fa-bell"></i> Lớp của tôi
+                    </a>
                 </Authorized>
             </AuthorizeView>
+        
             <a href="inbox" @onclick="@(() => NavigateToPage("/inbox"))" class="nav-link-item @GetNavLinkClass("/inbox")">
                 <i class="fas fa-bell"></i> Thông báo
             </a>
+            
             <a href="/support/mytickets" @onclick="@(() => NavigateToPage("/support/mytickets"))" class="nav-link-item @GetNavLinkClass("/support/mytickets")">
                 <i class="fas fa-bell"></i> Hỗ trợ
             </a>

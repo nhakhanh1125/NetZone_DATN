@@ -137,7 +137,16 @@ namespace NETZONE_Shared.Models
         public ICollection<CourseClass>? Classes { get; set; }
         public ICollection<CourseReview>? CourseReviews { get; set; }
     }
-    public class CourseClass
+    public class Local
+    {
+
+        public int Id { get; set; }
+
+
+        public string local { get; set; }
+    }
+  
+        public class CourseClass
     {
         [Key]
         public int Id { get; set; }
@@ -153,8 +162,8 @@ namespace NETZONE_Shared.Models
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public string Status { get; set; }
-        public int SessionsPerWeek { get; set; }
-        public string TimeSlot { get; set; }
+        public int? SessionsPerWeek { get; set; }
+        public string? TimeSlot { get; set; }
         public ICollection<ClassSchedule>? Schedules { get; set; }
         public ICollection<CourseRegistration>? Registrations { get; set; }
         public ICollection<RecurrencePattern> Patterns { get; set; } = new List<RecurrencePattern>();
@@ -245,6 +254,7 @@ namespace NETZONE_Shared.Models
         public DayOfWeek DayOfWeek { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
+        public bool IsSingleUse { get; set; } = false; 
     }
 
     // ClassSchedule.cs
@@ -270,7 +280,7 @@ namespace NETZONE_Shared.Models
         // ← optional: link back to the booking record
         public int CourtBookingId { get; set; }
         public CourtBooking CourtBooking { get; set; }
-
+        public ICollection<LessonComment> LessonComments { get; set; }
         public ICollection<Attendance> Attendances { get; set; }
     }
 
@@ -355,7 +365,7 @@ namespace NETZONE_Shared.Models
 
     }
 
-  
+
     // Bảng CourtBooking: đặt sân đơn lẻ
     public class CourtBooking
     {
@@ -370,11 +380,15 @@ namespace NETZONE_Shared.Models
         [ForeignKey("UserId")]
         public ApplicationUser User { get; set; }
 
+        // ← new nullable FK
+        public int? CourseClassId { get; set; }
+        [ForeignKey("CourseClassId")]
+        public CourseClass? CourseClass { get; set; }
+
         public DateTime BookingDate { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
 
-        // Các thuộc tính giá và thời gian
         [Column(TypeName = "decimal(18, 2)")]
         public decimal OriginalPrice { get; set; }
 
@@ -386,19 +400,19 @@ namespace NETZONE_Shared.Models
         [Required]
         public BookingStatus Status { get; set; }
 
-        // CÁC TRƯỜNG CẦN THÊM CHO TÍCH HỢP PAYOS
+        // Payos fields...
         public string? PayosPaymentId { get; set; }
         public string? PayosPaymentLink { get; set; }
         public string? PayosOrderStatus { get; set; }
         public string? PayosTransactionId { get; set; }
         public DateTime? PayosPaidAt { get; set; }
         public string? PayosWebhookStatus { get; set; }
-    
 
-        // Tham chiếu gói đặt sân định kỳ (nếu có)
+        // Recurring package...
         public int? RecurringPackageId { get; set; }
         public RecurringBookingPackage? RecurringPackage { get; set; }
     }
+
 
     // Bảng RecurringBookingPackage: gói đặt sân định kỳ (theo tuần/tháng)
     public class RecurringBookingPackage

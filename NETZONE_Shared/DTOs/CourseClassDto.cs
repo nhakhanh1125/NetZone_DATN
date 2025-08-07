@@ -8,6 +8,73 @@ using System.Threading.Tasks;
 
 namespace NETZONE_Shared.DTOs
 {
+    public class AddSingleLessonDto
+    {
+        [Required]
+        public int CourseClassId { get; set; }
+
+        [Required]
+        public DateTime ScheduleDate { get; set; }
+
+        [Required(ErrorMessage = "Vui lòng nhập giờ bắt đầu.")]
+        public TimeSpan StartTime { get; set; }
+
+        [Required(ErrorMessage = "Vui lòng nhập giờ kết thúc.")]
+        public TimeSpan EndTime { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn sân.")]
+        public int CourtId { get; set; }
+    }
+    public class LessonDetailsDto
+    {
+        public DateTime ScheduleDate { get; set; }
+        public TimeSpan StartTime { get; set; }
+        public TimeSpan EndTime { get; set; }
+        public string? CourtName { get; set; }
+        public string? CourtLocation { get; set; }
+        public string? LessonComment { get; set; }
+
+        /// <summary>
+        /// Trạng thái điểm danh của sinh viên đang xem.
+        /// null: Chưa điểm danh, true: Có mặt, false: Vắng mặt.
+        /// </summary>
+        public bool? IsPresent { get; set; }
+    }
+
+    /// <summary>
+    /// DTO chính chứa tất cả thông tin cho trang chi tiết lớp học.
+    /// </summary>
+    public class CourseClassDetailsDto
+    {
+        public int CourseClassId { get; set; }
+        public string CourseClassName { get; set; } = string.Empty;
+        public string CourseName { get; set; } = string.Empty;
+        public string? CourseDescription { get; set; }
+        public string? CourseImageUrl { get; set; }
+        public string? CoachName { get; set; }
+        public string? CoachAvatarUrl { get; set; } // Ảnh đại diện của HLV
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public List<LessonDetailsDto1> Lessons { get; set; } = new List<LessonDetailsDto1>();
+    }
+    public class StudentClassDto
+    {
+        public int CourseClassId { get; set; }
+        public string CourseClassName { get; set; } = string.Empty;
+        public string CourseName { get; set; } = string.Empty;
+
+        // Thêm thuộc tính này để lấy URL hình ảnh của khóa học
+        public string? CourseImageUrl { get; set; }
+
+        public string? CoachName { get; set; }
+
+        // Trạng thái của lớp học (vd: "Upcoming", "Ongoing", "Completed")
+        public string Status { get; set; } = string.Empty;
+
+        // Cần CourseId để tạo link đánh giá
+        public int CourseId { get; set; }
+    }
     public class ClassScheduleDto
     {
         public int Id { get; set; }
@@ -15,7 +82,7 @@ namespace NETZONE_Shared.DTOs
         public string? CourseClassName { get; set; }
         public string? CourseName { get; set; }
 
-        // Các thuộc tính mà bạn muốn lấy từ Pattern
+        public int CourseId { get; set; }
         public DateTime ScheduleDate { get; set; }
         public TimeSpan StartTime { get; set; } // PHẢI CÓ THUỘC TÍNH NÀY
         public TimeSpan EndTime { get; set; }   // PHẢI CÓ THUỘC TÍNH NÀY
@@ -51,20 +118,37 @@ namespace NETZONE_Shared.DTOs
         public DateTime EndDate { get; set; }
         public string? Status { get; set; }
         public string? ScheduleSummary { get; set; }
-        [Range(1, 7)]
-        public int SessionsPerWeek { get; set; }
-        [Required(ErrorMessage = "Không được để trống")]
-        [RegularExpression(
-   @"^(Thứ (?:[2-7](?:,[2-7])*) - \d{2}:\d{2}-\d{2}:\d{2})(?:\s*;\s*Thứ (?:[2-7](?:,[2-7])*) - \d{2}:\d{2}-\d{2}:\d{2})*$",
-   ErrorMessage = "Sai định dạng. Ví dụ: \"Thứ 2,4 - 18:00-20:00\" hoặc \"Thứ 2 - 08:00-10:00; Thứ 4 - 18:00-20:00\"")]
-        public string TimeSlot { get; set; }
+        public int? SessionsPerWeek{ get; set; }
+        public string? TimeSlot { get; set; }
+
+        public List<ClassScheduleDto>? Schedules { get; set; }
+    }
+    public class CourseClassDto2
+    {
+        public int Id { get; set; }
+        public string? Name { get; set; } // Đề xuất làm nullable, hoặc đảm bảo luôn có giá trị
+        public Guid CoachId { get; set; }
+        public string? CoachName { get; set; }
+        public int CourseId { get; set; }
+        public string? CourseName { get; set; }
+        public int Capacity { get; set; }
+        public int RegisteredCount { get; set; }
+        public int CourseDurationMonths { get; set; } // Thời hạn của khóa học (tính bằng tháng)
+        public DateTime RegistrationStart { get; set; }
+        public DateTime RegistrationEnd { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public string? Status { get; set; }
+        public string? ScheduleSummary { get; set; }
+    
+    
 
         public List<ClassScheduleDto>? Schedules { get; set; }
     }
 
-
-public class CourseClassCreateDto
+    public class CourseClassCreateDto
     {
+        public int Id { get; set; }
         [Required(ErrorMessage = "Tên lớp học là bắt buộc.")]
         [StringLength(100, ErrorMessage = "Tên lớp học không được vượt quá 100 ký tự.")]
         public string? Name { get; set; } // Đề xuất làm nullable và dùng [Required]
@@ -94,13 +178,10 @@ public class CourseClassCreateDto
         [Required(ErrorMessage = "Trạng thái là bắt buộc.")]
         [StringLength(50, ErrorMessage = "Trạng thái không được vượt quá 50 ký tự.")]
         public string? Status { get; set; } // Đề xuất làm nullable và dùng [Required]
-        [Range(1, 7)]
-        public int SessionsPerWeek { get; set; }
-        [Required(ErrorMessage = "Không được để trống")]
-        [RegularExpression(
-          @"^(Thứ (?:[2-7](?:,[2-7])*) - \d{2}:\d{2}-\d{2}:\d{2})(?:\s*;\s*Thứ (?:[2-7](?:,[2-7])*) - \d{2}:\d{2}-\d{2}:\d{2})*$",
-          ErrorMessage = "Sai định dạng. Ví dụ: \"Thứ 2,4 - 18:00-20:00\" hoặc \"Thứ 2 - 08:00-10:00; Thứ 4 - 18:00-20:00\"")]
-        public string TimeSlot { get; set; }
+      
+        public int? SessionsPerWeek { get; set; }
+   
+        public string? TimeSlot { get; set; }
 
     }
 

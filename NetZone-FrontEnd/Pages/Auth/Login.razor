@@ -6,13 +6,12 @@
 @using System.ComponentModel.DataAnnotations
 @using System.Text.Json
 
-
 <div class="position-relative min-vh-100 d-flex align-items-center justify-content-center bg-cover bg-center" style="background-image: url('/images/loginn.jpg');">
     <div class="position-absolute top-0 start-0 w-100 h-100" style="background-color: rgba(0,0,0,0.5); backdrop-filter: blur(8px); z-index: 0;"></div>
 
     <div class="bg-white p-4 rounded-4 shadow position-relative" style="max-width: 420px; width: 100%; font-family: 'Segoe UI', sans-serif; color: #004d40; z-index: 1;">
-        <h2 class="fw-bold mb-1" style="color: #006064;">Đăng nhập - Khách</h2>
-        <p class="text-muted mb-3 small" style="color: #0097a7 !important;">NETZONE - Đặt lịch online sân thể thao</p>
+        <h2 class="fw-bold mb-1 text-center" style="color: #006064;">Đăng nhập</h2>
+        <p class="text-muted mb-3 small text-center" style="color: #0097a7 !important;">NETZONE - Đặt lịch online sân thể thao</p>
 
         @if (!string.IsNullOrEmpty(errorMessage))
         {
@@ -25,16 +24,20 @@
 
             <div class="mb-3 position-relative">
                 <label class="form-label fw-semibold">Email</label>
-                <InputText @bind-Value="loginModel.Email" class="form-control" placeholder="Nhập email" style="border-color: #b2ebf2; color: #004d40;" />
-                <button type="button" @onclick="ClearEmail" class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-2 text-muted border-0 bg-transparent" style="color: #0097a7 !important;">✕</button>
+                <div class="input-group">
+                    <InputText @bind-Value="loginModel.Email" class="form-control" placeholder="Nhập email" style="border-color: #b2ebf2; color: #004d40;" />
+                    <button type="button" @onclick="ClearEmail" class="btn btn-sm btn-light text-muted border-0 bg-transparent input-group-text" style="color: #0097a7 !important;">✕</button>
+                </div>
             </div>
 
             <div class="mb-3 position-relative">
                 <label class="form-label fw-semibold">Mật khẩu</label>
-                <InputText @bind-Value="loginModel.Password" type="@passwordFieldType" class="form-control" placeholder="Nhập mật khẩu" style="border-color: #b2ebf2; color: #004d40;" />
-                <button type="button" @onclick="TogglePasswordVisibility" class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-2 text-muted border-0 bg-transparent" style="color: #0097a7 !important;">
-                    <i class="fas @(passwordFieldType == "password" ? "fa-eye" : "fa-eye-slash")"></i>
-                </button>
+                <div class="input-group">
+                    <InputText @bind-Value="loginModel.Password" type="@passwordFieldType" class="form-control" placeholder="Nhập mật khẩu" style="border-color: #b2ebf2; color: #004d40;" />
+                    <button type="button" @onclick="TogglePasswordVisibility" class="btn btn-sm btn-light text-muted border-0 bg-transparent input-group-text" style="color: #0097a7 !important;">
+                        <i class="fas @(passwordFieldType == "password" ? "fa-eye" : "fa-eye-slash")"></i>
+                    </button>
+                </div>
             </div>
 
             <button type="submit" class="btn w-100 fw-semibold" disabled="@isLoggingIn" style="background-color: #004d40; color: white;">
@@ -49,7 +52,7 @@
             </button>
         </EditForm>
 
-        <div class="text-center mt-4 small">
+        <div class="text-center mt-4 small d-flex flex-column align-items-center">
             <p class="mb-1" style="color: #0097a7;">Hoặc đăng nhập bằng</p>
             <GoogleLogin />
         </div>
@@ -64,11 +67,15 @@
     </div>
 </div>
 
+<Footer />
+
 @code {
     private LoginModel loginModel = new();
     private string? errorMessage;
     private string passwordFieldType = "password";
-    private bool isLoggingIn = false; // Added for loading indicator
+    private bool isLoggingIn = false;
+
+    // ... (phần code behind giữ nguyên) ...
 
     private async Task HandleLogin()
     {
@@ -157,9 +164,6 @@
         public string? Token { get; set; }
         public string? Username { get; set; }
         public string? UserId { get; set; }
-        public string? Role { get; set; } // Bắt buộc phải có để hoạt động
+        public string? Role { get; set; }
     }
-
 }
-
-<Footer />

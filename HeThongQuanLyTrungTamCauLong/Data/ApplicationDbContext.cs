@@ -15,6 +15,7 @@ namespace NETZONE_BackEnd.Data
         }
 
         // DbSets
+        public DbSet<Local> Locals { get; set; }
         public DbSet<RecurrencePattern> RecurrencePatterns { get; set; }
         public DbSet<CourseCategory> CourseCategory { get; set; }
         public DbSet<Course> Courses { get; set; }
@@ -207,6 +208,13 @@ namespace NETZONE_BackEnd.Data
                 .WithMany() // Giả định CourseClass không có ICollection<TeachingDocument>
                 .HasForeignKey(td => td.CourseClassId)
                 .OnDelete(DeleteBehavior.Restrict);
+    
+            builder.Entity<LessonComment>()
+                .HasOne(lc => lc.ClassSchedule)
+                .WithMany(cs => cs.LessonComments)
+                .HasForeignKey(lc => lc.ClassScheduleId)
+                .OnDelete(DeleteBehavior.NoAction);
+
         }
     }
 }

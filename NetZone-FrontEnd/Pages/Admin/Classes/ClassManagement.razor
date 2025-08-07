@@ -1,6 +1,7 @@
 ﻿@page "/admin/classes/{ClassId:int}"
 @attribute [Authorize(Roles = "Admin")]
 
+@using System.ComponentModel.DataAnnotations
 @inject HttpClient Http
 @inject IJSRuntime JSRuntime
 @inject ITeachingDocumentService DocumentService
@@ -65,14 +66,15 @@ else
             </div>
 
             <h6>Các mẫu hiện có:</h6>
-            @if (!patterns.Any())
+            <!-- CẬP NHẬT: Thêm .Where(p => !p.IsSingleUse) để ẩn các mẫu tạm thời -->
+            @if (!patterns.Any(p => !p.IsSingleUse))
             {
                 <p class="text-muted"><em>Chưa có mẫu nào. Vui lòng thêm ít nhất một mẫu trước khi tạo lịch.</em></p>
             }
             else
             {
                 <ul class="list-group">
-                    @foreach (var p in patterns)
+                    @foreach (var p in patterns.Where(p => !p.IsSingleUse))
                     {
                         <li class="list-group-item d-flex justify-content-between align-items-center">
                             <span>Thứ <strong>@p.DayOfWeek</strong>, từ <strong>@p.StartTime.ToString(@"hh\:mm")</strong> đến <strong>@p.EndTime.ToString(@"hh\:mm")</strong></span>
@@ -86,7 +88,7 @@ else
 
     <div class="card shadow-sm mb-4">
         <div class="card-header">
-            <h4><span class="oi oi-flash me-2"></span>2. Chọn Sân và Tạo Lịch</h4>
+            <h4><span class="oi oi-flash me-2"></span>2. Chọn Sân và Tạo Lịch Tự Động</h4>
         </div>
         <div class="card-body">
             <div class="d-flex align-items-center gap-2">
@@ -100,7 +102,7 @@ else
                         }
                     </select>
                 </div>
-                <button class="btn btn-success" @onclick="GenerateSchedules" disabled="@(!patterns.Any() || isGenerating)">
+                <button class="btn btn-success" @onclick="GenerateSchedules" disabled="@(!patterns.Any(p => !p.IsSingleUse) || isGenerating)">
                     @if (isGenerating)
                     {
                         <span class="spinner-border spinner-border-sm"></span>
@@ -108,7 +110,7 @@ else
                     }
                     else
                     {
-                        <span>Tạo Lịch Học</span>
+                        <span>Tạo Lịch Tự Động</span>
                     }
                 </button>
             </div>
@@ -124,9 +126,12 @@ else
         </div>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-header">
+    <div class="card shadow-sm mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
             <h4><span class="oi oi-calendar me-2"></span>3. Danh sách các buổi học đã tạo</h4>
+            <button class="btn btn-info" @onclick="OpenAddLessonModal">
+                <span class="oi oi-plus me-2"></span>Thêm tiết học lẻ
+            </button>
         </div>
         <div class="card-body">
             @if (isScheduleLoading)
@@ -157,9 +162,7 @@ else
                                     <td>@s.ScheduleDate.ToString("dd/MM/yyyy")</td>
                                     <td>@s.ScheduleDate.ToString("dddd", new System.Globalization.CultureInfo("vi-VN"))</td>
                                     <td>@s.StartTime.ToString(@"hh\:mm") - @s.EndTime.ToString(@"hh\:mm")</td>
-
                                     <td>@s.CourtName (@s.CourtLocation)</td>
-
                                     <td class="text-center">
                                         <button class="btn btn-danger btn-sm" @onclick="() => DeleteSchedule(s.Id)" title="Xóa buổi học này">
                                             <span class="oi oi-trash"></span>
@@ -172,77 +175,143 @@ else
                 </div>
             }
         </div>
-        <div class="card shadow-sm mt-4">
-            <div class="card-header">
-                <h4><span class="oi oi-document me-2"></span>4. Quản lý Tài liệu</h4>
-            </div>
-            <div class="card-body">
-                <div class="card bg-light p-3 mb-4">
-                    <h5>Tải lên tài liệu mới</h5>
-                    <InputFile OnChange="OnFileSelection" class="form-control mb-2" />
-                    @if (selectedFile != null)
-                    {
-                        <div class="mt-2">
-                            <p><strong>File đã chọn:</strong> @selectedFile.Name</p>
-                            <textarea @bind="documentDescription" class="form-control mb-2" placeholder="Nhập mô tả cho tài liệu..."></textarea>
-                            <button class="btn btn-success" @onclick="UploadFile" disabled="@isUploading">
-                                @if (isUploading)
-                                {
-                                    <span class="spinner-border spinner-border-sm"></span>
-                                }
-                                else
-                                {
-                                    <span>Tải lên</span>
-                                }
-                            </button>
-                        </div>
-                    }
-                </div>
+    </div>
 
-                <h5>Tài liệu hiện có của lớp</h5>
-                @if (documents == null)
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h4><span class="oi oi-document me-2"></span>4. Quản lý Tài liệu</h4>
+        </div>
+        <div class="card-body">
+            <div class="card bg-light p-3 mb-4">
+                <h5>Tải lên tài liệu mới</h5>
+                <InputFile OnChange="OnFileSelection" class="form-control mb-2" />
+                @if (selectedFile != null)
                 {
-                    <p><em>Đang tải...</em></p>
+                    <div class="mt-2">
+                        <p><strong>File đã chọn:</strong> @selectedFile.Name</p>
+                        <textarea @bind="documentDescription" class="form-control mb-2" placeholder="Nhập mô tả cho tài liệu..."></textarea>
+                        <button class="btn btn-success" @onclick="UploadFile" disabled="@isUploading">
+                            @if (isUploading)
+                            {
+                                <span class="spinner-border spinner-border-sm"></span>
+                            }
+                            else
+                            {
+                                <span>Tải lên</span>
+                            }
+                        </button>
+                    </div>
                 }
-                else if (!documents.Any())
-                {
-                    <p>Chưa có tài liệu nào.</p>
-                }
-                else
-                {
-                    <ul class="list-group">
-                        @foreach (var doc in documents)
+            </div>
+
+            <h5>Tài liệu hiện có của lớp</h5>
+            @if (documents == null)
+            {
+                <p><em>Đang tải...</em></p>
+            }
+            else if (!documents.Any())
+            {
+                <p>Chưa có tài liệu nào.</p>
+            }
+            else
+            {
+                <ul class="list-group">
+                    @foreach (var doc in documents)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <a href="@(Http.BaseAddress.ToString() + doc.FileUrl.Replace('\\', '/'))" target="_blank">@doc.FileName</a>
+                                <small class="d-block text-muted">@doc.Description</small>
+                            </div>
+                            <button class="btn btn-sm btn-danger" @onclick="() => DeleteDocument(doc.Id)">Xóa</button>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+}
+
+<!-- MODAL ĐỂ THÊM TIẾT HỌC LẺ -->
+@if (isAddLessonModalVisible)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Thêm tiết học lẻ cho lớp: @courseClass?.Name</h5>
+                    <button type="button" class="btn-close" @onclick="CloseAddLessonModal"></button>
+                </div>
+                <div class="modal-body">
+                    <EditForm Model="@addLessonModel" OnValidSubmit="HandleAddLessonSubmit">
+                        <DataAnnotationsValidator />
+                        <div class="mb-3">
+                            <label class="form-label">Ngày học</label>
+                            <InputDate @bind-Value="addLessonModel.ScheduleDate" class="form-control" />
+                            <ValidationMessage For="@(() => addLessonModel.ScheduleDate)" />
+                        </div>
+
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Giờ bắt đầu</label>
+                                <InputDate Type="InputDateType.Time" @bind-Value="AddLessonStartTimeValue" class="form-control" />
+                                <ValidationMessage For="@(() => addLessonModel.StartTime)" />
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Giờ kết thúc</label>
+                                <InputDate Type="InputDateType.Time" @bind-Value="AddLessonEndTimeValue" class="form-control" />
+                                <ValidationMessage For="@(() => addLessonModel.EndTime)" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Sân</label>
+                            <InputSelect @bind-Value="addLessonModel.CourtId" class="form-select">
+                                <option value="0">-- Vui lòng chọn sân --</option>
+                                @foreach (var court in courts)
+                                {
+                                    <option value="@court.Id">@court.Name (@court.Location)</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="@(() => addLessonModel.CourtId)" />
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(addLessonError))
                         {
-                            <li class="list-group-item d-flex justify-content-between align-items-center">
-                                <div>
-                                    <a href="@(Http.BaseAddress.ToString() + doc.FileUrl.Replace('\\', '/'))" target="_blank">@doc.FileName</a>
-                                    <small class="d-block text-muted">@doc.Description</small>
-                                </div>
-                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteDocument(doc.Id)">Xóa</button>
-                            </li>
+                            <div class="alert alert-danger">@addLessonError</div>
                         }
-                    </ul>
-                }
+
+                        <div class="modal-footer mt-4 border-0">
+                            <button type="button" class="btn btn-secondary" @onclick="CloseAddLessonModal">Hủy</button>
+                            <button type="submit" class="btn btn-primary">Lưu tiết học</button>
+                        </div>
+                    </EditForm>
+                </div>
             </div>
         </div>
     </div>
 }
 
+
 @code {
     [Parameter] public int ClassId { get; set; }
 
-    // --- DTOs (Nên chuyển ra project Shared) ---
-    public class CourtDto
+    // --- DTOs ---
+    public class CourtDto { public int Id { get; set; } public string Name { get; set; } = ""; public string Location { get; set; } = ""; public decimal Price { get; set; } }
+    public class GenerateResultDto { public string? Message { get; set; } public int Count { get; set; } }
+
+    public class AddSingleLessonDto
     {
-        public int Id { get; set; }
-        public string Name { get; set; } = "";
-        public string Location { get; set; } = "";
-        public decimal Price { get; set; }
-    }
-    public class GenerateResultDto
-    {
-        public string? Message { get; set; }
-        public int Count { get; set; }
+        [Required]
+        public int CourseClassId { get; set; }
+        [Required]
+        public DateTime ScheduleDate { get; set; } = DateTime.Today;
+        [Required(ErrorMessage = "Vui lòng nhập giờ bắt đầu.")]
+        public TimeSpan StartTime { get; set; }
+        [Required(ErrorMessage = "Vui lòng nhập giờ kết thúc.")]
+        public TimeSpan EndTime { get; set; }
+        [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn sân.")]
+        public int CourtId { get; set; }
     }
 
     // --- Data ---
@@ -251,6 +320,8 @@ else
     private List<ClassScheduleDto> schedules = new();
     private List<CourtDto> courts = new();
     private CreateRecurrencePatternDto newPatternModel = new();
+    private AddSingleLessonDto addLessonModel = new();
+    private List<TeachingDocumentDto> documents = new();
 
     // --- State ---
     private bool isLoading = true;
@@ -260,15 +331,18 @@ else
     private string? generateErrorMessage;
     private int selectedCourtId;
     private GenerateResultDto? generateResult;
-
-    private List<TeachingDocumentDto> documents = new();
-    private IBrowserFile selectedFile;
-    private string documentDescription;
+    private bool isAddLessonModalVisible = false;
+    private string? addLessonError;
+    private IBrowserFile? selectedFile;
+    private string? documentDescription;
     private bool isUploading;
 
     // --- Time input binding ---
     private DateTime StartTimeValue { get => DateTime.Today + newPatternModel.StartTime; set => newPatternModel.StartTime = value.TimeOfDay; }
     private DateTime EndTimeValue { get => DateTime.Today + newPatternModel.EndTime; set => newPatternModel.EndTime = value.TimeOfDay; }
+    private DateTime AddLessonStartTimeValue { get => DateTime.Today + addLessonModel.StartTime; set => addLessonModel.StartTime = value.TimeOfDay; }
+    private DateTime AddLessonEndTimeValue { get => DateTime.Today + addLessonModel.EndTime; set => addLessonModel.EndTime = value.TimeOfDay; }
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -283,16 +357,14 @@ else
         {
             var classTask = Http.GetFromJsonAsync<CourseClassDto>($"api/courseclasses/{ClassId}");
             var courtsTask = Http.GetFromJsonAsync<List<CourtDto>>("api/courts");
-
             var documentsTask = DocumentService.GetDocumentsForClassAsync(ClassId);
 
             await Task.WhenAll(classTask, courtsTask, documentsTask);
 
             courseClass = classTask.Result;
             courts = courtsTask.Result ?? new();
-            documents = documentsTask.Result ?? new(); 
+            documents = documentsTask.Result ?? new();
 
-            // Hai dòng này giữ nguyên
             await LoadPatterns();
             await LoadSchedules();
         }
@@ -359,6 +431,7 @@ else
         if (response.IsSuccessStatusCode)
         {
             patterns.RemoveAll(p => p.Id == id);
+            await LoadSchedules();
         }
         else
         {
@@ -395,24 +468,21 @@ else
         isGenerating = false;
     }
 
-    // << THÊM HÀM MỚI ĐỂ XỬ LÝ SỰ KIỆN XÓA >>
     private async Task DeleteSchedule(int scheduleId)
     {
-        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc muốn xóa vĩnh viễn buổi học này không? Hành động này sẽ giải phóng sân đã đặt.");
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc muốn xóa vĩnh viễn buổi học này? Hành động này sẽ giải phóng sân đã đặt.");
         if (!confirmed) return;
 
         try
         {
-            // Giả định bạn đã có API DELETE api/schedules/{scheduleId} ở backend
             var response = await Http.DeleteAsync($"api/schedules/{scheduleId}");
             if (response.IsSuccessStatusCode)
             {
-                // Xóa khỏi danh sách ở client để UI cập nhật ngay lập tức
                 var itemToRemove = schedules.FirstOrDefault(s => s.Id == scheduleId);
                 if (itemToRemove != null)
                 {
                     schedules.Remove(itemToRemove);
-                    StateHasChanged(); // Báo cho Blazor biết cần render lại UI
+                    StateHasChanged();
                 }
             }
             else
@@ -424,6 +494,49 @@ else
         catch (Exception ex)
         {
             await JSRuntime.InvokeVoidAsync("alert", $"Đã xảy ra lỗi: {ex.Message}");
+        }
+    }
+
+    private void OpenAddLessonModal()
+    {
+        addLessonModel = new AddSingleLessonDto
+        {
+            CourseClassId = this.ClassId,
+            ScheduleDate = DateTime.Today,
+            StartTime = new TimeSpan(8, 0, 0),
+            EndTime = new TimeSpan(9, 0, 0)
+        };
+        addLessonError = null;
+        isAddLessonModalVisible = true;
+    }
+
+    private void CloseAddLessonModal() => isAddLessonModalVisible = false;
+
+    private async Task HandleAddLessonSubmit()
+    {
+        addLessonError = null;
+        if (addLessonModel.EndTime <= addLessonModel.StartTime)
+        {
+            addLessonError = "Giờ kết thúc phải sau giờ bắt đầu.";
+            return;
+        }
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/schedules/add-single", addLessonModel);
+            if (response.IsSuccessStatusCode)
+            {
+                CloseAddLessonModal();
+                await LoadSchedules();
+            }
+            else
+            {
+                addLessonError = $"Thêm tiết học thất bại: {await response.Content.ReadAsStringAsync()}";
+            }
+        }
+        catch (Exception ex)
+        {
+            addLessonError = $"Đã xảy ra lỗi: {ex.Message}";
         }
     }
 
@@ -449,7 +562,6 @@ else
 
         if (response.IsSuccessStatusCode)
         {
-            // Tải lại danh sách tài liệu để cập nhật
             documents = await DocumentService.GetDocumentsForClassAsync(ClassId);
             selectedFile = null;
             documentDescription = "";
