@@ -1,7 +1,6 @@
 ﻿@page "/coach/my-classes"
 @attribute [Authorize(Roles = "Coach")]
 
-
 @using NetZone_FrontEnd.Services
 @using NETZONE_Shared.DTOs
 @inject ICoachService CoachService
@@ -35,7 +34,6 @@
                 <i class="fas fa-chalkboard-alt empty-icon"></i>
                 <p class="empty-message">Bạn chưa có lớp học nào được phân công.</p>
                 <p class="empty-suggestion">Vui lòng liên hệ quản trị viên để được sắp xếp lớp.</p>
-                
             </div>
         }
         else
@@ -53,7 +51,10 @@
                                 <h5 class="card-title class-name">@cls.ClassName</h5>
                                 <ul class="list-unstyled class-details mb-4">
                                     <li><i class="fas fa-users detail-icon"></i> <strong>Số học viên:</strong> @cls.StudentCount</li>
-                                    <li><i class="fas fa-calendar-alt detail-icon"></i> <strong>Lịch học:</strong> <span>Thứ 3, 5, 7</span></li>
+                                    <li>
+                                        <i class="fas fa-calendar-alt detail-icon"></i> <strong>Lịch học:</strong>
+                                        <span>@GetScheduleString(cls.ScheduleDays)</span>
+                                    </li>
                                     <li><i class="fas fa-clipboard-check detail-icon"></i> <strong>Trạng thái:</strong> <span class="badge @GetStatusBadgeClass(cls.Status)">@cls.Status</span></li>
                                 </ul>
                                 <div class="mt-auto text-center">
@@ -115,8 +116,30 @@
             _ => "bg-primary"
         };
     }
-}
 
+    private string GetScheduleString(List<DayOfWeek>? days)
+    {
+        if (days == null || !days.Any())
+        {
+            return "Chưa có lịch";
+        }
+
+        var dayStrings = days.OrderBy(d => (int)d)
+                            .Select(d => d switch
+                            {
+                                DayOfWeek.Sunday => "Chủ nhật",
+                                DayOfWeek.Monday => "Thứ 2",
+                                DayOfWeek.Tuesday => "Thứ 3",
+                                DayOfWeek.Wednesday => "Thứ 4",
+                                DayOfWeek.Thursday => "Thứ 5",
+                                DayOfWeek.Friday => "Thứ 6",
+                                DayOfWeek.Saturday => "Thứ 7",
+                                _ => ""
+                            });
+
+        return string.Join(", ", dayStrings);
+    }
+}
 <style>
     .my-classes-overall-container {
         background-color: #f0f2f5;
