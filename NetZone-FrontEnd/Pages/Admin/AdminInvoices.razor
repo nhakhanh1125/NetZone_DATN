@@ -1,0 +1,120 @@
+﻿@page "/admin/invoices"
+@attribute [Authorize(Roles = "Admin")]
+@inject HttpClient Http
+
+<h3>Quản lý Hóa Đơn</h3>
+
+<div class="row mb-3">
+    <div class="col-md-3">
+        <label>Loại hóa đơn:</label>
+        <select class="form-select" @bind="invoiceType">
+            <option value="">Tất cả</option>
+            <option value="CourtBooking">Đặt sân</option>
+            <option value="CourseRegistration">Khóa học</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label>Lọc theo thời gian:</label>
+        <select class="form-select" @bind="period">
+            <option value="">Tất cả</option>
+            <option value="day">Hôm nay</option>
+            <option value="week">Tuần này</option>
+            <option value="month">Tháng này</option>
+            <option value="year">Năm nay</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label>Từ ngày:</label>
+        <InputDate class="form-control" @bind-Value="startDate" />
+    </div>
+    <div class="col-md-3">
+        <label>Đến ngày:</label>
+        <InputDate class="form-control" @bind-Value="endDate" />
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+        <button class="btn btn-primary" @onclick="LoadInvoices">Lọc</button>
+    </div>
+</div>
+
+@if (invoices == null)
+{
+    <p><em>Đang tải...</em></p>
+}
+else if (!invoices.Any())
+{
+    <p>Không có hóa đơn nào.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Khách hàng</th>
+                <th>Loại</th>
+                <th>Ngày giao dịch</th>
+                <th>Số tiền</th>
+                <th>Mô tả</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var invoice in invoices)
+            {
+                <tr>
+                    <td>@invoice.Id</td>
+                    <td>@invoice.FullName</td>
+                    <td>@invoice.Type</td>
+                    <td>@invoice.TransactionDate.ToShortDateString()</td>
+                    <td>@invoice.Amount.ToString("N0") VNĐ</td>
+                    <td>@invoice.Description</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<InvoiceDto>? invoices;
+    private string period = "";
+    private string invoiceType = "";
+    private DateTime? startDate;
+    private DateTime? endDate;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadInvoices();
+    }
+
+    private async Task LoadInvoices()
+    {
+        var queryString = new List<string>();
+        if (!string.IsNullOrEmpty(period))
+        {
+            queryString.Add($"period={period}");
+        }
+        if (!string.IsNullOrEmpty(invoiceType))
+        {
+            queryString.Add($"type={invoiceType}");
+        }
+        if (startDate.HasValue)
+        {
+            queryString.Add($"startDate={startDate.Value.ToString("yyyy-MM-dd")}");
+        }
+        if (endDate.HasValue)
+        {
+            queryString.Add($"endDate={endDate.Value.ToString("yyyy-MM-dd")}");
+        }
+
+        var url = $"api/invoices?{string.Join("&", queryString)}";
+
+        try
+        {
+            invoices = await Http.GetFromJsonAsync<List<InvoiceDto>>(url);
+        }
+        catch (Exception ex)
+        {
+            invoices = new List<InvoiceDto>();
+            Console.WriteLine($"Error fetching invoices: {ex.Message}");
+        }
+    }
+}
