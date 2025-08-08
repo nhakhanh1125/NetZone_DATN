@@ -1,48 +1,35 @@
 ﻿@page "/course"
-
+@attribute [Authorize(Roles = "Admin")]
 
 <h3>Quản lý khóa học</h3>
 
 <div class="mb-3">
-    <!-- Tên và mô tả -->
     <input class="form-control mb-2" placeholder="Tên khóa học" @bind="newCourse.Name" />
     <textarea class="form-control mb-2" placeholder="Mô tả" @bind="newCourse.Description"></textarea>
-
-    <!-- Giá và thời gian -->
     <input class="form-control mb-2" type="number" placeholder="Giá" @bind="newCourse.Price" />
     <input class="form-control mb-2" type="number" placeholder="Số tháng học" @bind="newCourse.DurationMonths" />
-
-    <!-- Danh mục và cấp độ -->
     <select class="form-control mb-2" @bind="newCourse.CategoryId">
         <option value="0">-- Chọn danh mục --</option>
-        @foreach (var cat in categories)
+        @if (categories != null)
         {
-            <option value="@cat.Id">@cat.Name</option>
+            @foreach (var cat in categories)
+            {
+                <option value="@cat.Id">@cat.Name</option>
+            }
         }
     </select>
     <input class="form-control mb-2" placeholder="Cấp độ (Beginner, Intermediate, Advanced)" @bind="newCourse.Level" />
-
-    <!-- Upload ảnh và preview -->
     <InputFile OnChange="HandleImageUpload" accept="image/*" class="form-control mb-2" />
     @if (!string.IsNullOrEmpty(newCourse.ImageUrl))
     {
-        <div class="mb-2">
-            <img src="@newCourse.ImageUrl" alt="Ảnh khóa học" style="max-height:150px;" />
-        </div>
+        <div class="mb-2"><img src="@newCourse.ImageUrl" alt="Ảnh khóa học" style="max-height:150px;" /></div>
     }
-
-    <!-- Trạng thái hoạt động -->
     <div class="form-check mb-2">
         <input type="checkbox" class="form-check-input" id="isActiveCheck" @bind="newCourse.IsActive" />
         <label class="form-check-label" for="isActiveCheck">Hoạt động</label>
     </div>
-
-    <!-- Nút Thêm/Cập nhật và quản lý danh mục -->
-    <button class="btn btn-primary" @onclick="SaveCourse">
-        @(editingId == 0 ? "Thêm mới" : "Cập nhật")
-    </button>
+    <button class="btn btn-primary" @onclick="SaveCourse">@(editingId == 0 ? "Thêm mới" : "Cập nhật")</button>
     <a class="btn btn-primary ms-2" href="course-categories">Quản lý danh mục</a>
-
     @if (editingId != 0)
     {
         <button class="btn btn-secondary ms-2" @onclick="CancelEdit">Hủy</button>
@@ -55,10 +42,8 @@
             <th>#</th>
             <th>Ảnh</th>
             <th>Tên</th>
-            <th>Mô tả</th>
             <th>Giá</th>
             <th>Thời gian</th>
-            <th>Danh mục</th>
             <th>Cấp độ</th>
             <th>Trạng thái</th>
             <th>Hành động</th>
@@ -67,11 +52,11 @@
     <tbody>
         @if (courses == null)
         {
-            <tr><td colspan="10">Đang tải...</td></tr>
+            <tr><td colspan="8" class="text-center">Đang tải...</td></tr>
         }
         else if (!courses.Any())
         {
-            <tr><td colspan="10">Chưa có khóa học nào.</td></tr>
+            <tr><td colspan="8" class="text-center">Chưa có khóa học nào.</td></tr>
         }
         else
         {
@@ -79,25 +64,89 @@
             {
                 <tr>
                     <td>@c.Id</td>
-                    <td>
-                        @if (!string.IsNullOrEmpty(c.ImageUrl))
+                    <td>@if (!string.IsNullOrEmpty(c.ImageUrl))
                         {
                             <img src="@c.ImageUrl" alt="Ảnh @c.Name" style="height:50px;" />
-                        }
-                    </td>
+                        }</td>
                     <td>@c.Name</td>
-                    <td>@c.Description</td>
-                    <td>@c.Price</td>
+                    <td>@c.Price.ToString("N0") đ</td>
                     <td>@c.DurationMonths tháng</td>
-                    <td>@c.CategoryId</td>
                     <td>@c.Level</td>
                     <td>@(c.IsActive ? "Hoạt động" : "Ngừng")</td>
                     <td>
                         <button class="btn btn-sm btn-warning me-1" @onclick="() => EditCourse(c)">Sửa</button>
-                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteCourse(c.Id)">Xóa</button>
+                        <button class="btn btn-sm btn-danger me-1" @onclick="() => DeleteCourse(c.Id)">Xóa</button>
+                        <button class="btn btn-sm btn-info" @onclick="() => ShowReviews(c)">Đánh giá</button>
                     </td>
                 </tr>
             }
         }
     </tbody>
 </table>
+
+@if (isReviewModalVisible)
+{
+    <div class="modal fade show" style="display: block; background-color: rgba(0,0,0,0.5);" aria-modal="true" role="dialog">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Đánh giá cho: <span class="text-primary">@selectedCourseForReviews?.Name</span></h5>
+                    <button type="button" class="btn-close" @onclick="CloseReviewModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (isLoadingReviews)
+                    {
+                        <div class="text-center"><p><em>Đang tải đánh giá...</em></p></div>
+                    }
+                    else if (currentReviews == null || !currentReviews.Any())
+                    {
+                        <div class="alert alert-info">Khóa học này chưa có đánh giá nào.</div>
+                    }
+                    else
+                    {
+                        @foreach (var review in currentReviews)
+                        {
+                            <div class="card mb-3 shadow-sm review-card">
+                                <div class="card-body">
+                                    <div class="d-flex">
+                                        <div class="w-100">
+                                            <div class="d-flex justify-content-between">
+                                                <h5 class="card-title mb-1 text-primary">@review.StudentName</h5>
+                                                <small class="text-muted">@review.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                                            </div>
+                                            <div class="mb-2 rating-stars">
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    <span class="oi oi-star @(i <= review.Rating ? "filled" : "")"></span>
+                                                }
+                                            </div>
+                                            <p class="card-text mt-2">@review.Comment</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseReviewModal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .review-card {
+        border-left: 5px solid #0d6efd;
+    }
+
+    .rating-stars span {
+        color: #adb5bd;
+        font-size: 1.1rem;
+    }
+
+        .rating-stars span.filled {
+            color: #ffc107;
+        }
+</style>
