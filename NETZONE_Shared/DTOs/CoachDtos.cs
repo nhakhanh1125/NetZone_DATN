@@ -4,10 +4,12 @@
     public class CoachClassDto
     {
         public int ClassId { get; set; }
-        public string ClassName { get; set; } = string.Empty;
-        public string CourseName { get; set; } = string.Empty;
+        public string ClassName { get; set; }
+        public string CourseName { get; set; }
         public int StudentCount { get; set; }
-        public string Status { get; set; } = string.Empty;
+        public string Status { get; set; }
+ 
+        public List<DayOfWeek>? ScheduleDays { get; set; }
     }
 
     // DTO để hiển thị một học viên trong lớp
