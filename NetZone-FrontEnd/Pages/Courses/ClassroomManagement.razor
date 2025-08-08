@@ -17,22 +17,26 @@
 
 <PageTitle>Quản lý Tổng hợp</PageTitle>
 
-<div class="user-management-container">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />
+
+<div class="main-management-container">
     <div class="header">
-        <i class="fas fa-tasks header-icon"></i>
-        <h3 class="header-title">Bảng điều khiển Quản trị</h3>
-        <p class="header-subtitle">Quản lý tổng hợp các lớp học và đơn đăng ký.</p>
+        <i class="bi bi-kanban-fill" style="font-size: 3rem; color: #0D47A1;"></i>
+        <h3 class="header-title" style="color: #0D47A1; font-size: 28px; margin: 0px 0px 5px;">Bảng điều khiển Quản trị</h3>
+        <p class="header-subtitle" style="color: #0D47A1; font-size: 16px;">Quản lý tổng hợp các lớp học và đơn đăng ký.</p>
     </div>
+
+    <hr class="my-4" />
 
     <ul class="nav nav-pills management-pills mb-4" id="pills-tab" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link @(activeTab == "classes" ? "active" : "")" @onclick='() => activeTab = "classes"'>
-                <i class="fas fa-graduation-cap me-2"></i>Quản lý Lớp học
+                <i class="bi bi-mortarboard me-2"></i>Quản lý Lớp học
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link @(activeTab == "registrations" ? "active" : "")" @onclick='() => activeTab = "registrations"'>
-                <i class="fas fa-file-invoice me-2"></i>Quản lý Đăng ký
+                <i class="bi bi-file-earmark-text me-2"></i>Quản lý Đăng ký
             </button>
         </li>
     </ul>
@@ -40,14 +44,14 @@
     <div class="tab-content">
         @if (activeTab == "classes")
         {
-            <div class="card shadow-sm user-list-card">
+            <div class="card shadow-sm list-card">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4 gap-3">
                         <button class="btn btn-primary btn-icon" @onclick="ShowCreateCourseClass">
-                            <i class="fas fa-plus me-2"></i>Thêm lớp học mới
+                            <i class="bi bi-plus-circle me-2"></i>Thêm lớp học mới
                         </button>
                         <div class="input-group search-box">
-                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                            <span class="input-group-text"><i class="bi bi-search" style="color: #0D47A1;"></i></span>
                             <input type="text" class="form-control" placeholder="Tìm kiếm lớp học..." @bind="ClassSearchTerm" @bind:event="oninput" />
                         </div>
                     </div>
@@ -55,29 +59,35 @@
                     @if (isClassLoading)
                     {
                         <div class="loading-indicator">
-                            <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+                            <i class="bi bi-arrow-clockwise spinner-border text-primary" style="font-size: 2em;"></i>
                             <p class="mt-2 text-muted">Đang tải danh sách lớp học...</p>
+                        </div>
+                    }
+                    else if (!FilteredCourseClasses.Any())
+                    {
+                        <div class="alert alert-info mt-4 text-center">
+                            <i class="bi bi-info-circle me-2"></i>Không có lớp học nào được tìm thấy.
                         </div>
                     }
                     else
                     {
                         <div class="table-responsive">
-                            <table class="table table-hover user-table">
+                            <table class="table table-hover management-table">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>Tên lớp</th>
-                                        <th>HLV</th>
-                                        <th>Khóa học</th>
-                                        <th>Số buổi/tuần</th>
-                                        <th>Giờ học</th>
-                                        <th>Trạng thái</th>
-                                        <th class="text-center" style="width: 280px;">Thao tác</th>
+                                        <th><i class="bi bi-mortarboard me-1" style="color: #0D47A1;"></i> Tên lớp</th>
+                                        <th><i class="bi bi-person me-1" style="color: #0D47A1;"></i> HLV</th>
+                                        <th><i class="bi bi-book me-1" style="color: #0D47A1;"></i> Khóa học</th>
+                                        <th><i class="bi bi-calendar-week me-1" style="color: #0D47A1;"></i> Số buổi/tuần</th>
+                                        <th><i class="bi bi-clock me-1" style="color: #0D47A1;"></i> Giờ học</th>
+                                        <th><i class="bi bi-check-circle me-1" style="color: #0D47A1;"></i> Trạng thái</th>
+                                        <th class="text-center" style="width: 280px;"><i class="bi bi-tools me-1" style="color: #0D47A1;"></i> Thao tác</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach (var courseClass in FilteredCourseClasses)
                                     {
-                                        <tr class="user-row">
+                                        <tr class="align-middle">
                                             <td>@courseClass.Name</td>
                                             <td>@courseClass.CoachName</td>
                                             <td>@courseClass.CourseName</td>
@@ -86,9 +96,15 @@
                                             <td><span class="badge @GetStatusBadgeClass(courseClass.Status)">@GetStatusInVietnamese(courseClass.Status)</span></td>
                                             <td class="text-center">
                                                 <div class="btn-group-actions">
-                                                    <button class="btn btn-sm btn-info" @onclick="() => ShowClassSchedules(courseClass.Id, courseClass.Name)" title="Xem lịch học"><i class="fas fa-calendar-alt"></i></button>
-                                                    <button class="btn btn-sm btn-warning" @onclick="() => EditCourseClass(courseClass)" title="Chỉnh sửa"><i class="fas fa-edit"></i></button>
-                                                    <button class="btn btn-sm btn-danger" @onclick="() => CancelCourseClass(courseClass.Id)" title="Hủy lớp"><i class="fas fa-trash-alt"></i></button>
+                                                    <button class="btn btn-sm btn-info" @onclick="() => ShowClassSchedules(courseClass.Id, courseClass.Name)" title="Xem lịch học">
+                                                        <i class="bi bi-calendar-check me-1"></i> Lịch
+                                                    </button>
+                                                    <button class="btn btn-sm btn-warning" @onclick="() => EditCourseClass(courseClass)" title="Chỉnh sửa">
+                                                        <i class="bi bi-pencil me-1"></i> Sửa
+                                                    </button>
+                                                    <button class="btn btn-sm btn-danger" @onclick="() => CancelCourseClass(courseClass.Id)" title="Hủy lớp">
+                                                        <i class="bi bi-trash me-1"></i> Hủy
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -102,11 +118,11 @@
         }
         else if (activeTab == "registrations")
         {
-            <div class="card shadow-sm user-list-card">
+            <div class="card shadow-sm list-card">
                 <div class="card-body">
                     <div class="d-flex justify-content-end mb-4">
                         <div class="input-group search-box">
-                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                            <span class="input-group-text"><i class="bi bi-search" style="color: #0D47A1;"></i></span>
                             <input type="text" class="form-control" placeholder="Tìm kiếm đăng ký..." @bind="RegistrationSearchTerm" @bind:event="oninput" />
                         </div>
                     </div>
@@ -114,27 +130,33 @@
                     @if (isRegistrationLoading)
                     {
                         <div class="loading-indicator">
-                            <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+                            <i class="bi bi-arrow-clockwise spinner-border text-primary" style="font-size: 2em;"></i>
                             <p class="mt-2 text-muted">Đang tải danh sách đăng ký...</p>
+                        </div>
+                    }
+                    else if (!FilteredRegistrations.Any())
+                    {
+                        <div class="alert alert-info mt-4 text-center">
+                            <i class="bi bi-info-circle me-2"></i>Không có đơn đăng ký nào được tìm thấy.
                         </div>
                     }
                     else
                     {
                         <div class="table-responsive">
-                            <table class="table table-hover user-table">
+                            <table class="table table-hover management-table">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>Học viên</th>
-                                        <th>Lớp học</th>
-                                        <th>Ngày ĐK</th>
-                                        <th>Trạng thái Đăng ký</th>
-                                        <th class="text-center" style="width: 250px;">Hành động</th>
+                                        <th><i class="bi bi-person-fill me-1" style="color: #0D47A1;"></i> Học viên</th>
+                                        <th><i class="bi bi-book me-1" style="color: #0D47A1;"></i> Lớp học</th>
+                                        <th><i class="bi bi-calendar-date me-1" style="color: #0D47A1;"></i> Ngày ĐK</th>
+                                        <th><i class="bi bi-shield-check me-1" style="color: #0D47A1;"></i> Trạng thái Đăng ký</th>
+                                        <th class="text-center" style="width: 250px;"><i class="bi bi-tools me-1" style="color: #0D47A1;"></i> Hành động</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach (var reg in FilteredRegistrations)
                                     {
-                                        <tr class="user-row">
+                                        <tr class="align-middle">
                                             <td>@reg.StudentFullName</td>
                                             <td>@reg.CourseClassName</td>
                                             <td>@reg.RegisteredAt.ToString("dd/MM/yyyy")</td>
@@ -143,16 +165,16 @@
                                                 <div class="btn-group-actions">
                                                     @if (reg.Status == "Pending")
                                                     {
-                                                        <button class="btn btn-sm btn-success me-1" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt đơn đăng ký này"><i class="fas fa-check"></i> Duyệt</button>
-                                                        <button class="btn btn-sm btn-danger" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký này"><i class="fas fa-times"></i> Hủy</button>
+                                                        <button class="btn btn-sm btn-success" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt đơn đăng ký này"><i class="bi bi-check-circle me-1"></i>Duyệt</button>
+                                                        <button class="btn btn-sm btn-danger" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký này"><i class="bi bi-x-circle me-1"></i>Hủy</button>
                                                     }
                                                     else if (reg.Status == "Approved")
                                                     {
-                                                        <button class="btn btn-sm btn-danger" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký đã duyệt"><i class="fas fa-ban"></i> Hủy ĐK</button>
+                                                        <button class="btn btn-sm btn-danger" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Cancelled"))" title="Hủy đơn đăng ký đã duyệt"><i class="bi bi-arrow-down-circle me-1"></i>Hủy ĐK</button>
                                                     }
                                                     else if (reg.Status == "Cancelled")
                                                     {
-                                                        <button class="btn btn-sm btn-info" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt lại đơn đăng ký đã hủy"><i class="fas fa-undo"></i> Duyệt lại</button>
+                                                        <button class="btn btn-sm btn-success" @onclick="@(() => UpdateRegistrationStatus(reg.Id, "Approved"))" title="Duyệt lại đơn đăng ký đã hủy"><i class="bi bi-arrow-counterclockwise me-1"></i>Duyệt lại</button>
                                                     }
                                                 </div>
                                             </td>
@@ -168,18 +190,19 @@
     </div>
 </div>
 
-
 @if (ShowForm)
 {
     <div class="modal-backdrop show"></div>
     <div class="modal show d-block" tabindex="-1" role="dialog">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">@(EditingClass.Id == 0 ? "Thêm Lớp học mới" : "Chỉnh sửa Lớp học")</h5>
-                    <button type="button" class="btn-close" @onclick="() => ShowForm = false"></button>
-                </div>
                 <EditForm Model="EditingClass" OnValidSubmit="SaveCourseClass">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title d-flex align-items-center">
+                            <i class="bi bi-pencil-square me-2" style="color: #0D47A1;"></i> @(EditingClass.Id == 0 ? "Thêm Lớp học mới" : "Chỉnh sửa Lớp học")
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" @onclick="() => ShowForm = false"></button>
+                    </div>
                     <div class="modal-body">
                         <DataAnnotationsValidator />
                         <div class="validation-summary-container">
@@ -187,13 +210,13 @@
                         </div>
                         <div class="row g-3">
                             <div class="col-md-12 form-group">
-                                <label class="form-label"><i class="fas fa-signature me-2 icon-label"></i>Tên lớp:</label>
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-card-heading me-2" style="color: #0D47A1;"></i>Tên lớp:</label>
                                 <InputText class="form-control" @bind-Value="EditingClass.Name" />
                                 <ValidationMessage For="@(() => EditingClass.Name)" />
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-user-tie me-2 icon-label"></i>Huấn luyện viên:</label>
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-person-badge me-2" style="color: #0D47A1;"></i>Huấn luyện viên:</label>
                                 <InputSelect class="form-select" @bind-Value="EditingClass.CoachId">
                                     <option value="@Guid.Empty">-- Chọn huấn luyện viên --</option>
                                     @if (_allCoaches != null)
@@ -208,7 +231,7 @@
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-book me-2 icon-label"></i>Khóa học:</label>
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-book me-2" style="color: #0D47A1;"></i>Khóa học:</label>
                                 <InputSelect class="form-select" @bind-Value="EditingClass.CourseId">
                                     <option value="0">-- Chọn khóa học --</option>
                                     @if (_allCourses != null)
@@ -223,13 +246,13 @@
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-users me-2 icon-label"></i>Sức chứa:</label>
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-people me-2" style="color: #0D47A1;"></i>Sức chứa:</label>
                                 <InputNumber class="form-control" @bind-Value="EditingClass.Capacity" />
                                 <ValidationMessage For="@(() => EditingClass.Capacity)" />
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-info-circle me-2 icon-label"></i>Trạng thái:</label>
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-info-circle me-2" style="color: #0D47A1;"></i>Trạng thái:</label>
                                 <InputSelect class="form-select" @bind-Value="EditingClass.Status">
                                     <option value="Scheduled">Lên lịch</option>
                                     <option value="Ongoing">Đang diễn ra</option>
@@ -240,34 +263,40 @@
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-calendar-plus me-2 icon-label"></i>Bắt đầu ĐK:</label>
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-calendar-plus me-2" style="color: #0D47A1;"></i>Bắt đầu ĐK:</label>
                                 <InputDate class="form-control" @bind-Value="EditingClass.RegistrationStart" />
+                                <ValidationMessage For="@(() => EditingClass.RegistrationStart)" />
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-calendar-times me-2 icon-label"></i>Kết thúc ĐK:</label>
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-calendar-minus me-2" style="color: #0D47A1;"></i>Kết thúc ĐK:</label>
                                 <InputDate class="form-control" @bind-Value="EditingClass.RegistrationEnd" />
+                                <ValidationMessage For="@(() => EditingClass.RegistrationEnd)" />
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-calendar-check me-2 icon-label"></i>Ngày bắt đầu lớp:</label>
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-calendar-event me-2" style="color: #0D47A1;"></i>Ngày bắt đầu lớp:</label>
                                 <InputDate class="form-control" @bind-Value="EditingClass.StartDate" />
+                                <ValidationMessage For="@(() => EditingClass.StartDate)" />
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-calendar-minus me-2 icon-label"></i>Ngày kết thúc lớp:</label>
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-calendar-check me-2" style="color: #0D47A1;"></i>Ngày kết thúc lớp:</label>
                                 <InputDate class="form-control" @bind-Value="EditingClass.EndDate" />
+                                <ValidationMessage For="@(() => EditingClass.EndDate)" />
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-calendar-day me-2 icon-label"></i>Số buổi/tuần:</label>
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-calendar-day me-2" style="color: #0D47A1;"></i>Số buổi/tuần:</label>
                                 <InputNumber class="form-control" @bind-Value="EditingClass.SessionsPerWeek" />
+                                <ValidationMessage For="@(() => EditingClass.SessionsPerWeek)" />
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label class="form-label"><i class="fas fa-clock me-2 icon-label"></i>Giờ học (vd: 18:00-20:00):</label>
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-clock me-2" style="color: #0D47A1;"></i>Giờ học (vd: 18:00-20:00):</label>
                                 <InputText class="form-control" @bind-Value="EditingClass.TimeSlot" />
+                                <ValidationMessage For="@(() => EditingClass.TimeSlot)" />
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="submit" class="btn btn-success"><i class="fas fa-save me-2"></i>Lưu</button>
+                        <button type="submit" class="btn btn-success"><i class="bi bi-save me-2"></i>Lưu</button>
                         <button type="button" class="btn btn-secondary" @onclick="() => ShowForm = false">Hủy</button>
                     </div>
                 </EditForm>
@@ -275,7 +304,6 @@
         </div>
     </div>
 }
-
 
 @code {
     private string activeTab = "classes";
@@ -342,7 +370,8 @@
             RegistrationStart = DateTime.Today,
             RegistrationEnd = DateTime.Today.AddDays(7),
             StartDate = DateTime.Today.AddDays(14),
-            EndDate = DateTime.Today.AddMonths(3)
+            EndDate = DateTime.Today.AddMonths(3),
+            SessionsPerWeek = 2
         };
         ShowForm = true;
     }
@@ -479,10 +508,8 @@
     };
 }
 <style>
-    .user-management-container {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+    /* Management Page Specific Styles */
+    .main-management-container {
         padding: 15px;
         background-color: #f5f7fa;
         min-height: 100vh;
@@ -511,80 +538,59 @@
         color: #616161;
     }
 
-    .user-management-content {
-        display: flex;
+    .management-pills {
         width: 100%;
-        max-width: 1100px;
-        gap: 15px;
+        max-width: 1200px;
+        margin: 0 auto 20px auto !important;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
     }
 
-    .filter-sidebar {
-        flex: 0 0 200px;
-        background-color: #fff;
-        border-radius: 10px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-        padding: 15px;
-        height: fit-content;
-        position: sticky;
-        top: 15px;
-    }
-
-    .main-table-section {
-        flex: 1;
-        margin-left: 0;
-    }
-
-    .card {
-        border-radius: 10px;
-        border: 1px solid #e0e0e0;
-    }
-
-    .card-header {
-        background-color: #e3f2fd;
-        border-bottom: 1px solid #b3e5fc;
-        font-weight: 600;
-        color: #212121;
-        padding: 0.75rem 1.25rem;
-        border-top-left-radius: 10px;
-        border-top-right-radius: 10px;
-    }
-
-    .filter-group label {
-        font-weight: 500;
-        color: #424242;
-        font-size: 0.9em;
-        margin-bottom: 5px;
-    }
-
-    .icon-label {
-        margin-right: 5px;
-        color: #1976d2;
-    }
-
-    .form-control, .form-select {
-        border-radius: 6px;
-        padding: 8px 12px;
-        font-size: 0.9em;
-        border: 1px solid #ccc;
-    }
-
-        .form-control:focus, .form-select:focus {
-            border-color: #1976d2;
-            box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.25);
+        .management-pills .nav-link {
+            font-weight: 500;
+            color: #424242;
+            padding: 10px 20px;
+            border-radius: 25px;
+            transition: all 0.3s ease;
         }
 
-    .form-check-label {
-        font-weight: normal;
-        color: #424242;
-        font-size: 0.9em;
-    }
+            .management-pills .nav-link:hover {
+                color: #1976d2;
+                background-color: #e3f2fd;
+            }
 
-    .user-list-card {
+            .management-pills .nav-link.active {
+                background-color: #1976d2;
+                color: #fff;
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            }
+
+    .list-card {
+        width: 100%;
+        max-width: 1200px;
         border-radius: 10px;
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        margin: auto;
     }
 
-    .user-table th {
+    .search-box {
+        max-width: 300px;
+    }
+
+    .btn-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .loading-indicator {
+        text-align: center;
+        color: #1e88e5;
+        margin-top: 30px;
+    }
+
+    .management-table th {
         background-color: #eceff1;
         color: #455a64;
         font-weight: 600;
@@ -592,24 +598,17 @@
         padding: 0.75rem 1rem;
     }
 
-    .user-table td {
+    .management-table td {
         vertical-align: middle;
-        padding: 8px 1rem;
+        padding: 10px 1rem;
         font-size: 0.9em;
     }
 
-    .icon-table-header {
-        margin-right: 5px;
-        color: #1976d2;
-    }
-
-    .user-row.active-row {
-        background-color: #e8f5e9;
-    }
-
-    .user-row:hover {
-        background-color: #f0f4f7;
-        cursor: pointer;
+    .badge {
+        font-size: 0.8em;
+        padding: 0.5em 0.8em;
+        border-radius: 1rem;
+        font-weight: 600;
     }
 
     .btn-group-actions {
@@ -618,61 +617,35 @@
         flex-wrap: wrap;
     }
 
-    .btn {
-        font-size: 0.85em;
-        padding: 6px 10px;
+    .modal-content {
+        border-radius: 10px;
+        border: none;
     }
 
-    .btn-info {
-        background-color: #03a9f4;
-        border-color: #03a9f4;
+    .modal-header {
+        background-color: #e3f2fd;
+        color: #1976d2;
+        border-bottom: 1px solid #b3e5fc;
+        font-weight: bold;
     }
 
-        .btn-info:hover {
-            background-color: #039be5;
-            border-color: #039be5;
-        }
-
-    .btn-danger {
-        background-color: #ef5350;
-        border-color: #ef5350;
+    .form-group .form-label {
+        font-weight: 500;
+        color: #424242;
     }
 
-        .btn-danger:hover {
-            background-color: #e53935;
-            border-color: #e53935;
-        }
-
-    .btn-success {
-        background-color: #66bb6a;
-        border-color: #66bb6a;
+    .form-control, .form-select {
+        border-radius: 6px;
+        font-size: 0.9em;
     }
-
-        .btn-success:hover {
-            background-color: #43a047;
-            border-color: #43a047;
-        }
-
-    .form-add-user {
-        max-width: 400px;
-        margin: 15px auto 0 auto;
-    }
-
-        .form-add-user .form-group {
-            margin-bottom: 1rem;
-        }
 
     .validation-summary-container {
-        margin-bottom: 10px;
-    }
-
-    .loading-indicator {
-        margin-top: 30px;
-        color: #1e88e5;
-    }
-
-    .alert {
+        color: #d32f2f;
         font-size: 0.9em;
-        padding: 10px 15px;
+        margin-bottom: 1rem;
+    }
+
+    .btn-close-white {
+        filter: brightness(0) invert(1);
     }
 </style>
