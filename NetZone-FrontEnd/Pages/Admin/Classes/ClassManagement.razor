@@ -13,259 +13,317 @@
 
 @if (isLoading)
 {
-    <div class="text-center mt-5">
-        <div class="spinner-border text-primary" role="status">
+    <div class="d-flex flex-column align-items-center justify-content-center" style="min-height: 80vh;">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
             <span class="visually-hidden">Loading...</span>
         </div>
-        <p class="mt-2">Đang tải thông tin lớp học...</p>
+        <p class="mt-3">Đang tải thông tin lớp học...</p>
     </div>
 }
 else if (courseClass == null)
 {
-    <div class="alert alert-danger">Không thể tải thông tin lớp học. Vui lòng thử lại.</div>
+    <div class="alert alert-danger text-center mt-5" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i> Không thể tải thông tin lớp học. Vui lòng thử lại.
+    </div>
 }
 else
 {
-    <h3 class="mb-3">Quản lý: @courseClass.Name</h3>
-    <div class="row mb-4">
-        <div class="col-md-6"><strong>Khóa học:</strong> @courseClass.CourseName</div>
-        <div class="col-md-6"><strong>HLV:</strong> @courseClass.CoachName</div>
-    </div>
-
-    <div class="card shadow-sm mb-4">
-        <div class="card-header">
-            <h4><span class="oi oi-puzzle-piece me-2"></span>1. Cài đặt Mẫu Lịch Học</h4>
+    <div class="container py-4">
+        <div class="text-center mb-4">
+            <h1 class="display-6 fw-bold text-primary">
+                <i class="bi bi-mortarboard-fill me-3"></i> Quản lý Lớp học
+            </h1>
+            <p class="lead text-secondary">
+                Chi tiết: <strong>@courseClass.Name</strong>
+            </p>
         </div>
-        <div class="card-body">
-            <div class="mb-3 p-3 border rounded bg-light">
-                <h5>Thêm Mẫu Mới</h5>
-                <div class="d-flex align-items-end gap-2 flex-wrap">
-                    <div>
-                        <label class="form-label">Thứ trong tuần:</label>
-                        <select class="form-select" @bind="newPatternModel.DayOfWeek">
-                            @foreach (var d in Enum.GetValues<DayOfWeek>())
-                            {
-                                <option value="@d">@d</option>
-                            }
-                        </select>
+
+        <div class="card shadow-lg mb-4">
+            <div class="card-body bg-light rounded">
+                <div class="row text-center text-md-start">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                        <p class="mb-0 fs-5 d-flex align-items-center justify-content-center justify-content-md-start">
+                            <i class="bi bi-book me-2 text-info"></i>
+                            <strong>Khóa học:</strong> @courseClass.CourseName
+                        </p>
                     </div>
-                    <div>
-                        <label class="form-label">Bắt đầu:</label>
-                        <input type="time" class="form-control" @bind="StartTimeValue" />
+                    <div class="col-md-6">
+                        <p class="mb-0 fs-5 d-flex align-items-center justify-content-center justify-content-md-start">
+                            <i class="bi bi-person-fill me-2 text-info"></i>
+                            <strong>Huấn luyện viên:</strong> @courseClass.CoachName
+                        </p>
                     </div>
-                    <div>
-                        <label class="form-label">Kết thúc:</label>
-                        <input type="time" class="form-control" @bind="EndTimeValue" />
-                    </div>
-                    <button class="btn btn-primary" @onclick="AddPattern">Thêm Mẫu</button>
                 </div>
-                @if (!string.IsNullOrEmpty(patternErrorMessage))
-                {
-                    <div class="alert alert-danger mt-2">@patternErrorMessage</div>
-                }
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-primary text-white d-flex align-items-center">
+                        <i class="bi bi-calendar-event me-2 fs-5"></i>
+                        <h5 class="mb-0">1. Cài đặt Mẫu Lịch Học</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="p-3 border rounded bg-light mb-3">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle me-2 text-success"></i>Thêm Mẫu Mới</h6>
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label mb-1"><i class="bi bi-calendar-week me-1"></i>Thứ:</label>
+                                    <select class="form-select" @bind="newPatternModel.DayOfWeek">
+                                        @foreach (var d in Enum.GetValues<DayOfWeek>())
+                                        {
+                                            <option value="@d">@(FormatDayOfWeek(d))</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label mb-1"><i class="bi bi-clock-history me-1"></i>Bắt đầu:</label>
+                                    <input type="time" class="form-control" @bind="StartTimeValue" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label mb-1"><i class="bi bi-clock me-1"></i>Kết thúc:</label>
+                                    <input type="time" class="form-control" @bind="EndTimeValue" />
+                                </div>
+                                <div class="col-md-2 d-grid">
+                                    <button class="btn btn-primary" @onclick="AddPattern">
+                                        <i class="bi bi-plus-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(patternErrorMessage))
+                            {
+                                <div class="alert alert-danger mt-3 mb-0">@patternErrorMessage</div>
+                            }
+                        </div>
+
+                        <h6 class="fw-bold mb-3"><i class="bi bi-list-check me-2 text-info"></i>Các mẫu hiện có</h6>
+                        @if (!patterns.Any(p => !p.IsSingleUse))
+                        {
+                            <p class="text-muted fst-italic">Chưa có mẫu nào. Vui lòng thêm ít nhất một mẫu trước khi tạo lịch.</p>
+                        }
+                        else
+                        {
+                            <ul class="list-group">
+                                @foreach (var p in patterns.Where(p => !p.IsSingleUse).OrderBy(p => p.DayOfWeek))
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span class="text-truncate">
+                                            <strong>@FormatDayOfWeek(p.DayOfWeek)</strong>, từ @p.StartTime.ToString(@"hh\:mm") đến @p.EndTime.ToString(@"hh\:mm")
+                                        </span>
+                                        <button class="btn btn-danger btn-sm" @onclick="() => DeletePattern(p.Id)" title="Xóa mẫu này">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
             </div>
 
-            <h6>Các mẫu hiện có:</h6>
-            <!-- CẬP NHẬT: Thêm .Where(p => !p.IsSingleUse) để ẩn các mẫu tạm thời -->
-            @if (!patterns.Any(p => !p.IsSingleUse))
-            {
-                <p class="text-muted"><em>Chưa có mẫu nào. Vui lòng thêm ít nhất một mẫu trước khi tạo lịch.</em></p>
-            }
-            else
-            {
-                <ul class="list-group">
-                    @foreach (var p in patterns.Where(p => !p.IsSingleUse))
-                    {
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <span>Thứ <strong>@p.DayOfWeek</strong>, từ <strong>@p.StartTime.ToString(@"hh\:mm")</strong> đến <strong>@p.EndTime.ToString(@"hh\:mm")</strong></span>
-                            <button class="btn btn-danger btn-sm" @onclick="() => DeletePattern(p.Id)">❌</button>
-                        </li>
-                    }
-                </ul>
-            }
-        </div>
-    </div>
-
-    <div class="card shadow-sm mb-4">
-        <div class="card-header">
-            <h4><span class="oi oi-flash me-2"></span>2. Chọn Sân và Tạo Lịch Tự Động</h4>
-        </div>
-        <div class="card-body">
-            <div class="d-flex align-items-center gap-2">
-                <div>
-                    <label class="form-label">Chọn Sân:</label>
-                    <select class="form-select w-auto" @bind="selectedCourtId">
-                        <option value="0">-- Chọn sân --</option>
-                        @foreach (var c in courts)
-                        {
-                            <option value="@c.Id">@c.Name (@c.Location)</option>
-                        }
-                    </select>
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-success text-white d-flex align-items-center">
+                        <i class="bi bi-lightning-fill me-2 fs-5"></i>
+                        <h5 class="mb-0">2. Chọn Sân & Tạo Lịch Tự Động</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="p-3 border rounded bg-light">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-gear-wide-connected me-2 text-success"></i>Tạo lịch</h6>
+                            <div class="d-flex flex-column flex-md-row align-items-stretch gap-2">
+                                <div class="flex-grow-1">
+                                    <label class="form-label mb-1"><i class="bi bi-geo-alt me-2"></i>Chọn Sân:</label>
+                                    <select class="form-select" @bind="selectedCourtId">
+                                        <option value="0">-- Chọn sân --</option>
+                                        @foreach (var c in courts)
+                                        {
+                                            <option value="@c.Id">@c.Name (@c.Location)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="d-grid mt-auto">
+                                    <button class="btn btn-success" @onclick="GenerateSchedules" disabled="@(!patterns.Any(p => !p.IsSingleUse) || isGenerating)">
+                                        @if (isGenerating)
+                                        {
+                                            <span class="spinner-border spinner-border-sm me-1"></span>
+                                            <span>Đang tạo...</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-calendar-plus me-1"></i>
+                                            <span>Tạo Lịch</span>
+                                        }
+                                    </button>
+                                </div>
+                            </div>
+                            <small class="d-block mt-2 text-muted fst-italic">Hệ thống sẽ tạo các buổi học dựa trên các mẫu và sân bạn đã chọn.</small>
+                            @if (generateResult != null)
+                            {
+                                <div class="alert alert-success mt-3 mb-0">
+                                    <i class="bi bi-check-circle-fill me-2"></i>@generateResult.Message
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(generateErrorMessage))
+                            {
+                                <div class="alert alert-danger mt-3 mb-0">
+                                    <i class="bi bi-exclamation-circle-fill me-2"></i>@generateErrorMessage
+                                </div>
+                            }
+                        </div>
+                    </div>
                 </div>
-                <button class="btn btn-success" @onclick="GenerateSchedules" disabled="@(!patterns.Any(p => !p.IsSingleUse) || isGenerating)">
-                    @if (isGenerating)
-                    {
-                        <span class="spinner-border spinner-border-sm"></span>
-                        <span> Đang tạo...</span>
-                    }
-                    else
-                    {
-                        <span>Tạo Lịch Tự Động</span>
-                    }
+            </div>
+        </div>
+
+        <hr class="my-5" />
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-calendar-check me-2"></i>3. Danh sách các buổi học đã tạo</h5>
+                <button class="btn btn-light" @onclick="OpenAddLessonModal">
+                    <i class="bi bi-plus-square me-2"></i>Thêm tiết học lẻ
                 </button>
             </div>
-            <small class="d-block mt-2 text-muted">Hệ thống sẽ tạo các buổi học dựa trên các mẫu và sân bạn đã chọn.</small>
-            @if (generateResult != null)
-            {
-                <div class="alert alert-success mt-2">@generateResult.Message</div>
-            }
-            @if (!string.IsNullOrEmpty(generateErrorMessage))
-            {
-                <div class="alert alert-danger mt-2">@generateErrorMessage</div>
-            }
-        </div>
-    </div>
-
-    <div class="card shadow-sm mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h4><span class="oi oi-calendar me-2"></span>3. Danh sách các buổi học đã tạo</h4>
-            <button class="btn btn-info" @onclick="OpenAddLessonModal">
-                <span class="oi oi-plus me-2"></span>Thêm tiết học lẻ
-            </button>
-        </div>
-        <div class="card-body">
-            @if (isScheduleLoading)
-            {
-                <p><em>Đang tải...</em></p>
-            }
-            else if (!schedules.Any())
-            {
-                <p class="text-muted"><em>Chưa có buổi học nào được tạo cho lớp này.</em></p>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-striped">
-                        <thead>
-                            <tr>
-                                <th>Ngày học</th>
-                                <th>Thứ</th>
-                                <th>Thời gian</th>
-                                <th>Sân</th>
-                                <th class="text-center">Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var s in schedules.OrderBy(s => s.ScheduleDate).ThenBy(s => s.StartTime))
-                            {
-                                <tr>
-                                    <td>@s.ScheduleDate.ToString("dd/MM/yyyy")</td>
-                                    <td>@s.ScheduleDate.ToString("dddd", new System.Globalization.CultureInfo("vi-VN"))</td>
-                                    <td>@s.StartTime.ToString(@"hh\:mm") - @s.EndTime.ToString(@"hh\:mm")</td>
-                                    <td>@s.CourtName (@s.CourtLocation)</td>
-                                    <td class="text-center">
-                                        <button class="btn btn-danger btn-sm" @onclick="() => DeleteSchedule(s.Id)" title="Xóa buổi học này">
-                                            <span class="oi oi-trash"></span>
-                                        </button>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </div>
-    </div>
-
-    <div class="card shadow-sm">
-        <div class="card-header">
-            <h4><span class="oi oi-document me-2"></span>4. Quản lý Tài liệu</h4>
-        </div>
-        <div class="card-body">
-            <div class="card bg-light p-3 mb-4">
-                <h5>Tải lên tài liệu mới</h5>
-                <InputFile OnChange="OnFileSelection" class="form-control mb-2" />
-                @if (selectedFile != null)
+            <div class="card-body">
+                @if (isScheduleLoading)
                 {
-                    <div class="mt-2">
-                        <p><strong>File đã chọn:</strong> @selectedFile.Name</p>
-                        <textarea @bind="documentDescription" class="form-control mb-2" placeholder="Nhập mô tả cho tài liệu..."></textarea>
-                        <button class="btn btn-success" @onclick="UploadFile" disabled="@isUploading">
-                            @if (isUploading)
-                            {
-                                <span class="spinner-border spinner-border-sm"></span>
-                            }
-                            else
-                            {
-                                <span>Tải lên</span>
-                            }
-                        </button>
+                    <p class="text-center text-muted fst-italic">Đang tải...</p>
+                }
+                else if (!schedules.Any())
+                {
+                    <div class="alert alert-warning text-center" role="alert">
+                        <i class="bi bi-info-circle-fill me-2"></i>Chưa có buổi học nào được tạo cho lớp này.
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped mb-0">
+                            <thead>
+                                <tr class="table-primary">
+                                    <th><i class="bi bi-calendar me-1"></i>Ngày học</th>
+                                    <th><i class="bi bi-calendar-day me-1"></i>Thứ</th>
+                                    <th><i class="bi bi-clock me-1"></i>Thời gian</th>
+                                    <th><i class="bi bi-geo-alt me-1"></i>Sân</th>
+                                    <th class="text-center"><i class="bi bi-tools me-1"></i>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var s in schedules.OrderBy(s => s.ScheduleDate).ThenBy(s => s.StartTime))
+                                {
+                                    <tr>
+                                        <td>@s.ScheduleDate.ToString("dd/MM/yyyy")</td>
+                                        <td>@FormatDayOfWeek(s.ScheduleDate.DayOfWeek)</td>
+                                        <td>@s.StartTime.ToString(@"hh\:mm") - @s.EndTime.ToString(@"hh\:mm")</td>
+                                        <td>@s.CourtName (@s.CourtLocation)</td>
+                                        <td class="text-center">
+                                            <button class="btn btn-outline-danger btn-sm" @onclick="() => DeleteSchedule(s.Id)" title="Xóa buổi học này">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
                     </div>
                 }
             </div>
+        </div>
 
-            <h5>Tài liệu hiện có của lớp</h5>
-            @if (documents == null)
-            {
-                <p><em>Đang tải...</em></p>
-            }
-            else if (!documents.Any())
-            {
-                <p>Chưa có tài liệu nào.</p>
-            }
-            else
-            {
-                <ul class="list-group">
-                    @foreach (var doc in documents)
+        <div class="card shadow-sm">
+            <div class="card-header bg-secondary text-white d-flex align-items-center">
+                <i class="bi bi-file-earmark-text-fill me-2 fs-5"></i>
+                <h5 class="mb-0">4. Quản lý Tài liệu</h5>
+            </div>
+            <div class="card-body">
+                <div class="card bg-light p-3 mb-4">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-cloud-arrow-up me-2 text-primary"></i>Tải lên tài liệu mới</h6>
+                    <InputFile OnChange="OnFileSelection" class="form-control mb-3" />
+                    @if (selectedFile != null)
                     {
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <a href="@(Http.BaseAddress.ToString() + doc.FileUrl.Replace('\\', '/'))" target="_blank">@doc.FileName</a>
-                                <small class="d-block text-muted">@doc.Description</small>
-                            </div>
-                            <button class="btn btn-sm btn-danger" @onclick="() => DeleteDocument(doc.Id)">Xóa</button>
-                        </li>
+                        <div class="p-3 border rounded bg-white">
+                            <p class="mb-1"><strong>File đã chọn:</strong> @selectedFile.Name</p>
+                            <textarea @bind="documentDescription" class="form-control mb-2" placeholder="Nhập mô tả cho tài liệu..."></textarea>
+                            <button class="btn btn-success d-flex align-items-center" @onclick="UploadFile" disabled="@isUploading">
+                                @if (isUploading)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                    <span>Đang tải...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-upload me-2"></i>
+                                    <span>Tải lên</span>
+                                }
+                            </button>
+                        </div>
                     }
-                </ul>
-            }
+                </div>
+
+                <h6 class="fw-bold mb-3"><i class="bi bi-folder-fill me-2 text-info"></i>Tài liệu hiện có của lớp</h6>
+                @if (documents == null || documents.Count == 0)
+                {
+                    <p class="text-muted fst-italic">Chưa có tài liệu nào.</p>
+                }
+                else
+                {
+                    <ul class="list-group">
+                        @foreach (var doc in documents)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-file-earmark-text me-2 text-primary"></i>
+                                    <div>
+                                        <a href="@(Http.BaseAddress.ToString() + doc.FileUrl.Replace('\\', '/'))" target="_blank" class="fw-bold">@doc.FileName</a>
+                                        <small class="d-block text-muted">@doc.Description</small>
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteDocument(doc.Id)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
         </div>
     </div>
 }
 
-<!-- MODAL ĐỂ THÊM TIẾT HỌC LẺ -->
 @if (isAddLessonModalVisible)
 {
     <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Thêm tiết học lẻ cho lớp: @courseClass?.Name</h5>
-                    <button type="button" class="btn-close" @onclick="CloseAddLessonModal"></button>
-                </div>
-                <div class="modal-body">
-                    <EditForm Model="@addLessonModel" OnValidSubmit="HandleAddLessonSubmit">
+                <EditForm Model="@addLessonModel" OnValidSubmit="HandleAddLessonSubmit">
+                    <div class="modal-header bg-info text-white">
+                        <h5 class="modal-title"><i class="bi bi-calendar-plus me-2"></i>Thêm tiết học lẻ cho lớp: @courseClass?.Name</h5>
+                        <button type="button" class="btn-close btn-close-white" @onclick="CloseAddLessonModal"></button>
+                    </div>
+                    <div class="modal-body">
                         <DataAnnotationsValidator />
                         <div class="mb-3">
-                            <label class="form-label">Ngày học</label>
+                            <label class="form-label fw-bold"><i class="bi bi-calendar-date me-2"></i>Ngày học</label>
                             <InputDate @bind-Value="addLessonModel.ScheduleDate" class="form-control" />
                             <ValidationMessage For="@(() => addLessonModel.ScheduleDate)" />
                         </div>
 
                         <div class="row">
                             <div class="col-6 mb-3">
-                                <label class="form-label">Giờ bắt đầu</label>
+                                <label class="form-label fw-bold"><i class="bi bi-clock-history me-2"></i>Giờ bắt đầu</label>
                                 <InputDate Type="InputDateType.Time" @bind-Value="AddLessonStartTimeValue" class="form-control" />
                                 <ValidationMessage For="@(() => addLessonModel.StartTime)" />
                             </div>
                             <div class="col-6 mb-3">
-                                <label class="form-label">Giờ kết thúc</label>
+                                <label class="form-label fw-bold"><i class="bi bi-clock me-2"></i>Giờ kết thúc</label>
                                 <InputDate Type="InputDateType.Time" @bind-Value="AddLessonEndTimeValue" class="form-control" />
                                 <ValidationMessage For="@(() => addLessonModel.EndTime)" />
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label">Sân</label>
+                            <label class="form-label fw-bold"><i class="bi bi-geo-alt me-2"></i>Sân</label>
                             <InputSelect @bind-Value="addLessonModel.CourtId" class="form-select">
                                 <option value="0">-- Vui lòng chọn sân --</option>
                                 @foreach (var court in courts)
@@ -278,20 +336,18 @@ else
 
                         @if (!string.IsNullOrEmpty(addLessonError))
                         {
-                            <div class="alert alert-danger">@addLessonError</div>
+                            <div class="alert alert-danger mt-3 mb-0">@addLessonError</div>
                         }
-
-                        <div class="modal-footer mt-4 border-0">
-                            <button type="button" class="btn btn-secondary" @onclick="CloseAddLessonModal">Hủy</button>
-                            <button type="submit" class="btn btn-primary">Lưu tiết học</button>
-                        </div>
-                    </EditForm>
-                </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseAddLessonModal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Lưu tiết học</button>
+                    </div>
+                </EditForm>
             </div>
         </div>
     </div>
 }
-
 
 @code {
     [Parameter] public int ClassId { get; set; }
@@ -585,6 +641,21 @@ else
         else
         {
             await JSRuntime.InvokeVoidAsync("alert", "Lỗi! Không thể xóa tài liệu.");
+        }
+    }
+
+    private string FormatDayOfWeek(DayOfWeek day)
+    {
+        switch (day)
+        {
+            case DayOfWeek.Monday: return "Thứ Hai";
+            case DayOfWeek.Tuesday: return "Thứ Ba";
+            case DayOfWeek.Wednesday: return "Thứ Tư";
+            case DayOfWeek.Thursday: return "Thứ Năm";
+            case DayOfWeek.Friday: return "Thứ Sáu";
+            case DayOfWeek.Saturday: return "Thứ Bảy";
+            case DayOfWeek.Sunday: return "Chủ Nhật";
+            default: return day.ToString();
         }
     }
 }

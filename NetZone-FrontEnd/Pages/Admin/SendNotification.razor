@@ -97,8 +97,7 @@
 
             await JSRuntime.InvokeVoidAsync("alert", result?["message"] ?? "Gửi thông báo thành công!");
 
-            notificationModel = new() { TargetRole = "All" }; // Reset form
-
+            notificationModel = new() { TargetRole = "All" }; 
         }
 
         else
@@ -125,7 +124,7 @@
         flex-direction: column;
         align-items: center;
         padding: 15px;
-        background-color: #f5f7fa; /* Màu nền đồng nhất */
+        background-color: #f5f7fa; 
         min-height: 100vh;
     }
 
