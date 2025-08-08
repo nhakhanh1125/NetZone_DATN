@@ -1,7 +1,8 @@
-﻿﻿@* NavMenu.razor - Component này bây giờ sẽ định nghĩa các liên kết điều hướng cho sidebar của Admin. *@
+﻿@* NavMenu.razor - Sidebar điều hướng cho Admin và Nhân viên *@
 @using Microsoft.AspNetCore.Components.Authorization
 
 <nav class="flex-column">
+    <!-- Menu cho Admin -->
     <AuthorizeView Roles="Admin">
         <Authorized>
             <div class="sidebar-header d-flex flex-column align-items-center">
@@ -11,104 +12,113 @@
                 </a>
             </div>
 
-    <div class="top-row ps-3 navbar navbar-dark">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="">Chức Năng Của Admin</a>
-            <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-        </div>
-    </div>
-    <div @onclick="ToggleNavMenu">
-        <nav>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/admin/courts">
-                    <span class="oi oi-spreadsheet" aria-hidden="true"></span> Quản Lý Sân
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="course">
-                    <span class="oi oi-spreadsheet" aria-hidden="true"></span> Quản lý khóa học
-                </NavLink>
+            <div class="top-row ps-3 navbar navbar-dark">
+                <div class="container-fluid">
+                    <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                </div>
             </div>
 
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="management">
-                    <span class="oi oi-book" aria-hidden="true"></span> Quản lý Lớp học
-                </NavLink>
+            <div>
+                <nav>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/admin/statistics" Match="NavLinkMatch.All">
+                            <i class="fas fa-chart-line me-2"></i> Tổng quan
+                        </NavLink>
+                    </div>
+
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/admin/courts">
+                            <i class="fas fa-table me-2"></i> Quản Lý Sân
+                        </NavLink>
+                    </div>
+
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/course">
+                            <i class="fas fa-graduation-cap me-2"></i> Quản lý khóa học
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/management">
+                            <i class="fas fa-chalkboard-teacher me-2"></i> Quản lý Lớp học
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/admin/send-notification">
+                            <i class="fas fa-bullhorn me-2"></i> Gửi Thông Báo
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/usermanagement">
+                            <i class="fas fa-users-cog me-2"></i> Quản lý Người dùng
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/admin/support-tickets">
+                            <i class="fas fa-headset me-2"></i> Quản Lý Hỗ Trợ
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/admin/feedbacks">
+                            <i class="fas fa-comment-dots me-2"></i> Quản lý Phản hồi
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/membershippackages">
+                            <i class="fas fa-gift me-2"></i> Quản lý gói thành viên
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="admin/invoices">
+                            <i class="fas fa-file-invoice me-2"></i> Quản lý Hóa Đơn
+                        </NavLink>
+                    </div>
+                </nav>
             </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="admin/send-notification">
-                    <span class="oi oi-bullhorn" aria-hidden="true"></span> Gửi Thông Báo
-                </NavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <!-- Menu cho Nhân viên -->
+    <AuthorizeView Roles="Employee">
+        <Authorized>
+            <div class="top-row ps-3 navbar navbar-dark">
+                <div class="container-fluid">
+                    <a class="navbar-brand" href="">Chức Năng Của Nhân Viên</a>
+                    <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                </div>
             </div>
 
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="usermanagement">
-                    <span class="oi oi-list-rich" aria-hidden="true"></span> Quản lý Người dùng
-                </NavLink>
+            <div>
+                <nav>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/employee/create-customer" Match="NavLinkMatch.All">
+                            <i class="fas fa-user-plus me-2"></i> Tạo tài khoản người dùng
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="/employee/offline-booking" Match="NavLinkMatch.All">
+                            <i class="fas fa-calendar-check me-2"></i> Đặt sân
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="employee/invoices" Match="NavLinkMatch.All">
+                            <i class="fas fa-file-invoice-dollar me-2"></i> Hóa Đơn Đặt Sân
+                        </NavLink>
+                    </div>
+                </nav>
             </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="admin/support-tickets">
-                    <span class="oi oi-wrench" aria-hidden="true"></span> Quản Lý Hỗ Trợ
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/admin/feedbacks">
-                    <i class="fas fa-comment-dots me-1"></i> Quản lý Phản hồi
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="membershippackages">
-                    <i class="fas fa-gift me-2" aria-hidden="true"></i>  Quản lý gói thành viên
-                </NavLink>
-            </div>
-
-
-        </nav>
-    </div>
-
-
-</AuthorizeView>
-
-<AuthorizeView Roles="Employee">
-
-    @* ////
-
-Nhân Viên 
-
-///// *@
-
-    <div class="top-row ps-3 navbar navbar-dark">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="">Chức Năng Của Học Viên</a>
-            <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-        </div>
-    </div>
-
-    <div @onclick="ToggleNavMenu">
-        <nav>
-
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/employee/create-customer" Match="NavLinkMatch.All">
-                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Tạo tài khoản người dùng
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/employee/offline-booking" Match="NavLinkMatch.All">
-                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Đạt sân
-                </NavLink>
-            </div>
-
-
-        </nav>
-    </div>
-</AuthorizeView>
-
+        </Authorized>
+    </AuthorizeView>
+</nav>
 
 @code {
-    // Không cần code ở đây, vì MainLayout sẽ quản lý khả năng hiển thị của sidebar (offcanvas)
-    // và thành phần này chỉ đơn giản là hiển thị các liên kết điều hướng phù hợp dựa trên vai trò.
+    private bool collapseNavMenu;
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
 }
