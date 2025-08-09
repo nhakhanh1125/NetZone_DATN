@@ -7,7 +7,7 @@
 <PageTitle>Chi tiết lớp học</PageTitle>
 
 <style>
-    /* Custom styles for My Class Details page */
+    /* === Header === */
     .page-header {
         text-align: center;
         margin-bottom: 40px;
@@ -42,6 +42,7 @@
             border-radius: 2px;
         }
 
+    /* === Breadcrumb === */
     .breadcrumb .breadcrumb-item a {
         color: #0097a7;
         font-weight: 500;
@@ -52,20 +53,25 @@
         font-weight: 600;
     }
 
+    /* === Course Card === */
     .course-details-card {
         border-radius: 15px;
         overflow: hidden;
     }
 
     .course-image {
-        height: 100%;
-        object-fit: cover;
+        width: 100%;
+        height: auto;
+        object-fit: contain;
+        background-color: #f0f8ff;
+        display: block;
     }
 
     .coach-avatar {
         border: 3px solid #b2ebf2;
     }
 
+    /* === Lesson list === */
     .lesson-list-title {
         font-weight: 600;
         color: #004d40;
@@ -79,7 +85,7 @@
             height: 3px;
             background-color: #b2ebf2;
             position: absolute;
-            left: 50%; /* Căn giữa gạch ngang */
+            left: 50%;
             transform: translateX(-50%);
             bottom: 0;
             border-radius: 2px;
@@ -137,35 +143,46 @@
                     </ol>
                 </nav>
 
+                <!-- === Course Info Card === -->
                 <div class="card course-details-card shadow-lg mb-5">
                     <div class="row g-0">
-                        <div class="col-md-5">
-                            <img src="@(string.IsNullOrEmpty(classDetails.CourseImageUrl) ? "https://placehold.co/600x400/b2ebf2/006064?text=Lớp+học" : classDetails.CourseImageUrl)"
-                                 class="img-fluid rounded-start course-image" alt="Hình khóa học">
-                        </div>
-                        <div class="col-md-7">
-                            <div class="card-body p-4 text-center">
-                                <h3 class="card-title text-primary-custom mb-1 fw-bold">@classDetails.CourseClassName</h3>
-                                <p class="card-text text-muted mb-3"><small>@classDetails.CourseName</small></p>
-                                <p class="card-text text-dark">@classDetails.CourseDescription</p>
-                                <hr>
-                                <div class="d-flex align-items-center mb-3 justify-content-center">
-                                    <img src="@(string.IsNullOrEmpty(classDetails.CoachAvatarUrl) ? "https://placehold.co/100/b2ebf2/006064?text=HLV" : classDetails.CoachAvatarUrl)" class="rounded-circle me-3 coach-avatar" width="60" height="60" alt="Ảnh HLV">
-                                    <div class="text-start">
-                                        <strong class="text-secondary">Huấn luyện viên:</strong>
-                                        <p class="mb-0 fw-bold text-dark">@classDetails.CoachName</p>
-                                    </div>
+                        <div class="col-md-5 d-flex align-items-center justify-content-center p-3">
+                            <img src="@(string.IsNullOrEmpty(classDetails.CourseImageUrl)
+                                                                 ? "https://placehold.co/600x400/b2ebf2/006064?text=Lớp+học"
+                                                                 : classDetails.CourseImageUrl)"
+                             class="course-image rounded" alt="Hình khóa học">
+                    </div>
+                    <div class="col-md-7">
+                        <div class="card-body p-4 text-center">
+                            <h3 class="card-title text-primary-custom mb-1 fw-bold">@classDetails.CourseClassName</h3>
+                            <p class="card-text text-muted mb-3"><small>@classDetails.CourseName</small></p>
+                            <p class="card-text text-dark">@classDetails.CourseDescription</p>
+                            <hr>
+                            <div class="d-flex align-items-center mb-3 justify-content-center">
+                                <img src="@(string.IsNullOrEmpty(classDetails.CoachAvatarUrl)
+                                                                             ? "https://placehold.co/100/b2ebf2/006064?text=HLV"
+                                                                             : classDetails.CoachAvatarUrl)"
+                                     class="rounded-circle me-3 coach-avatar" width="60" height="60" alt="Ảnh HLV">
+                                <div class="text-start">
+                                    <strong class="text-secondary">Huấn luyện viên:</strong>
+                                    <p class="mb-0 fw-bold text-dark">@classDetails.CoachName</p>
                                 </div>
-                                <p class="mb-0 text-dark"><i class="fas fa-calendar-alt me-2 text-primary-custom"></i><strong>Thời gian:</strong> @classDetails.StartDate.ToString("dd/MM/yyyy") - @classDetails.EndDate.ToString("dd/MM/yyyy")</p>
                             </div>
+                            <p class="mb-0 text-dark">
+                                <i class="fas fa-calendar-alt me-2 text-primary-custom"></i>
+                                <strong>Thời gian:</strong>
+                                @classDetails.StartDate.ToString("dd/MM/yyyy") - @classDetails.EndDate.ToString("dd/MM/yyyy")
+                            </p>
                         </div>
                     </div>
                 </div>
+            </div>
 
+                <!-- === Lessons List === -->
                 <h4 class="lesson-list-title mb-4 text-center">
                     <i class="fas fa-calendar-check me-2"></i> Lịch trình các buổi học
                 </h4>
-                @if (!classDetails.Lessons.Any())
+            @if (!classDetails.Lessons.Any())
                 {
                     <div class="alert alert-secondary text-center shadow-sm">
                         <i class="fas fa-info-circle me-2"></i> Lớp học này chưa có lịch trình chi tiết.
@@ -179,7 +196,8 @@
                             <div class="list-group-item flex-column align-items-start mb-3 lesson-item-card shadow-sm">
                                 <div class="d-flex w-100 justify-content-between align-items-center mb-2">
                                     <h5 class="mb-1 fw-bold text-primary-custom">
-                                        <i class="fas fa-calendar-day me-2"></i> @lesson.ScheduleDate.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))
+                                        <i class="fas fa-calendar-day me-2"></i>
+                                        @lesson.ScheduleDate.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))
                                     </h5>
                                     <span class="badge @GetAttendanceBadgeClass(lesson.IsPresent)">
                                         @GetAttendanceText(lesson.IsPresent)
@@ -204,7 +222,6 @@
         </div>
     }
 </div>
-
 
 @code {
     [Parameter]
