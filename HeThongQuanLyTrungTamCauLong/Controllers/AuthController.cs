@@ -67,8 +67,8 @@ namespace ASM.API.Controllers
                 {
                     EventType = "CourseLesson",
                     EventDate = cs.ScheduleDate,
-                    StartTime = cs.Pattern.StartTime,
-                    EndTime = cs.Pattern.EndTime,
+                    StartTime = cs.StartTime,
+                    EndTime = cs.EndTime,
                     Location = cs.Court.Name + " (" + cs.Court.Location + ")",
                     CourseClassName = cs.CourseClass.Name,
                     CourseName = cs.CourseClass.Course.Name,
@@ -216,7 +216,7 @@ namespace ASM.API.Controllers
 
         [Authorize]
         [HttpPost("upload-avatar")]
-        public async Task<IActionResult> UploadAvatar(IFormFile avatar)
+        public async Task<IActionResult> UploadAvatar(IFormFile? avatar)
         {
             if (avatar == null || avatar.Length == 0)
                 return BadRequest(new { message = "Chưa chọn file." });
@@ -261,10 +261,10 @@ namespace ASM.API.Controllers
         {
             [Required] public string FullName { get; set; }
             [Required][EmailAddress] public string Email { get; set; }
-            [Phone] public string PhoneNumber { get; set; }
-            [Required] public string Gender { get; set; }
+            [Phone] public string? PhoneNumber { get; set; }
+            [Required] public string? Gender { get; set; }
             [Required] public DateTime? DateOfBirth { get; set; }
-            public string AvatarUrl { get; set; }
+            public string? AvatarUrl { get; set; }
         }
 
         [HttpPost("register")]

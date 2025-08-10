@@ -62,8 +62,8 @@ namespace NETZONE_BackEnd.API.Controllers
                         .Select(s => new LessonDetailsDto1
                         {
                             ScheduleDate = s.ScheduleDate,
-                            StartTime = s.Pattern.StartTime,
-                            EndTime = s.Pattern.EndTime,
+                            StartTime = s.StartTime,
+                            EndTime = s.EndTime,
                             CourtName = s.Court.Name,
                             CourtLocation = s.Court.Location,
                             // Lấy trạng thái điểm danh của sinh viên hiện tại cho buổi học này

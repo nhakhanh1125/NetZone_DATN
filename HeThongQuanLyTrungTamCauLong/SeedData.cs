@@ -123,14 +123,14 @@ namespace NETZONE_BackEnd.Data
             }
 
 
-            //// 6. Seed Course Registrations
-            //if (!context.CourseRegistrations.Any())
-            //{
-            //    var student = userManager.Users.First(u => u.UserName == "student@netzone.com");
-            //    var cls = context.CourseClasses.First();
-            //    context.CourseRegistrations.Add(new CourseRegistration { StudentId = student.Id, CourseClassId = cls.Id, RegisteredAt = DateTime.UtcNow, Status = "Approved" });
-            //    await context.SaveChangesAsync();
-            //}
+            // 6. Seed Course Registrations
+            if (!context.CourseRegistrations.Any())
+            {
+                var student = userManager.Users.First(u => u.UserName == "student@netzone.com");
+                var cls = context.CourseClasses.First();
+                context.CourseRegistrations.Add(new CourseRegistration { StudentId = student.Id, CourseClassId = cls.Id, RegisteredAt = DateTime.UtcNow, Status = "Approved" });
+                await context.SaveChangesAsync();
+            }
 
             // 7. Seed Payments & Refunds
             if (!context.Payments.Any())
