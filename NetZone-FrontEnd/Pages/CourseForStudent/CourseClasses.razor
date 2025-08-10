@@ -1,7 +1,7 @@
 ﻿@page "/courses/{CourseId:int}/classes"
 @attribute [Authorize]
 
-@using NETZONE_Shared.DTOs
+@using NETZONE_Shared.DTOs.PayOS
 @using NetZone_FrontEnd.Services
 @inject ICourseService CourseService
 @inject HttpClient Http
@@ -779,61 +779,93 @@
             isLoading = false;
         }
     }
+   @inject NavigationManager NavManager
 
-    private async Task RegisterForClass(int classId)
+private async Task RegisterForClass(int classId)
+{
+    isSubmitting = true;
+    classIdBeingSubmitted = classId;
+
+    try
     {
-        isSubmitting = true;
-        classIdBeingSubmitted = classId;
+        var registrationDto = new CourseRegistrationDto { CourseClassId = classId };
 
-        try
+        var response = await CourseService.RegisterForClass(registrationDto);
+
+        if (response.IsSuccessStatusCode)
         {
-            var registrationDto = new CourseRegistrationDto { CourseClassId = classId };
+            var responseContent = await response.Content.ReadAsStringAsync();
+            var result = System.Text.Json.JsonDocument.Parse(responseContent);
 
-            var response = await CourseService.RegisterForClass(registrationDto);
-
-            if (response.IsSuccessStatusCode)
+            if (result.RootElement.TryGetProperty("registrationId", out var registrationIdElement))
             {
-                await JSRuntime.InvokeVoidAsync("showSuccessToast", "Đăng ký thành công!", "Vui lòng chờ quản trị viên duyệt.");
-                await LoadCourseDetails();
+                var registrationId = registrationIdElement.GetInt32();
+
+                var payosResponse = await Http.PostAsJsonAsync("api/pay/create-course-payment", new { registrationId = registrationId });
+
+                if (payosResponse.IsSuccessStatusCode)
+                {
+                    var payosResult = await payosResponse.Content.ReadFromJsonAsync<PaymentDataDto>();
+                    if (payosResult != null && !string.IsNullOrEmpty(payosResult.CheckoutUrl))
+                    {
+                        NavManager.NavigateTo(payosResult.CheckoutUrl, forceLoad: true);
+                        return;
+                    }
+                    else
+                    {
+                        Console.WriteLine($"PayOS response: {System.Text.Json.JsonSerializer.Serialize(payosResult)}");
+                        await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi Thanh Toán", "Không nhận được liên kết thanh toán từ PayOS.");
+                    }
+                }
+                else
+                {
+                    var errorContent = await payosResponse.Content.ReadAsStringAsync();
+                    await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi Thanh Toán", $"Không thể tạo link thanh toán: {errorContent}");
+                }
             }
             else
             {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                var friendlyError = "Đăng ký thất bại.";
-                if (!string.IsNullOrEmpty(errorContent))
+                await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi Đăng Ký", "Không nhận được ID đăng ký từ server.");
+            }
+        }
+        else
+        {
+            var errorContent = await response.Content.ReadAsStringAsync();
+            var friendlyError = "Đăng ký thất bại.";
+            if (!string.IsNullOrEmpty(errorContent))
+            {
+                try
                 {
-                    try
+                    var errorObj = System.Text.Json.JsonDocument.Parse(errorContent);
+                    if (errorObj.RootElement.TryGetProperty("message", out var messageElement))
                     {
-                        var errorObj = System.Text.Json.JsonDocument.Parse(errorContent);
-                        if (errorObj.RootElement.TryGetProperty("message", out var messageElement))
-                        {
-                            friendlyError += $" {messageElement.GetString()}";
-                        }
-                        else
-                        {
-                            friendlyError += $" Lỗi: {errorContent}";
-                        }
+                        friendlyError += $" {messageElement.GetString()}";
                     }
-                    catch
+                    else
                     {
                         friendlyError += $" Lỗi: {errorContent}";
                     }
                 }
-                await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi Đăng Ký", friendlyError);
+                catch
+                {
+                    friendlyError += $" Lỗi: {errorContent}";
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi Hệ Thống", $"Đã xảy ra lỗi hệ thống: {ex.Message}");
-            Console.WriteLine($"Lỗi khi đăng ký lớp: {ex.Message}");
-        }
-        finally
-        {
-            isSubmitting = false;
-            classIdBeingSubmitted = null;
-            StateHasChanged();
+            await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi Đăng Ký", friendlyError);
         }
     }
+    catch (Exception ex)
+    {
+        await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi Hệ Thống", $"Đã xảy ra lỗi hệ thống: {ex.Message}");
+        Console.WriteLine($"Lỗi khi đăng ký lớp: {ex.Message}");
+    }
+    finally
+    {
+        isSubmitting = false;
+        classIdBeingSubmitted = null;
+        StateHasChanged();
+    }
+}
 
     private MarkupString RenderStars(double rating)
     {
@@ -859,3 +891,9 @@
         return new MarkupString(starHtml.ToString());
     }
 }
+<script>
+    window.showErrorToast = function (title, message) {
+        alert(title + ": " + message);
+       
+    }
+</script>

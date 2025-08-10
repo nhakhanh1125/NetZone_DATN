@@ -1,5 +1,5 @@
-
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using NETZONE_BackEnd.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +10,7 @@ using Microsoft.OpenApi.Models;
 using Net.payOS;
 using Net.payOS.Types;
 using NETZONE_BackEnd.Configuration;
+using NETZONE_BackEnd.Services;
 using NETZONE_BackEnd.Data;
 using NETZONE_BackEnd.Services; 
 using NETZONE_Shared.DTOs;
@@ -57,7 +58,8 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
         options.JsonSerializerOptions.WriteIndented = true;
     });
-
+builder.Services.Configure<PayosConfig>(builder.Configuration.GetSection("PayosConfig"));
+builder.Services.AddScoped<PayosService>();
 // Swagger (tùy chọn)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -132,7 +134,7 @@ options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
     };
 })
 ;
-
+builder.Services.AddHttpClient<PayosService>();
 
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())

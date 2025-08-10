@@ -1,0 +1,397 @@
+﻿@page "/admin/statistics"
+@attribute [Authorize(Roles = "Admin")]
+
+@using System.Net.Http.Json
+@using System.Text.Json
+@using NETZONE_Shared.DTOs
+@inject HttpClient Http
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Tổng Quan Kinh Doanh</PageTitle>
+
+<style>
+    /* Custom styles for the dashboard to match the screenshot aesthetics */
+    :root {
+        --primary-blue: #007bff;
+        --secondary-blue: #0056b3;
+        --background-light: #f8f9fa;
+        --card-bg: #ffffff;
+        --text-dark: #343a40;
+        --text-muted: #6c757d;
+        --shadow-light: 0 4px 6px rgba(0, 0, 0, 0.1);
+        --shadow-hover: 0 10px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    body {
+        background-color: var(--background-light);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .dashboard-container {
+        max-width: 1200px;
+        margin: auto;
+        padding: 2rem;
+    }
+
+    .dashboard-header {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--text-dark);
+        border-bottom: 3px solid var(--primary-blue);
+        padding-bottom: 0.75rem;
+    }
+
+    .period-filter {
+        background-color: var(--card-bg);
+        padding: 1.5rem;
+        border-radius: 1rem;
+        box-shadow: var(--shadow-light);
+    }
+    
+    .period-button {
+        background-color: #e9ecef;
+        color: var(--text-dark);
+        font-weight: 600;
+        border: 1px solid #ced4da;
+        transition: all 0.2s ease;
+    }
+
+    .period-button.active {
+        background-color: var(--primary-blue);
+        color: white;
+        border-color: var(--primary-blue);
+    }
+
+    .period-button:hover:not(.active) {
+        background-color: #ced4da;
+    }
+
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .kpi-card {
+        background-color: var(--card-bg);
+        padding: 1.5rem;
+        border-radius: 1rem;
+        box-shadow: var(--shadow-light);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .kpi-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-hover);
+    }
+
+    .kpi-icon {
+        width: 3.5rem;
+        height: 3.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        color: white;
+        font-size: 1.5rem;
+    }
+
+    .kpi-title {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        font-weight: 500;
+    }
+
+    .kpi-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-dark);
+        line-height: 1.2;
+    }
+
+    .kpi-description {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+
+    /* Biểu đồ doanh thu */
+    .chart-container {
+        background-color: var(--card-bg);
+        border-radius: 1rem;
+        padding: 2rem;
+        box-shadow: var(--shadow-light);
+        margin-top: 2rem;
+    }
+
+    .chart-header {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--text-dark);
+        margin-bottom: 1.5rem;
+    }
+
+    .chart-bar-container {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-around;
+        height: 300px;
+        position: relative;
+        padding-bottom: 3rem;
+    }
+
+    .chart-bar-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        height: 100%;
+        justify-content: flex-end;
+    }
+
+    .chart-bar {
+        width: 40px;
+        background-color: var(--primary-blue);
+        border-radius: 0.5rem 0.5rem 0 0;
+        transition: height 0.5s ease-in-out;
+        position: relative;
+    }
+
+    .chart-bar-label {
+        position: absolute;
+        top: -1.5rem;
+        font-size: 0.8rem;
+        color: var(--text-dark);
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .chart-x-axis-label {
+        position: absolute;
+        bottom: -2rem;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+    }
+</style>
+
+<div class="dashboard-container">
+    <div class="period-filter mb-6">
+        <h1 class="dashboard-header mb-4">Tổng Quan Kinh Doanh</h1>
+        <div class="flex flex-wrap gap-2">
+            @foreach (var p in periods)
+            {
+                <button @onclick="() => SetPeriod(p.Key)" 
+                        class="btn period-button @(selectedPeriod == p.Key ? "active" : "")">
+                    @p.Value
+                </button>
+            }
+        </div>
+    </div>
+    
+    @if (isLoading)
+    {
+        <div class="flex justify-center items-center h-64 bg-white rounded-xl shadow-lg">
+            <i class="fas fa-spinner fa-spin text-4xl text-primary-blue"></i>
+            <span class="ml-4 text-xl text-primary-blue">Đang tải dữ liệu thống kê...</span>
+        </div>
+    }
+    else
+    {
+        <!-- Các Thẻ KPI -->
+        <div class="kpi-grid">
+            <!-- Doanh thu Khóa học -->
+            <div class="kpi-card">
+                <div class="flex items-start space-x-4">
+                    <div class="kpi-icon" style="background-color: #6699ff;">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                    </div>
+                    <div>
+                        <p class="kpi-title">Doanh thu khóa học</p>
+                        <p class="kpi-value">@courseRevenue.ToString("N0") đ</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Doanh thu Đặt sân -->
+            <div class="kpi-card">
+                <div class="flex items-start space-x-4">
+                    <div class="kpi-icon" style="background-color: #28a745;">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                    <div>
+                        <p class="kpi-title">Doanh thu đặt sân</p>
+                        <p class="kpi-value">@courtRevenue.ToString("N0") đ</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tổng Doanh thu -->
+            <div class="kpi-card">
+                <div class="flex items-start space-x-4">
+                    <div class="kpi-icon" style="background-color: #17a2b8;">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div>
+                        <p class="kpi-title">Tổng doanh thu</p>
+                        <p class="kpi-value">@((courseRevenue + courtRevenue).ToString("N0")) đ</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Số lượng đăng ký mới -->
+            <div class="kpi-card">
+                <div class="flex items-start space-x-4">
+                    <div class="kpi-icon" style="background-color: #6f42c1;">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <div>
+                        <p class="kpi-title">Đăng ký mới</p>
+                        <p class="kpi-value">@newRegistrationsCount</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Biểu đồ Doanh thu -->
+        <div class="chart-container">
+            <h2 class="chart-header">Biểu đồ Doanh thu (@periods[selectedPeriod])</h2>
+            @if (chartData.Any())
+            {
+                <div class="chart-bar-container">
+                    @foreach (var item in chartData)
+                    {
+                        <div class="chart-bar-wrapper">
+                            <div class="chart-bar" style="height: @(Math.Max((double)item.Value * 100 / (double)maxChartValue, 5))px;">
+                                <span class="chart-bar-label">@item.Value.ToString("N0")</span>
+                            </div>
+                            <span class="chart-x-axis-label">@item.Label</span>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="text-center text-muted py-5">
+                    Không có dữ liệu doanh thu cho khoảng thời gian này.
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private decimal courseRevenue;
+    private decimal courtRevenue;
+    private int newRegistrationsCount;
+
+    private Dictionary<string, string> periods = new Dictionary<string, string>
+    {
+        {"day", "Hôm nay"},
+        {"week", "Tuần này"},
+        {"month", "Tháng này"},
+        {"year", "Năm nay"}
+    };
+    private string selectedPeriod = "month";
+
+    private List<ChartDataPoint> chartData = new List<ChartDataPoint>();
+    private double maxChartValue;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadStatisticsAsync();
+    }
+
+    private async Task SetPeriod(string period)
+    {
+        selectedPeriod = period;
+        await LoadStatisticsAsync();
+    }
+
+    private async Task LoadStatisticsAsync()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            // Doanh thu khóa học
+            var courseResponse = await Http.GetFromJsonAsync<RevenueDto>($"api/statistics/revenue-by-period?period={selectedPeriod}&type=course");
+            courseRevenue = courseResponse?.Total ?? 0;
+
+            // Doanh thu đặt sân
+            var courtResponse = await Http.GetFromJsonAsync<RevenueDto>($"api/statistics/revenue-by-period?period={selectedPeriod}&type=court");
+            courtRevenue = courtResponse?.Total ?? 0;
+            
+            // Số lượng đăng ký mới - Dữ liệu giả
+            newRegistrationsCount = 12;
+
+            // Dữ liệu biểu đồ doanh thu - Dữ liệu giả
+            chartData = GenerateDummyChartData(selectedPeriod);
+            maxChartValue = chartData.Any() ? chartData.Max(d => d.Value) * 1.2 : 100;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải thống kê: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private class RevenueDto
+    {
+        public decimal Total { get; set; }
+    }
+
+    // private class CountDto
+    // {
+    //     public int Count { get; set; }
+    // }
+
+    private class ChartDataPoint
+    {
+        public string Label { get; set; } = "";
+        public double Value { get; set; }
+    }
+    
+    // Phương thức tạo dữ liệu giả lập cho biểu đồ
+    private List<ChartDataPoint> GenerateDummyChartData(string period)
+    {
+        var data = new List<ChartDataPoint>();
+        var random = new Random();
+        switch(period)
+        {
+            case "day":
+                for (int i = 0; i < 24; i++)
+                {
+                    data.Add(new ChartDataPoint { Label = $"{i}h", Value = random.Next(100, 500) });
+                }
+                break;
+            case "week":
+                data.Add(new ChartDataPoint { Label = "T2", Value = random.Next(500, 1500) });
+                data.Add(new ChartDataPoint { Label = "T3", Value = random.Next(500, 1500) });
+                data.Add(new ChartDataPoint { Label = "T4", Value = random.Next(500, 1500) });
+                data.Add(new ChartDataPoint { Label = "T5", Value = random.Next(500, 1500) });
+                data.Add(new ChartDataPoint { Label = "T6", Value = random.Next(500, 1500) });
+                data.Add(new ChartDataPoint { Label = "T7", Value = random.Next(1500, 3000) });
+                data.Add(new ChartDataPoint { Label = "CN", Value = random.Next(2000, 4000) });
+                break;
+            case "month":
+                for (int i = 1; i <= 4; i++)
+                {
+                    data.Add(new ChartDataPoint { Label = $"Tuần {i}", Value = random.Next(3000, 8000) });
+                }
+                break;
+            case "year":
+                for (int i = 1; i <= 12; i++)
+                {
+                    data.Add(new ChartDataPoint { Label = $"Tháng {i}", Value = random.Next(10000, 50000) });
+                }
+                break;
+        }
+        return data;
+    }
+}

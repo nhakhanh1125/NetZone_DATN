@@ -172,6 +172,8 @@ namespace NETZONE_Shared.Models
     #endregion
 
     #region CourseRegistration entity
+
+
     public class CourseRegistration
     {
         [Key]
@@ -194,6 +196,8 @@ namespace NETZONE_Shared.Models
 
         // Trạng thái đăng ký (ví dụ: "Pending", "Paid", "Approved", "Cancelled")
         public string Status { get; set; }         // Lưu trạng thái dưới dạng chuỗi
+        public string? PayosOrderCode { get; set; }
+        public string? PayosPaymentLink { get; set; }
     }
     #endregion
 
