@@ -59,11 +59,27 @@
             transform: translateY(-8px);
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
         }
-
-    .card-img-top {
+    /* === CẬP NHẬT: Đảm bảo ảnh hiển thị đầy đủ và có form cố định === */
+    .card-img-container {
+        height: 200px; /* Chiều cao cố định cho container ảnh */
+        width: 100%; /* Đảm bảo container chiếm toàn bộ chiều rộng */
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa; /* Màu nền cho khoảng trống nếu ảnh không đầy */
         border-top-left-radius: 12px;
         border-top-right-radius: 12px;
     }
+
+    .card-img-top {
+        max-width: 100%; /* Giới hạn chiều rộng tối đa của ảnh */
+        max-height: 100%; /* Giới hạn chiều cao tối đa của ảnh */
+        object-fit: contain; /* Chế độ hiển thị: ảnh vừa vặn trong container mà không bị cắt */
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+    }
+    /* ============================================================= */
 
     .card-title {
         color: #006064;
@@ -121,10 +137,11 @@
             {
                 <div class="col-md-6 col-lg-4 mb-4">
                     <div class="card h-100 shadow-sm card-clickable" @onclick="() => NavigateToDetails(classItem.CourseClassId)">
-                        <img src="@(string.IsNullOrEmpty(classItem.CourseImageUrl) ? "https://placehold.co/600x400/b2ebf2/006064?text=Lớp+học+của+tôi" : classItem.CourseImageUrl)"
-                             class="card-img-top"
-                             alt="Hình ảnh khóa học @classItem.CourseName"
-                             style="height: 200px; object-fit: cover;">
+                        <div class="card-img-container">
+                            <img src="@(string.IsNullOrEmpty(classItem.CourseImageUrl) ? "https://placehold.co/600x400/b2ebf2/006064?text=Lớp+học+của+tôi" : classItem.CourseImageUrl)"
+                                 class="card-img-top"
+                                 alt="Hình ảnh khóa học @classItem.CourseName">
+                        </div>
 
                         <div class="card-body d-flex flex-column text-start">
                             <h5 class="card-title">@classItem.CourseClassName</h5>
@@ -219,3 +236,4 @@
         };
     }
 }
+<Footer />

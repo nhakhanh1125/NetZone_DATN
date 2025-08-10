@@ -2,76 +2,237 @@
 @attribute [Authorize(Roles = "Admin")]
 @inject HttpClient Http
 
-<h3>Quản lý Hóa Đơn</h3>
+<PageTitle>Quản lý Hóa Đơn</PageTitle>
 
-<div class="row mb-3">
-    <div class="col-md-3">
-        <label>Loại hóa đơn:</label>
-        <select class="form-select" @bind="invoiceType">
-            <option value="">Tất cả</option>
-            <option value="CourtBooking">Đặt sân</option>
-            <option value="CourseRegistration">Khóa học</option>
-        </select>
+<style>
+    /* CSS cho các trang Admin */
+    :root {
+        --primary-color: #007bff;
+        --secondary-color: #6c757d;
+        --success-color: #28a745;
+        --danger-color: #dc3545;
+        --info-color: #17a2b8;
+        --warning-color: #ffc107;
+        --dark-blue: #0D47A1;
+        --light-gray: #f8f9fa;
+        --white: #ffffff;
+        --shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        --border-radius: 0.5rem;
+    }
+
+    body {
+        background-color: var(--light-gray);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .container-fluid {
+        padding: 2rem;
+    }
+
+    /* Tiêu đề trang */
+    .page-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 2rem;
+        position: relative;
+    }
+
+        .page-header .icon {
+            font-size: 3.5rem;
+            color: var(--dark-blue);
+            margin-bottom: 0.5rem;
+        }
+
+        .page-header h3 {
+            font-weight: 700;
+            color: var(--dark-blue);
+        }
+
+        .page-header p {
+            color: var(--secondary-color);
+            font-size: 1rem;
+        }
+
+    /* Thẻ card và hiệu ứng */
+    .card {
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+        border: none;
+    }
+
+    .card-header {
+        border-top-left-radius: var(--border-radius);
+        border-top-right-radius: var(--border-radius);
+        background-color: var(--primary-color);
+        color: var(--white);
+        font-weight: 600;
+        padding: 1rem 1.5rem;
+        display: flex;
+        align-items: center;
+    }
+
+        .card-header.bg-secondary {
+            background-color: var(--secondary-color) !important;
+        }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--dark-blue);
+    }
+
+    .form-control, .form-select {
+        border-radius: 0.5rem;
+    }
+
+    .table {
+        background-color: var(--white);
+    }
+
+        .table thead th {
+            background-color: var(--dark-blue);
+            color: var(--white);
+            border-color: var(--dark-blue);
+        }
+
+    .table-striped tbody tr:nth-of-type(odd) {
+        background-color: var(--light-gray);
+    }
+
+    .table tbody tr:hover {
+        background-color: #e2f1ff;
+        cursor: pointer;
+    }
+
+    /* Button và hiệu ứng */
+    .btn {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        border-radius: var(--border-radius);
+        font-weight: 600;
+    }
+
+    .btn-primary {
+        background-color: var(--dark-blue);
+        border-color: var(--dark-blue);
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />
+
+<div class="container-fluid py-4">
+    <div class="page-header text-center">
+        <i class="bi bi-receipt icon"></i>
+        <h3>Quản lý Hóa Đơn</h3>
+        <p>Xem và lọc các giao dịch đặt sân và đăng ký khóa học.</p>
     </div>
-    <div class="col-md-3">
-        <label>Lọc theo thời gian:</label>
-        <select class="form-select" @bind="period">
-            <option value="">Tất cả</option>
-            <option value="day">Hôm nay</option>
-            <option value="week">Tuần này</option>
-            <option value="month">Tháng này</option>
-            <option value="year">Năm nay</option>
-        </select>
+
+    <div class="card mb-4">
+        <div class="card-header bg-primary">
+            <i class="bi bi-funnel me-2"></i>
+            <h5 class="mb-0">Bộ lọc</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Loại hóa đơn:</label>
+                    <select class="form-select" @bind="invoiceType">
+                        <option value="">Tất cả</option>
+                        <option value="CourtBooking">Đặt sân</option>
+                        <option value="CourseRegistration">Khóa học</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Lọc theo thời gian:</label>
+                    <select class="form-select" @bind="period">
+                        <option value="">Tất cả</option>
+                        <option value="day">Hôm nay</option>
+                        <option value="week">Tuần này</option>
+                        <option value="month">Tháng này</option>
+                        <option value="year">Năm nay</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Từ ngày:</label>
+                    <InputDate class="form-control" @bind-Value="startDate" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Đến ngày:</label>
+                    <InputDate class="form-control" @bind-Value="endDate" />
+                </div>
+                <div class="col-12 d-flex justify-content-end">
+                    <button class="btn btn-primary" @onclick="LoadInvoices">
+                        <i class="bi bi-filter me-2"></i>Lọc
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="col-md-3">
-        <label>Từ ngày:</label>
-        <InputDate class="form-control" @bind-Value="startDate" />
-    </div>
-    <div class="col-md-3">
-        <label>Đến ngày:</label>
-        <InputDate class="form-control" @bind-Value="endDate" />
-    </div>
-    <div class="col-md-3 d-flex align-items-end">
-        <button class="btn btn-primary" @onclick="LoadInvoices">Lọc</button>
-    </div>
+
+
+    @if (invoices == null)
+    {
+        <div class="text-center my-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-secondary">Đang tải dữ liệu...</p>
+        </div>
+    }
+    else if (!invoices.Any())
+    {
+        <div class="alert alert-info text-center shadow-sm my-5">
+            <i class="bi bi-info-circle me-2"></i> Không có hóa đơn nào được tìm thấy với tiêu chí đã chọn.
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-header bg-secondary">
+                <i class="bi bi-list-ul me-2"></i>
+                <h5 class="mb-0">Danh sách Hóa Đơn</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th><i class="bi bi-hash me-1"></i> ID</th>
+                                <th><i class="bi bi-person-fill me-1"></i> Khách hàng</th>
+                                <th><i class="bi bi-tag-fill me-1"></i> Loại</th>
+                                <th><i class="bi bi-calendar-check me-1"></i> Ngày giao dịch</th>
+                                <th><i class="bi bi-currency-dollar me-1"></i> Số tiền</th>
+                                <th><i class="bi bi-justify-left me-1"></i> Mô tả</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var invoice in invoices)
+                            {
+                                <tr>
+                                    <td>@invoice.Id</td>
+                                    <td>@invoice.FullName</td>
+                                    <td>
+                                        <span class="badge @(invoice.Type == "CourtBooking" ? "bg-primary" : "bg-info")">
+                                            @TranslateInvoiceType(invoice.Type)
+                                        </span>
+                                    </td>
+                                    <td>@invoice.TransactionDate.ToShortDateString()</td>
+                                    <td>@invoice.Amount.ToString("N0") VNĐ</td>
+                                    <td>@invoice.Description</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
 </div>
-
-@if (invoices == null)
-{
-    <p><em>Đang tải...</em></p>
-}
-else if (!invoices.Any())
-{
-    <p>Không có hóa đơn nào.</p>
-}
-else
-{
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Khách hàng</th>
-                <th>Loại</th>
-                <th>Ngày giao dịch</th>
-                <th>Số tiền</th>
-                <th>Mô tả</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var invoice in invoices)
-            {
-                <tr>
-                    <td>@invoice.Id</td>
-                    <td>@invoice.FullName</td>
-                    <td>@invoice.Type</td>
-                    <td>@invoice.TransactionDate.ToShortDateString()</td>
-                    <td>@invoice.Amount.ToString("N0") VNĐ</td>
-                    <td>@invoice.Description</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
 
 @code {
     private List<InvoiceDto>? invoices;
@@ -79,6 +240,17 @@ else
     private string invoiceType = "";
     private DateTime? startDate;
     private DateTime? endDate;
+
+    // DTO để nhận dữ liệu từ API
+    public class InvoiceDto
+    {
+        public int Id { get; set; }
+        public string? FullName { get; set; }
+        public string? Type { get; set; }
+        public DateTime TransactionDate { get; set; }
+        public decimal Amount { get; set; }
+        public string? Description { get; set; }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -116,5 +288,15 @@ else
             invoices = new List<InvoiceDto>();
             Console.WriteLine($"Error fetching invoices: {ex.Message}");
         }
+    }
+
+    private string TranslateInvoiceType(string? type)
+    {
+        return type switch
+        {
+            "CourtBooking" => "Đặt sân",
+            "CourseRegistration" => "Khóa học",
+            _ => type ?? string.Empty
+        };
     }
 }
