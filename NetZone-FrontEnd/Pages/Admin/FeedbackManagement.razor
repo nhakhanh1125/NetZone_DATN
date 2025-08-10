@@ -1,0 +1,114 @@
+﻿@page "/admin/feedbacks"
+@attribute [Authorize(Roles = "Admin")]
+
+@using NetZone_FrontEnd.Services
+@using NETZONE_Shared.DTOs.Feedback
+@inject IFeedbackService FeedbackService
+
+<PageTitle>Quản lý Phản hồi</PageTitle>
+
+<div class="container mt-4">
+    <h3 class="mb-4">Quản lý Phản hồi của Người dùng</h3>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="form-group">
+                <label for="roleFilter" class="fw-bold">Lọc theo vai trò:</label>
+                <select id="roleFilter" class="form-select" @onchange="OnRoleFilterChanged">
+                    <option value="">Tất cả</option>
+                    <option value="Student">Học viên (Student)</option>
+                    <option value="Coach">Huấn luyện viên (Coach)</option>
+                    <option value="Admin">Quản trị viên (Admin)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    @if (feedbacks == null)
+    {
+        <div class="text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Đang tải...</span>
+            </div>
+            <p class="mt-2">Đang tải danh sách phản hồi...</p>
+        </div>
+    }
+    else if (!feedbacks.Any())
+    {
+        <div class="alert alert-info">Không tìm thấy phản hồi nào phù hợp.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Người gửi</th>
+                        <th>Vai trò</th>
+                        <th>Tiêu đề</th>
+                        <th>Nội dung</th>
+                        <th style="width: 15%;">Ngày gửi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var feedback in feedbacks)
+                    {
+                        <tr>
+                            <td>@feedback.SenderFullName</td>
+                            <td>
+                                <span class="badge @GetRoleBadgeClass(feedback.SenderRole)">
+                                    @feedback.SenderRole
+                                </span>
+                            </td>
+                            <td class="fw-bold">@feedback.Subject</td>
+                            <td>@feedback.Message</td>
+                            <td>@feedback.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<FeedbackAdminViewDto>? feedbacks;
+    private string? selectedRole = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadFeedbacks();
+    }
+
+    private async Task LoadFeedbacks()
+    {
+        feedbacks = null; // Xóa dữ liệu cũ để hiển thị loading
+        try
+        {
+            var roleToFilter = string.IsNullOrEmpty(selectedRole) ? null : selectedRole;
+            feedbacks = await FeedbackService.GetFeedbacksAsync(roleToFilter);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải feedback: {ex.Message}");
+            // Có thể thêm thông báo lỗi cho người dùng ở đây
+        }
+    }
+
+    private async Task OnRoleFilterChanged(ChangeEventArgs e)
+    {
+        selectedRole = e.Value?.ToString();
+        await LoadFeedbacks();
+    }
+
+    private string GetRoleBadgeClass(string role)
+    {
+        return role.ToLower() switch
+        {
+            "admin" => "bg-danger",
+            "coach" => "bg-success",
+            "student" => "bg-primary",
+            _ => "bg-secondary"
+        };
+    }
+}

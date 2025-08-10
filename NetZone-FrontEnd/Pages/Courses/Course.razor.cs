@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using System.Net.Http.Json;
-using NETZONE_Shared.DTOs;
+using NETZONE_Shared.DTOs; // Đảm bảo bạn có DTO này
 
 namespace NetZone_FrontEnd.Pages.Courses
 {
@@ -16,6 +16,12 @@ namespace NetZone_FrontEnd.Pages.Courses
 
         CreateUpdateCourseDto newCourse = new();
         int editingId = 0;
+
+        // --- Các biến trạng thái cho Modal Đánh giá ---
+        private List<ReviewDto>? currentReviews;
+        private CourseDto? selectedCourseForReviews;
+        private bool isReviewModalVisible = false;
+        private bool isLoadingReviews = false;
 
         protected override async Task OnInitializedAsync()
         {
@@ -109,26 +115,15 @@ namespace NetZone_FrontEnd.Pages.Courses
         {
             try
             {
-                // Bảo đảm có ít nhất 1 file
-                if (e.GetMultipleFiles().Count == 0)
-                    return;
-
-                // Lấy file đầu tiên
+                if (e.GetMultipleFiles().Count == 0) return;
                 var file = e.GetMultipleFiles(1).First();
-
-                // Optional: resize để tránh quá nặng
                 var resized = await file.RequestImageFileAsync("image/jpeg", 800, 600);
-
                 using var ms = new MemoryStream();
-                await resized.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024)
-                             .CopyToAsync(ms);
-
+                await resized.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024).CopyToAsync(ms);
                 var content = new MultipartFormDataContent();
                 var byteContent = new ByteArrayContent(ms.ToArray());
-                byteContent.Headers.ContentType =
-                    new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+                byteContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
                 content.Add(byteContent, "file", file.Name);
-
                 var response = await Http.PostAsync("api/courses/upload-image", content);
                 if (response.IsSuccessStatusCode)
                 {
@@ -143,23 +138,47 @@ namespace NetZone_FrontEnd.Pages.Courses
             }
             catch (Exception ex)
             {
-                // Log lỗi ra console để debug
                 await JS.InvokeVoidAsync("console.error", ex.ToString());
                 await JS.InvokeVoidAsync("alert", "Lỗi khi xử lý ảnh: " + ex.Message);
             }
         }
 
-
         private void ResetNewCourseForm()
         {
-            newCourse = new CreateUpdateCourseDto
-            {
-                Id = 0,
-                IsActive = true,
-                ImageUrl = null
-            };
+            newCourse = new CreateUpdateCourseDto { Id = 0, IsActive = true, ImageUrl = null };
         }
 
+        // --- Các phương thức xử lý Modal Đánh giá ---
+        private async Task ShowReviews(CourseDto course)
+        {
+            selectedCourseForReviews = course;
+            isReviewModalVisible = true;
+            isLoadingReviews = true;
+            currentReviews = null;
+            StateHasChanged(); // Cập nhật UI để hiển thị modal và loading
+            try
+            {
+                currentReviews = await Http.GetFromJsonAsync<List<ReviewDto>>($"api/reviews/course/{course.Id}");
+            }
+            catch (Exception ex)
+            {
+                await JS.InvokeVoidAsync("alert", $"Lỗi khi tải đánh giá: {ex.Message}");
+            }
+            finally
+            {
+                isLoadingReviews = false;
+                StateHasChanged(); // Cập nhật UI để ẩn loading và hiển thị review
+            }
+        }
+
+        private void CloseReviewModal()
+        {
+            isReviewModalVisible = false;
+            currentReviews = null;
+            selectedCourseForReviews = null;
+        }
+
+        // --- Lớp nội bộ ---
         private class UploadImageResult
         {
             public string ImageUrl { get; set; } = string.Empty;

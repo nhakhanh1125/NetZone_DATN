@@ -1,171 +1,171 @@
-﻿@page "/admin/reviews"
-@attribute [Authorize(Roles = "Admin")]
+﻿@* @page "/admin/reviews" *@
+@* @attribute [Authorize(Roles = "Admin")] *@
 
-@inject HttpClient Http
+@* @inject HttpClient Http *@
 
-<PageTitle>Quản lý Đánh giá</PageTitle>
+@* <PageTitle>Quản lý Đánh giá</PageTitle> *@
 
-@if (selectedCourse == null)
-{
-    <h3 class="mb-4">Quản lý Đánh giá Khóa học</h3>
-    <p class="text-muted">Chọn một khóa học để xem tất cả các đánh giá liên quan.</p>
+@* @if (selectedCourse == null) *@
+@* { *@
+@*     <h3 class="mb-4">Quản lý Đánh giá Khóa học</h3> *@
+@*     <p class="text-muted">Chọn một khóa học để xem tất cả các đánh giá liên quan.</p> *@
 
-    @if (isLoadingCourses)
-    {
-        <div class="text-center"><p><em>Đang tải danh sách khóa học...</em></p></div>
-    }
-    else if (allCourses == null || !allCourses.Any())
-    {
-        <div class="alert alert-info">Chưa có khóa học nào trong hệ thống.</div>
-    }
-    else
-    {
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            @foreach (var course in allCourses)
-            {
-                <div class="col">
-                    <div class="card h-100 shadow-sm course-card" @onclick="() => SelectCourse(course)">
-                        <div class="card-body text-center">
-                            <div class="mb-3">
-                                <span class="oi oi-book display-4 text-primary"></span>
-                            </div>
-                            <h5 class="card-title">@course.Name</h5>
-                        </div>
-                    </div>
-                </div>
-            }
-        </div>
-    }
-}
-else
-{
-    <div class="d-flex align-items-center mb-4">
-        <button class="btn btn-outline-secondary me-3" @onclick="BackToCourseList">
-            <span class="oi oi-arrow-left"></span> Quay lại
-        </button>
-        <h3 class="mb-0">Đánh giá cho khóa học: <span class="text-primary">@selectedCourse.Name</span></h3>
-    </div>
+@*     @if (isLoadingCourses) *@
+@*     { *@
+@*         <div class="text-center"><p><em>Đang tải danh sách khóa học...</em></p></div> *@
+@*     } *@
+@*     else if (allCourses == null || !allCourses.Any()) *@
+@*     { *@
+@*         <div class="alert alert-info">Chưa có khóa học nào trong hệ thống.</div> *@
+@*     } *@
+@*     else *@
+@*     { *@
+@*         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4"> *@
+@*             @foreach (var course in allCourses) *@
+@*             { *@
+@*                 <div class="col"> *@
+@*                     <div class="card h-100 shadow-sm course-card" @onclick="() => SelectCourse(course)"> *@
+@*                         <div class="card-body text-center"> *@
+@*                             <div class="mb-3"> *@
+@*                                 <span class="oi oi-book display-4 text-primary"></span> *@
+@*                             </div> *@
+@*                             <h5 class="card-title">@course.Name</h5> *@
+@*                         </div> *@
+@*                     </div> *@
+@*                 </div> *@
+@*             } *@
+@*         </div> *@
+@*     } *@
+@* } *@
+@* else *@
+@* { *@
+@*     <div class="d-flex align-items-center mb-4"> *@
+@*         <button class="btn btn-outline-secondary me-3" @onclick="BackToCourseList"> *@
+@*             <span class="oi oi-arrow-left"></span> Quay lại *@
+@*         </button> *@
+@*         <h3 class="mb-0">Đánh giá cho khóa học: <span class="text-primary">@selectedCourse.Name</span></h3> *@
+@*     </div> *@
 
-    @if (isLoadingReviews)
-    {
-        <div class="text-center"><p><em>Đang tải đánh giá...</em></p></div>
-    }
-    else if (courseReviews == null || !courseReviews.Any())
-    {
-        <div class="alert alert-info">Khóa học này chưa có đánh giá nào.</div>
-    }
-    else
-    {
-        @foreach (var review in courseReviews)
-        {
-            <div class="card mb-3 shadow-sm review-card">
-                <div class="card-body">
-                    <div class="d-flex">
-                        <img src="@(string.IsNullOrEmpty(review.StudentAvatarUrl) ? "/images/default-avatar.png" : (Http.BaseAddress + review.StudentAvatarUrl.TrimStart('/')))"
-                             class="rounded-circle me-3"
-                             style="width: 60px; height: 60px; object-fit: cover;"
-                             alt="Avatar" />
-                        <div class="w-100">
-                            <div class="d-flex justify-content-between">
-                                <h5 class="card-title mb-1 text-primary">@review.StudentName</h5>
-                                <small class="text-muted">@review.CreatedAt.ToString("dd/MM/yyyy 'lúc' HH:mm")</small>
-                            </div>
-                            <div class="mb-2 rating-stars">
-                                @for (int i = 1; i <= 5; i++)
-                                {
-                                    <span class="oi oi-star @(i <= review.Rating ? "filled" : "")"></span>
-                                }
-                            </div>
-                            <p class="card-text mt-2">@review.Comment</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        }
-    }
-}
+@*     @if (isLoadingReviews) *@
+@*     { *@
+@*         <div class="text-center"><p><em>Đang tải đánh giá...</em></p></div> *@
+@*     } *@
+@*     else if (courseReviews == null || !courseReviews.Any()) *@
+@*     { *@
+@*         <div class="alert alert-info">Khóa học này chưa có đánh giá nào.</div> *@
+@*     } *@
+@*     else *@
+@*     { *@
+@*         @foreach (var review in courseReviews) *@
+@*         { *@
+@*             <div class="card mb-3 shadow-sm review-card"> *@
+@*                 <div class="card-body"> *@
+@*                     <div class="d-flex"> *@
+@*                         <img src="@(string.IsNullOrEmpty(review.StudentAvatarUrl) ? "/images/default-avatar.png" : (Http.BaseAddress + review.StudentAvatarUrl.TrimStart('/')))" *@
+@*                              class="rounded-circle me-3" *@
+@*                              style="width: 60px; height: 60px; object-fit: cover;" *@
+@*                              alt="Avatar" /> *@
+@*                         <div class="w-100"> *@
+@*                             <div class="d-flex justify-content-between"> *@
+@*                                 <h5 class="card-title mb-1 text-primary">@review.StudentName</h5> *@
+@*                                 <small class="text-muted">@review.CreatedAt.ToString("dd/MM/yyyy 'lúc' HH:mm")</small> *@
+@*                             </div> *@
+@*                             <div class="mb-2 rating-stars"> *@
+@*                                 @for (int i = 1; i <= 5; i++) *@
+@*                                 { *@
+@*                                     <span class="oi oi-star @(i <= review.Rating ? "filled" : "")"></span> *@
+@*                                 } *@
+@*                             </div> *@
+@*                             <p class="card-text mt-2">@review.Comment</p> *@
+@*                         </div> *@
+@*                     </div> *@
+@*                 </div> *@
+@*             </div> *@
+@*         } *@
+@*     } *@
+@* } *@
 
-<style>
-    .course-card {
-        cursor: pointer;
-        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
-    }
+@* <style> *@
+@*     .course-card { *@
+@*         cursor: pointer; *@
+@*         transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out; *@
+@*     } *@
 
-        .course-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15) !important;
-        }
+@*         .course-card:hover { *@
+@*             transform: translateY(-5px); *@
+@*             box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15) !important; *@
+@*         } *@
 
-    .review-card {
-        border-left: 5px solid #0d6efd; /* Primary color */
-    }
+@*     .review-card { *@
+@*         border-left: 5px solid #0d6efd; /* Primary color */ *@
+@*     } *@
 
-    .rating-stars span {
-        color: #adb5bd; /* Muted color for empty stars */
-        font-size: 1.1rem;
-    }
+@*     .rating-stars span { *@
+@*         color: #adb5bd; /* Muted color for empty stars */ *@
+@*         font-size: 1.1rem; *@
+@*     } *@
 
-        .rating-stars span.filled {
-            color: #ffc107; /* Warning color for filled stars */
-        }
-</style>
+@*         .rating-stars span.filled { *@
+@*             color: #ffc107; /* Warning color for filled stars */ *@
+@*         } *@
+@* </style> *@
 
 
-@code {
-    // DTO này chỉ dùng nội bộ trong trang này để hiển thị danh sách khóa học
-    private class CourseSummaryDto
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-    }
+@* @code { *@
+@*     // DTO này chỉ dùng nội bộ trong trang này để hiển thị danh sách khóa học *@
+@*     private class CourseSummaryDto *@
+@*     { *@
+@*         public int Id { get; set; } *@
+@*         public string Name { get; set; } *@
+@*     } *@
 
-    // Biến trạng thái
-    private List<CourseSummaryDto>? allCourses;
-    private List<NETZONE_Shared.DTOs.ReviewDto>? courseReviews;
-    private CourseSummaryDto? selectedCourse;
+@*     // Biến trạng thái *@
+@*     private List<CourseSummaryDto>? allCourses; *@
+@*     private List<NETZONE_Shared.DTOs.ReviewDto>? courseReviews; *@
+@*     private CourseSummaryDto? selectedCourse; *@
 
-    private bool isLoadingCourses = true;
-    private bool isLoadingReviews = false;
+@*     private bool isLoadingCourses = true; *@
+@*     private bool isLoadingReviews = false; *@
 
-    protected override async Task OnInitializedAsync()
-    {
-        try
-        {
-            allCourses = await Http.GetFromJsonAsync<List<CourseSummaryDto>>("api/courses");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Lỗi khi tải danh sách khóa học: {ex.Message}");
-        }
-        finally
-        {
-            isLoadingCourses = false;
-        }
-    }
+@*     protected override async Task OnInitializedAsync() *@
+@*     { *@
+@*         try *@
+@*         { *@
+@*             allCourses = await Http.GetFromJsonAsync<List<CourseSummaryDto>>("api/courses"); *@
+@*         } *@
+@*         catch (Exception ex) *@
+@*         { *@
+@*             Console.WriteLine($"Lỗi khi tải danh sách khóa học: {ex.Message}"); *@
+@*         } *@
+@*         finally *@
+@*         { *@
+@*             isLoadingCourses = false; *@
+@*         } *@
+@*     } *@
 
-    private async Task SelectCourse(CourseSummaryDto course)
-    {
-        selectedCourse = course;
-        isLoadingReviews = true;
-        courseReviews = null;
+@*     private async Task SelectCourse(CourseSummaryDto course) *@
+@*     { *@
+@*         selectedCourse = course; *@
+@*         isLoadingReviews = true; *@
+@*         courseReviews = null; *@
 
-        try
-        {
-            courseReviews = await Http.GetFromJsonAsync<List<NETZONE_Shared.DTOs.ReviewDto>>($"api/reviews/course/{course.Id}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Lỗi khi tải đánh giá cho khóa học {course.Id}: {ex.Message}");
-        }
-        finally
-        {
-            isLoadingReviews = false;
-        }
-    }
+@*         try *@
+@*         { *@
+@*             courseReviews = await Http.GetFromJsonAsync<List<NETZONE_Shared.DTOs.ReviewDto>>($"api/reviews/course/{course.Id}"); *@
+@*         } *@
+@*         catch (Exception ex) *@
+@*         { *@
+@*             Console.WriteLine($"Lỗi khi tải đánh giá cho khóa học {course.Id}: {ex.Message}"); *@
+@*         } *@
+@*         finally *@
+@*         { *@
+@*             isLoadingReviews = false; *@
+@*         } *@
+@*     } *@
 
-    private void BackToCourseList()
-    {
-        selectedCourse = null;
-        courseReviews = null;
-    }
-}
+@*     private void BackToCourseList() *@
+@*     { *@
+@*         selectedCourse = null; *@
+@*         courseReviews = null; *@
+@*     } *@
+@* } *@

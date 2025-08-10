@@ -39,10 +39,10 @@ namespace NETZONE_BackEnd.API.Controllers
         /// <param name="keyword">Từ khóa tìm kiếm (tên đầy đủ hoặc email).</param>
         /// <param name="roleName">Tên vai trò để lọc (ví dụ: "Student", "Coach", "Admin").</param>
         /// <returns>Danh sách UserDto.</returns>
+
         [HttpGet("search")]
-        public async Task<IActionResult> SearchUsers([FromQuery] string? keyword, [FromQuery] string? roleName)
+        public async Task<IActionResult> SearchUsers([FromQuery] string? keyword, [FromQuery] string? roleName, [FromQuery] string? status)
         {
-            // Bắt đầu từ IQueryable của UserManager để tận dụng các tính năng của Identity
             var query = _userManager.Users.AsQueryable();
 
             if (!string.IsNullOrEmpty(keyword))
@@ -51,15 +51,20 @@ namespace NETZONE_BackEnd.API.Controllers
                                          u.Email != null && u.Email.Contains(keyword));
             }
 
-            var users = await query.ToListAsync(); // Thực thi truy vấn ban đầu
+            // Lọc theo trạng thái hoạt động
+            if (!string.IsNullOrEmpty(status) && bool.TryParse(status, out bool isActive))
+            {
+                query = query.Where(u => u.IsActive == isActive);
+            }
+
+            var users = await query.ToListAsync();
 
             var userDtos = new List<UserDto>();
             foreach (var user in users)
             {
-                var roles = await _userManager.GetRolesAsync(user); // Lấy vai trò của từng người dùng
-                string userRoleName = roles.FirstOrDefault() ?? string.Empty; // Lấy vai trò đầu tiên
+                var roles = await _userManager.GetRolesAsync(user);
+                string userRoleName = roles.FirstOrDefault() ?? string.Empty;
 
-                // Chỉ thêm vào danh sách nếu roleName được chỉ định khớp hoặc không có roleName nào được chỉ định
                 if (string.IsNullOrEmpty(roleName) || userRoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase))
                 {
                     userDtos.Add(new UserDto
@@ -70,19 +75,16 @@ namespace NETZONE_BackEnd.API.Controllers
                         PhoneNumber = user.PhoneNumber,
                         Gender = user.Gender,
                         Address = user.Address,
-                        City = user.City,
-                        Country = user.Country,
                         DateOfBirth = user.DateOfBirth,
                         RoleName = userRoleName,
                         IsActive = user.IsActive,
-                        IsApproved = user.IsApproved, // Đảm bảo trả về trạng thái duyệt
-                        ApprovedAt = user.ApprovedAt, // Đảm bảo trả về thời điểm duyệt
                         AvatarUrl = user.AvatarUrl
                     });
                 }
             }
             return Ok(userDtos);
         }
+
 
         // --- GET: api/UserManagement/{id} ---
         /// <summary>
@@ -440,7 +442,7 @@ namespace NETZONE_BackEnd.API.Controllers
             }
 
             var roles = await _userManager.GetRolesAsync(user);
-
+            
             var userDetailDto = new AdminUserDetailDto
             {
                 Id = user.Id,

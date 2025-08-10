@@ -25,13 +25,15 @@ public class CoachController : ControllerBase
             .Where(cc => cc.CoachId == coachId)
             .Include(cc => cc.Course)
             .Include(cc => cc.Registrations)
+            .Include(cc => cc.Patterns) // Include recurrence patterns
             .Select(cc => new CoachClassDto
             {
                 ClassId = cc.Id,
                 ClassName = cc.Name,
                 CourseName = cc.Course.Name,
                 StudentCount = cc.Registrations!.Count(),
-                Status = cc.Status
+                Status = cc.Status,
+                ScheduleDays = cc.Patterns.Select(p => p.DayOfWeek).ToList() // Populate the new property
             })
             .ToListAsync();
         return Ok(classes);

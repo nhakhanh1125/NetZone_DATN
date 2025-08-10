@@ -6,208 +6,250 @@
 @using NETZONE_Shared.Models
 @using NETZONE_Shared.DTOs.CourtBooking
 @using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
+@attribute [Authorize(Roles = "Admin")]
 
 <PageTitle>Quản Lý Sân</PageTitle>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />
 
-<AuthorizeView Roles="Admin" Context="authContext">
-    <Authorized>
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h3>Quản Lý Sân</h3>
-            <div class="d-flex gap-2">
-                <button class="btn btn-info" @onclick="NavigateToLocalsPage">
-                    <span class="oi oi-map-marker me-2"></span> Quản Lý Vị Trí
-                </button>
-                <button class="btn btn-success" @onclick="ShowAddCourtModal">
-                    <span class="oi oi-plus me-2"></span> Thêm Sân Mới
-                </button>
-                <button class="btn btn-warning" @onclick="ShowLockCourtModal">
-                    <span class="oi oi-lock-locked me-2"></span> Khóa Sân
-                </button>
-            </div>
+<div class="main-container">
+    <div class="row">
+        <div class="col text-center">
+            <i class="bi bi-bounding-box-circles" style="font-size: 3rem; color: #0D47A1;"></i>
+            <h3 class="page-title mb-1" style="color: #0D47A1; font-size: 28px; margin: 0px 0px 5px;">Quản Lý Sân</h3>
+            <p style="color: #0D47A1; font-size: 16px;">Thêm, chỉnh sửa và quản lý trạng thái các sân cầu lông.</p>
         </div>
+    </div>
+    <hr class="my-4" />
 
-        @if (_courts == null || _locals == null)
-        {
-            <p><em>Đang tải dữ liệu...</em></p>
-        }
-        else
-        {
-            <div class="list-group">
-                @foreach (var court in _courts)
-                {
-                    <div class="list-group-item list-group-item-action d-flex align-items-center gap-3">
-                        <img src="@(backendUrl + court.ImageUrl)" alt="Ảnh sân" class="court-list-img" />
-                        <div class="flex-grow-1">
-                            <h5 class="mb-1">@court.Name</h5>
-                            <p class="mb-1 text-muted">
-                                <span class="oi oi-map-marker me-1"></span> @court.Location - @court.Price.ToString("N0") VNĐ/giờ
-                            </p>
-                        </div>
-                        <div>
-                            @if (court.IsActive)
-                            {
-                                <span class="badge bg-success">Hoạt động</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">Ngừng</span>
-                            }
-                        </div>
-                        <div>
-                            <button class="btn btn-sm btn-outline-primary" @onclick="() => ShowEditCourtModal(court)">Sửa</button>
-                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteCourt(court.Id)">Xóa</button>
-                        </div>
-                    </div>
-                }
-            </div>
-        }
+    <div class="d-flex justify-content-end mb-4 gap-2 action-buttons">
+        <button class="btn btn-info" @onclick="NavigateToLocalsPage">
+            <i class="bi bi-map me-2" style="color: #0D47A1;"></i> Quản Lý Vị Trí
+        </button>
+        <button class="btn btn-success" @onclick="ShowAddCourtModal">
+            <i class="bi bi-plus-circle me-2" style="color: white;"></i> Thêm Sân Mới
+        </button>
+        <button class="btn btn-danger" @onclick="ShowLockCourtModal">
+            <i class="bi bi-lock me-2" style="color: white;"></i> Khóa Sân
+        </button>
+    </div>
 
-        @if (_showCourtModal)
-        {
-            <div class="modal fade show" tabindex="-1" style="display: block;" role="dialog">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <EditForm Model="@_courtModel" OnValidSubmit="HandleCourtSave">
-                            <DataAnnotationsValidator />
-                            <div class="modal-header">
-                                <h5 class="modal-title">@_modalTitle</h5>
-                                <button type="button" class="btn-close" @onclick="CloseCourtModal"></button>
+    @if (_courts == null || _locals == null)
+    {
+        <div class="loading-indicator mt-5">
+            <i class="bi bi-arrow-clockwise spinner-border text-primary" style="font-size: 3em;"></i>
+            <p class="mt-2 text-muted">Đang tải dữ liệu...</p>
+        </div>
+    }
+    else if (!_courts.Any())
+    {
+        <div class="alert alert-info mt-4">
+            <i class="bi bi-info-circle me-2"></i> Không có sân nào được tìm thấy.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm court-list-card">
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    @foreach (var court in _courts)
+                    {
+                        <div class="list-group-item list-group-item-action d-flex align-items-center gap-3">
+                            <img src="@(backendUrl + court.ImageUrl)" alt="Ảnh sân" class="court-list-img" />
+                            <div class="flex-grow-1">
+                                <h5 class="mb-1 fw-bold">@court.Name</h5>
+                                <p class="mb-1 text-muted d-flex align-items-center">
+                                    <i class="bi bi-geo-alt me-1 icon-label" style="color: #0D47A1;"></i> @court.Location
+                                </p>
+                                <p class="mb-1 text-primary fw-bold d-flex align-items-center">
+                                    <i class="bi bi-currency-dollar me-1 icon-label" style="color: #0D47A1;"></i> @court.Price.ToString("N0") VNĐ/giờ
+                                </p>
                             </div>
-                            <div class="modal-body">
-                                <div class="mb-3">
-                                    <label class="form-label">Tên sân</label>
-                                    <InputText class="form-control" @bind-Value="_courtModel.Name" />
-                                    <ValidationMessage For="@(() => _courtModel.Name)" />
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Vị trí</label>
-                                    <InputSelect class="form-select" @bind-Value="_courtModel.Location">
-                                        <option value="">-- Vui lòng chọn vị trí --</option>
-                                        @if (_locals != null)
-                                        {
-                                            @foreach (var localItem in _locals)
-                                            {
-                                                <option value="@localItem.local">@localItem.local</option>
-                                            }
-                                        }
-                                    </InputSelect>
-                                    <ValidationMessage For="@(() => _courtModel.Location)" />
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Giá (vnđ/giờ)</label>
-                                    <InputNumber class="form-control" @bind-Value="_courtModel.Price" />
-                                    <ValidationMessage For="@(() => _courtModel.Price)" />
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Ảnh đại diện</label>
-                                    <InputFile class="form-control" OnChange="OnImageSelected" accept="image/*" />
-                                    @if (!string.IsNullOrEmpty(_imagePreviewUrl))
+                            <div class="d-flex align-items-center gap-3">
+                                <div>
+                                    @if (court.IsActive)
                                     {
-                                        <img src="@_imagePreviewUrl" class="mt-2" style="max-width: 100px; border-radius: 5px;" />
-                                    }
-                                </div>
-                                <div class="form-check form-switch mb-3">
-                                    <InputCheckbox class="form-check-input" @bind-Value="_courtModel.IsActive" id="isActiveSwitch" />
-                                    <label class="form-check-label" for="isActiveSwitch">Đang hoạt động</label>
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" @onclick="CloseCourtModal">Hủy</button>
-                                <button type="submit" class="btn btn-success">Lưu</button>
-                            </div>
-                        </EditForm>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-backdrop fade show"></div>
-        }
-
-        @if (_showLockCourtModal)
-        {
-            <div class="modal fade show" tabindex="-1" style="display: block;" role="dialog">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <EditForm Model="@_lockCourtModel" OnValidSubmit="HandleLockCourt">
-                            <DataAnnotationsValidator />
-                            <div class="modal-header">
-                                <h5 class="modal-title">Khóa Sân Theo Khung Giờ</h5>
-                                <button type="button" class="btn-close" @onclick="CloseLockCourtModal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <p>Chức năng này cho phép bạn khóa một khoảng thời gian của sân để bảo trì hoặc tổ chức sự kiện.</p>
-                                <div class="mb-3">
-                                    <label for="court" class="form-label">Chọn sân</label>
-                                    <InputSelect id="court" class="form-select" @bind-Value="_lockCourtModel.CourtId">
-                                        <option value="0">-- Vui lòng chọn sân --</option>
-                                        @if (_courts.Any())
-                                        {
-                                            @foreach (var court in _courts)
-                                            {
-                                                <option value="@court.Id">@court.Name - @court.Location</option>
-                                            }
-                                        }
-                                    </InputSelect>
-                                    <ValidationMessage For="@(() => _lockCourtModel.CourtId)" />
-                                </div>
-                                <div class="mb-3">
-                                    <label for="date" class="form-label">Ngày khóa</label>
-                                    <InputDate id="date" class="form-control" @bind-Value="_lockCourtModel.Date" />
-                                    <ValidationMessage For="@(() => _lockCourtModel.Date)" />
-                                </div>
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label for="startTime" class="form-label">Thời gian bắt đầu</label>
-                                        <InputText id="startTime" type="time" class="form-control" @bind-Value="_lockCourtModel.StartTime" />
-                                        <ValidationMessage For="@(() => _lockCourtModel.StartTime)" />
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="endTime" class="form-label">Thời gian kết thúc</label>
-                                        <InputText id="endTime" type="time" class="form-control" @bind-Value="_lockCourtModel.EndTime" />
-                                        <ValidationMessage For="@(() => _lockCourtModel.EndTime)" />
-                                    </div>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="reason" class="form-label">Lý do khóa sân</label>
-                                    <InputText id="reason" class="form-control" @bind-Value="_lockCourtModel.Reason" />
-                                    <ValidationMessage For="@(() => _lockCourtModel.Reason)" />
-                                </div>
-                                @if (!string.IsNullOrEmpty(_lockMessage))
-                                {
-                                    <div class="alert @(_isLockSuccess ? "alert-success" : "alert-danger")">@_lockMessage</div>
-                                }
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" @onclick="CloseLockCourtModal">Đóng</button>
-                                <button type="submit" class="btn btn-danger" disabled="@_isLockProcessing">
-                                    @if (_isLockProcessing)
-                                    {
-                                        <span>Đang xử lý...</span>
+                                        <span class="badge bg-success status-badge">Hoạt động</span>
                                     }
                                     else
                                     {
-
-                                        <span>Xác nhận khóa</span>
+                                        <span class="badge bg-secondary status-badge">Ngừng hoạt động</span>
                                     }
-                                </button>
+                                </div>
+                                <div class="action-buttons-group">
+                                    <button class="btn btn-sm btn-warning me-2" @onclick="() => ShowEditCourtModal(court)">
+                                        <i class="bi bi-pencil-square"></i> Sửa
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" @onclick="() => DeleteCourt(court.Id)">
+                                        <i class="bi bi-trash"></i> Xóa
+                                    </button>
+                                </div>
                             </div>
-                        </EditForm>
-                    </div>
+                        </div>
+                    }
                 </div>
             </div>
-            <div class="modal-backdrop fade show"></div>
-        }
+        </div>
+    }
 
-    </Authorized>
-    <NotAuthorized>
-        <p class="alert alert-danger">Bạn không có quyền truy cập chức năng này.</p>
-    </NotAuthorized>
-</AuthorizeView>
+    @if (_showCourtModal)
+    {
+        <div class="modal fade show" tabindex="-1" style="display: block;" role="dialog">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <EditForm Model="@_courtModel" OnValidSubmit="HandleCourtSave">
+                        <DataAnnotationsValidator />
+                        <div class="modal-header bg-primary text-white">
+                            <h5 class="modal-title"><i class="bi bi-plus-circle me-2" style="color: #0D47A1;"></i>@_modalTitle</h5>
+                            <button type="button" class="btn-close btn-close-white" @onclick="CloseCourtModal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="validation-summary-container">
+                                <ValidationSummary />
+                            </div>
+                            <div class="mb-3 form-group">
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-signpost me-2" style="color: #0D47A1;"></i>Tên sân:</label>
+                                <InputText class="form-control" @bind-Value="_courtModel.Name" />
+                            </div>
+                            <div class="mb-3 form-group">
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-geo-alt me-2" style="color: #0D47A1;"></i>Vị trí:</label>
+                                <InputSelect class="form-select" @bind-Value="_courtModel.Location">
+                                    <option value="">-- Vui lòng chọn vị trí --</option>
+                                    @if (_locals != null)
+                                    {
+                                        @foreach (var localItem in _locals)
+                                        {
+                                            <option value="@localItem.local">@localItem.local</option>
+                                        }
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="mb-3 form-group">
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-currency-dollar me-2" style="color: #0D47A1;"></i>Giá (vnđ/giờ):</label>
+                                <InputNumber class="form-control" @bind-Value="_courtModel.Price" />
+                            </div>
+                            <div class="mb-3 form-group">
+                                <label class="form-label d-flex align-items-center"><i class="bi bi-image me-2" style="color: #0D47A1;"></i>Ảnh đại diện:</label>
+                                <div class="d-flex align-items-center flex-wrap gap-3">
+                                    <label for="imageUploadButton" class="btn btn-outline-primary upload-btn">
+                                        <i class="bi bi-upload me-1"></i> Tải ảnh lên
+                                    </label>
+                                    <InputFile id="imageUploadButton" class="d-none" OnChange="OnImageSelected" accept="image/*" />
+                                    @if (!string.IsNullOrEmpty(_imagePreviewUrl))
+                                    {
+                                        <div class="image-preview-container border rounded p-2">
+                                            <img src="@_imagePreviewUrl" alt="Ảnh xem trước" class="img-fluid rounded" />
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                            <div class="form-check form-switch mb-3 d-flex align-items-center">
+                                <InputCheckbox class="form-check-input me-2" @bind-Value="_courtModel.IsActive" id="isActiveSwitch" />
+                                <label class="form-check-label" for="isActiveSwitch">
+                                    <i class="bi @(_courtModel.IsActive ? "bi-lightbulb-fill text-success" : "bi-lightbulb text-muted") me-2"></i>
+                                    @(_courtModel.IsActive ? "Đang hoạt động" : "Dừng hoạt động")
+                                </label>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" @onclick="CloseCourtModal">
+                                <i class="bi bi-x-circle me-2"></i> Hủy
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save me-2"></i> Lưu
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+        <div class="modal-backdrop fade show"></div>
+    }
+
+    @if (_showLockCourtModal)
+    {
+        <div class="modal fade show" tabindex="-1" style="display: block;" role="dialog">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <EditForm Model="@_lockCourtModel" OnValidSubmit="HandleLockCourt">
+                        <DataAnnotationsValidator />
+                        <div class="modal-header bg-danger text-white">
+                            <h5 class="modal-title"><i class="bi bi-lock-fill me-2" style="color: #0D47A1;"></i>Khóa Sân Theo Khung Giờ</h5>
+                            <button type="button" class="btn-close btn-close-white" @onclick="CloseLockCourtModal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="text-muted">Chức năng này cho phép bạn khóa một khoảng thời gian của sân để bảo trì hoặc tổ chức sự kiện.</p>
+                            <div class="validation-summary-container">
+                                <ValidationSummary />
+                            </div>
+                            <div class="mb-3 form-group">
+                                <label for="court" class="form-label d-flex align-items-center"><i class="bi bi-geo-alt me-2" style="color: #0D47A1;"></i>Chọn sân:</label>
+                                <InputSelect id="court" class="form-select" @bind-Value="_lockCourtModel.CourtId">
+                                    <option value="0">-- Vui lòng chọn sân --</option>
+                                    @if (_courts.Any())
+                                    {
+                                        @foreach (var court in _courts)
+                                        {
+                                            <option value="@court.Id">@court.Name - @court.Location</option>
+                                        }
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="mb-3 form-group">
+                                <label for="date" class="form-label d-flex align-items-center"><i class="bi bi-calendar-date me-2" style="color: #0D47A1;"></i>Ngày khóa:</label>
+                                <InputDate id="date" class="form-control" @bind-Value="_lockCourtModel.Date" />
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3 form-group">
+                                    <label for="startTime" class="form-label d-flex align-items-center"><i class="bi bi-clock-history me-2" style="color: #0D47A1;"></i>Thời gian bắt đầu:</label>
+                                    <InputText id="startTime" type="time" class="form-control" @bind-Value="_lockCourtModel.StartTime" />
+                                </div>
+                                <div class="col-md-6 mb-3 form-group">
+                                    <label for="endTime" class="form-label d-flex align-items-center"><i class="bi bi-clock me-2" style="color: #0D47A1;"></i>Thời gian kết thúc:</label>
+                                    <InputText id="endTime" type="time" class="form-control" @bind-Value="_lockCourtModel.EndTime" />
+                                </div>
+                            </div>
+                            <div class="mb-3 form-group">
+                                <label for="reason" class="form-label d-flex align-items-center"><i class="bi bi-card-text me-2" style="color: #0D47A1;"></i>Lý do khóa sân:</label>
+                                <InputText id="reason" class="form-control" @bind-Value="_lockCourtModel.Reason" />
+                            </div>
+                            @if (!string.IsNullOrEmpty(_lockMessage))
+                            {
+                                <div class="alert @(_isLockSuccess ? "alert-success" : "alert-danger") mt-3">
+                                    @_lockMessage
+                                </div>
+                            }
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" @onclick="CloseLockCourtModal">
+                                <i class="bi bi-x-circle me-2"></i> Đóng
+                            </button>
+                            <button type="submit" class="btn btn-danger" disabled="@_isLockProcessing">
+                                @if (_isLockProcessing)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>Đang xử lý...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-lock me-2"></i>
+                                    <span>Xác nhận khóa</span>
+                                }
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+        <div class="modal-backdrop fade show"></div>
+    }
+</div>
 
 @code {
     // Common
     private string? backendUrl;
     private List<Court>? _courts;
-    private List<Local>? _locals; // Vẫn cần để điền vào dropdown
+    private List<Local>? _locals;
 
     // Court Management
     private Court _courtModel = new();
@@ -267,7 +309,7 @@
             ImageUrl = courtToEdit.ImageUrl
         };
         _selectedImage = null;
-        _imagePreviewUrl = !string.IsNullOrEmpty(courtToEdit.ImageUrl) ? (backendUrl + courtToEdit.ImageUrl) : null;
+        _imagePreviewUrl = !string.IsNullOrEmpty(courtToEdit.ImageUrl) ? (backendUrl + courtToEdit.ImageUrl.TrimStart('/')) : null;
         _modalTitle = $"Sửa Sân: {courtToEdit.Name}";
         _showCourtModal = true;
     }
@@ -280,48 +322,67 @@
         if (_selectedImage != null)
         {
             long maxFileSize = 5 * 1024 * 1024; // 5MB
-            var buffer = new byte[_selectedImage.Size];
-            await _selectedImage.OpenReadStream(maxAllowedSize: maxFileSize).ReadAsync(buffer);
-            _imagePreviewUrl = $"data:{_selectedImage.ContentType};base64,{Convert.ToBase64String(buffer)}";
+            try
+            {
+                var stream = _selectedImage.OpenReadStream(maxAllowedSize: maxFileSize);
+                var buffer = new byte[stream.Length];
+                await stream.ReadAsync(buffer, 0, (int)stream.Length);
+                _imagePreviewUrl = $"data:{_selectedImage.ContentType};base64,{Convert.ToBase64String(buffer)}";
+            }
+            catch (Exception ex)
+            {
+                await JsRuntime.InvokeVoidAsync("alert", $"Lỗi khi tải ảnh: {ex.Message}");
+                _selectedImage = null;
+                _imagePreviewUrl = null;
+            }
         }
     }
 
     private async Task HandleCourtSave()
     {
-        using var content = new MultipartFormDataContent();
-        content.Add(new StringContent(_courtModel.Name ?? ""), "Name");
-        content.Add(new StringContent(_courtModel.Location ?? ""), "Location");
-        content.Add(new StringContent(_courtModel.Price.ToString()), "Price");
-        content.Add(new StringContent(_courtModel.IsActive.ToString()), "IsActive");
-        content.Add(new StringContent(_courtModel.Id.ToString()), "Id");
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            content.Add(new StringContent(_courtModel.Name ?? ""), "Name");
+            content.Add(new StringContent(_courtModel.Location ?? ""), "Location");
+            content.Add(new StringContent(_courtModel.Price.ToString()), "Price");
+            content.Add(new StringContent(_courtModel.IsActive.ToString()), "IsActive");
+            if (_courtModel.Id != 0)
+            {
+                content.Add(new StringContent(_courtModel.Id.ToString()), "Id");
+            }
 
-        if (_selectedImage != null)
-        {
-            long maxFileSize = 5 * 1024 * 1024;
-            var fileContent = new StreamContent(_selectedImage.OpenReadStream(maxAllowedSize: maxFileSize));
-            content.Add(content: fileContent, name: "ImageFile", fileName: _selectedImage.Name);
-        }
+            if (_selectedImage != null)
+            {
+                long maxFileSize = 5 * 1024 * 1024;
+                var fileContent = new StreamContent(_selectedImage.OpenReadStream(maxAllowedSize: maxFileSize));
+                content.Add(content: fileContent, name: "ImageFile", fileName: _selectedImage.Name);
+            }
 
-        HttpResponseMessage response;
-        if (_courtModel.Id == 0) // Thêm mới
-        {
-            response = await Http.PostAsync("api/courts", content);
-        }
-        else // Cập nhật
-        {
-            var request = new HttpRequestMessage(HttpMethod.Put, $"api/courts/{_courtModel.Id}") { Content = content };
-            response = await Http.SendAsync(request);
-        }
+            HttpResponseMessage response;
+            if (_courtModel.Id == 0) // Thêm mới
+            {
+                response = await Http.PostAsync("api/courts", content);
+            }
+            else // Cập nhật
+            {
+                response = await Http.PutAsync($"api/courts/{_courtModel.Id}", content);
+            }
 
-        if (response.IsSuccessStatusCode)
-        {
-            CloseCourtModal();
-            await LoadCourts();
+            if (response.IsSuccessStatusCode)
+            {
+                CloseCourtModal();
+                await LoadCourts();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                await JsRuntime.InvokeVoidAsync("alert", $"Lưu sân thất bại: {error}");
+            }
         }
-        else
+        catch (Exception ex)
         {
-            var error = await response.Content.ReadAsStringAsync();
-            Console.WriteLine($"Lưu sân thất bại: {error}");
+            await JsRuntime.InvokeVoidAsync("alert", $"Đã xảy ra lỗi: {ex.Message}");
         }
     }
 
@@ -330,14 +391,22 @@
         bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc chắn muốn xóa sân này? Thao tác này không thể hoàn tác.");
         if (confirmed)
         {
-            var response = await Http.DeleteAsync($"api/courts/{courtId}");
-            if (response.IsSuccessStatusCode)
+            try
             {
-                await LoadCourts();
+                var response = await Http.DeleteAsync($"api/courts/{courtId}");
+                if (response.IsSuccessStatusCode)
+                {
+                    await LoadCourts();
+                }
+                else
+                {
+                    var error = await response.Content.ReadAsStringAsync();
+                    await JsRuntime.InvokeVoidAsync("alert", $"Xóa sân thất bại: {error}");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Xóa thất bại!");
+                await JsRuntime.InvokeVoidAsync("alert", $"Đã xảy ra lỗi: {ex.Message}");
             }
         }
     }
@@ -348,6 +417,7 @@
     {
         _lockCourtModel = new();
         _lockMessage = "";
+        _isLockSuccess = false;
         _showLockCourtModal = true;
     }
 
@@ -358,35 +428,62 @@
         _isLockProcessing = true;
         _lockMessage = "";
 
-        var requestDto = new LockCourtRequestDto
+        try
         {
-            CourtId = _lockCourtModel.CourtId,
-            Date = _lockCourtModel.Date,
-            StartTime = TimeSpan.Parse(_lockCourtModel.StartTime),
-            EndTime = TimeSpan.Parse(_lockCourtModel.EndTime),
-            Reason = _lockCourtModel.Reason
-        };
+            var requestDto = new LockCourtRequestDto
+            {
+                CourtId = _lockCourtModel.CourtId,
+                Date = _lockCourtModel.Date,
+                StartTime = TimeSpan.Parse(_lockCourtModel.StartTime),
+                EndTime = TimeSpan.Parse(_lockCourtModel.EndTime),
+                Reason = _lockCourtModel.Reason
+            };
 
-        var response = await Http.PostAsJsonAsync("api/CourtBookings/lock", requestDto);
+            var response = await Http.PostAsJsonAsync("api/CourtBookings/lock", requestDto);
 
-        if (response.IsSuccessStatusCode)
-        {
-            _isLockSuccess = true;
-            _lockMessage = "Khóa sân thành công!";
-            _lockCourtModel = new(); // Reset form
+            if (response.IsSuccessStatusCode)
+            {
+                _isLockSuccess = true;
+                _lockMessage = "Khóa sân thành công!";
+                _lockCourtModel = new(); // Reset form
+            }
+            else
+            {
+                _isLockSuccess = false;
+                var errorContent = await response.Content.ReadAsStringAsync();
+                _lockMessage = $"Lỗi: {errorContent}";
+            }
         }
-        else
+        catch (FormatException)
         {
             _isLockSuccess = false;
-            var errorContent = await response.Content.ReadAsStringAsync();
-            _lockMessage = $"Lỗi: {errorContent}";
+            _lockMessage = "Lỗi định dạng thời gian. Vui lòng nhập đúng định dạng hh:mm.";
+        }
+        catch (Exception ex)
+        {
+            _isLockSuccess = false;
+            _lockMessage = $"Đã xảy ra lỗi: {ex.Message}";
         }
 
         _isLockProcessing = false;
     }
     #endregion
 
-    // ĐỊNH NGHĨA CLASS LOCKCOURTMODEL ĐỂ SỬA LỖI
+    // ĐỊNH NGHĨA CLASS DTO
+    public class Court
+    {
+        public int Id { get; set; }
+        public string? Name { get; set; }
+        public string? Location { get; set; }
+        public decimal Price { get; set; }
+        public bool IsActive { get; set; }
+        public string? ImageUrl { get; set; }
+    }
+    public class Local
+    {
+        public int Id { get; set; }
+        public string? local { get; set; }
+    }
     public class LockCourtModel
     {
         [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn một sân.")]
@@ -404,3 +501,88 @@
         public string Reason { get; set; } = "Bảo trì";
     }
 }
+<style>
+    /* Các style cũ vẫn giữ nguyên */
+    .page-title {
+        font-weight: 700;
+        font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    .list-group-item {
+        transition: transform 0.2s ease-in-out;
+    }
+
+        .list-group-item:hover {
+            transform: scale(1.01);
+        }
+
+    .court-list-img {
+        width: 100px;
+        height: 75px;
+        object-fit: cover;
+        border-radius: 8px;
+    }
+
+    .badge {
+        font-size: 0.9rem;
+        padding: 0.5em 0.8em;
+        border-radius: 20px;
+    }
+
+    .modal-header {
+        border-bottom: none;
+    }
+
+    .modal-title {
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+    }
+
+    .modal-body .form-label {
+        font-weight: 500;
+    }
+
+    .form-group i {
+        font-size: 1.1rem;
+    }
+
+    .btn-close-white {
+        filter: brightness(0) invert(1);
+    }
+
+    .btn {
+        transition: all 0.3s ease;
+    }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+    /* START: Styles đã chỉnh sửa cho phần chọn ảnh */
+    .upload-btn {
+        width: 150px;
+        text-align: center;
+        cursor: pointer;
+    }
+
+    .image-preview-container {
+        width: 100%;
+        max-width: 250px; /* Điều chỉnh kích thước ảnh xem trước */
+        height: auto;
+        min-height: 120px;
+        background-color: #f8f9fa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+        .image-preview-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+    /* END: Styles đã chỉnh sửa cho phần chọn ảnh */
+</style>

@@ -1,103 +1,241 @@
 ﻿@page "/course"
+@attribute [Authorize(Roles = "Admin")]
 
-
-<h3>Quản lý khóa học</h3>
-
-<div class="mb-3">
-    <!-- Tên và mô tả -->
-    <input class="form-control mb-2" placeholder="Tên khóa học" @bind="newCourse.Name" />
-    <textarea class="form-control mb-2" placeholder="Mô tả" @bind="newCourse.Description"></textarea>
-
-    <!-- Giá và thời gian -->
-    <input class="form-control mb-2" type="number" placeholder="Giá" @bind="newCourse.Price" />
-    <input class="form-control mb-2" type="number" placeholder="Số tháng học" @bind="newCourse.DurationMonths" />
-
-    <!-- Danh mục và cấp độ -->
-    <select class="form-control mb-2" @bind="newCourse.CategoryId">
-        <option value="0">-- Chọn danh mục --</option>
-        @foreach (var cat in categories)
-        {
-            <option value="@cat.Id">@cat.Name</option>
-        }
-    </select>
-    <input class="form-control mb-2" placeholder="Cấp độ (Beginner, Intermediate, Advanced)" @bind="newCourse.Level" />
-
-    <!-- Upload ảnh và preview -->
-    <InputFile OnChange="HandleImageUpload" accept="image/*" class="form-control mb-2" />
-    @if (!string.IsNullOrEmpty(newCourse.ImageUrl))
-    {
-        <div class="mb-2">
-            <img src="@newCourse.ImageUrl" alt="Ảnh khóa học" style="max-height:150px;" />
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col text-center">
+            <i class="bi bi-journal-text me-2" style="font-size: 3rem; color: #0D47A1;"></i>
+            <h3 class="page-title mb-1" style="color: #0D47A1; font-size: 28px; margin: 0px 0px 5px;">Quản Lý Khóa Học</h3>
+            <p style="color: #0D47A1; font-size: 16px;">Thêm, chỉnh sửa và quản lý các khóa học.</p>
         </div>
-    }
-
-    <!-- Trạng thái hoạt động -->
-    <div class="form-check mb-2">
-        <input type="checkbox" class="form-check-input" id="isActiveCheck" @bind="newCourse.IsActive" />
-        <label class="form-check-label" for="isActiveCheck">Hoạt động</label>
     </div>
 
-    <!-- Nút Thêm/Cập nhật và quản lý danh mục -->
-    <button class="btn btn-primary" @onclick="SaveCourse">
-        @(editingId == 0 ? "Thêm mới" : "Cập nhật")
-    </button>
-    <a class="btn btn-primary ms-2" href="course-categories">Quản lý danh mục</a>
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-primary text-white d-flex align-items-center">
+            <i class="bi bi-plus-circle me-2"></i>
+            <h5 class="mb-0">@(editingId == 0 ? "Thêm khóa học mới" : "Cập nhật khóa học")</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="courseName" class="form-label d-flex align-items-center"><i class="bi bi-card-heading me-2" style="color: #0D47A1; font-size: 1.25rem;"></i> Tên khóa học</label>
+                    <input id="courseName" class="form-control" placeholder="Nhập tên khóa học" @bind="newCourse.Name" />
+                </div>
+                <div class="col-md-6">
+                    <label for="courseLevel" class="form-label d-flex align-items-center"><i class="bi bi-graph-up-arrow me-2" style="color: #0D47A1; font-size: 1.25rem;"></i> Cấp độ</label>
+                    <input id="courseLevel" class="form-control" placeholder="Ví dụ: Beginner, Intermediate" @bind="newCourse.Level" />
+                </div>
+                <div class="col-12">
+                    <label for="courseDescription" class="form-label d-flex align-items-center"><i class="bi bi-text-left me-2" style="color: #0D47A1; font-size: 1.25rem;"></i> Mô tả</label>
+                    <textarea id="courseDescription" class="form-control" placeholder="Mô tả chi tiết về khóa học" rows="3" @bind="newCourse.Description"></textarea>
+                </div>
+                <div class="col-md-4">
+                    <label for="coursePrice" class="form-label d-flex align-items-center"><i class="bi bi-currency-dollar me-2" style="color: #0D47A1; font-size: 1.25rem;"></i> Giá</label>
+                    <input id="coursePrice" class="form-control" type="number" placeholder="Nhập giá khóa học" @bind="newCourse.Price" />
+                </div>
+                <div class="col-md-4">
+                    <label for="courseDuration" class="form-label d-flex align-items-center"><i class="bi bi-clock me-2" style="color: #0D47A1; font-size: 1.25rem;"></i> Thời gian (tháng)</label>
+                    <input id="courseDuration" class="form-control" type="number" placeholder="Nhập số tháng học" @bind="newCourse.DurationMonths" />
+                </div>
+                <div class="col-md-4">
+                    <label for="courseCategory" class="form-label d-flex align-items-center"><i class="bi bi-tags me-2" style="color: #0D47A1; font-size: 1.25rem;"></i> Danh mục</label>
+                    <select id="courseCategory" class="form-select" @bind="newCourse.CategoryId">
+                        <option value="0">-- Chọn danh mục --</option>
+                        @if (categories != null)
+                        {
+                            @foreach (var cat in categories)
+                            {
+                                <option value="@cat.Id">@cat.Name</option>
+                            }
+                        }
+                    </select>
+                </div>
 
-    @if (editingId != 0)
-    {
-        <button class="btn btn-secondary ms-2" @onclick="CancelEdit">Hủy</button>
-    }
+                <div class="col-12">
+                    <label class="form-label d-flex align-items-center"><i class="bi bi-image me-2" style="color: #0D47A1; font-size: 1.25rem;"></i> Ảnh khóa học</label>
+                    <div class="d-flex flex-column flex-md-row align-items-md-center">
+                        <label for="imageUploadButton" class="btn btn-outline-primary upload-btn me-md-3 mb-2 mb-md-0">
+                            <i class="bi bi-upload me-1"></i> <span>Tải lên ảnh</span>
+                        </label>
+                        <InputFile id="imageUploadButton" OnChange="HandleImageUpload" accept="image/*" class="d-none" />
+
+                        @if (!string.IsNullOrEmpty(newCourse.ImageUrl))
+                        {
+                            <div class="image-preview border rounded p-2">
+                                <img src="@newCourse.ImageUrl" alt="Ảnh khóa học" class="img-fluid" />
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-6 d-flex align-items-center">
+                    <div class="form-check form-switch mt-4">
+                        <input type="checkbox" class="form-check-input" id="isActiveCheck" @bind="newCourse.IsActive" />
+                        <label class="form-check-label d-flex align-items-center" for="isActiveCheck">
+                            <i class="bi @(newCourse.IsActive ? "bi-lightbulb-fill text-success" : "bi-lightbulb text-muted") me-2"></i>
+                            @(newCourse.IsActive ? "Đang hoạt động" : "Dừng hoạt động")
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-4">
+                <button class="btn btn-success me-2" @onclick="SaveCourse">
+                    <i class="bi bi-save me-1"></i> @(editingId == 0 ? "Thêm mới" : "Cập nhật")
+                </button>
+                <a class="btn btn-info text-white me-2" href="course-categories">
+                    <i class="bi bi-folder2-open me-1"></i> Quản lý danh mục
+                </a>
+                @if (editingId != 0)
+                {
+                    <button class="btn btn-secondary" @onclick="CancelEdit">
+                        <i class="bi bi-x-circle me-1"></i> Hủy
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-secondary text-white d-flex align-items-center">
+            <i class="bi bi-list-ul me-2"></i>
+            <h5 class="mb-0">Danh sách khóa học</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-primary">
+                        <tr>
+                            <th></th>
+                            <th><i class="bi bi-image me-1"></i> Ảnh</th>
+                            <th><i class="bi bi-card-heading me-1"></i> Tên</th>
+                            <th><i class="bi bi-tags me-1"></i> Danh mục</th>
+                            <th><i class="bi bi-currency-dollar me-1"></i> Giá</th>
+                            <th><i class="bi bi-clock me-1"></i> Thời gian</th>
+                            <th><i class="bi bi-graph-up-arrow me-1"></i> Cấp độ</th>
+                            <th><i class="bi bi-check-circle me-1"></i> Trạng thái</th>
+                            <th class="text-center">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (courses == null)
+                        {
+                            <tr><td colspan="9" class="text-center py-4">Đang tải dữ liệu...</td></tr>
+                        }
+                        else if (!courses.Any())
+                        {
+                            <tr><td colspan="9" class="text-center py-4">Chưa có khóa học nào được thêm.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var c in courses)
+                            {
+                                <tr class="align-middle">
+                                    <td>@c.Id</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(c.ImageUrl))
+                                        {
+                                            <div class="image-thumb">
+                                                <img src="@c.ImageUrl" alt="Ảnh @c.Name" />
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>@c.Name</td>
+                                    <td>@(categories.FirstOrDefault(cat => cat.Id == c.CategoryId)?.Name ?? "N/A")</td>
+                                    <td>@c.Price.ToString("N0") đ</td>
+                                    <td>@c.DurationMonths tháng</td>
+                                    <td>@c.Level</td>
+                                    <td>
+                                        <span class="badge @(c.IsActive ? "bg-success" : "bg-danger")">
+                                            @(c.IsActive ? "Hoạt động" : "Ngừng")
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-center">
+                                            <button class="btn btn-sm btn-warning me-2" @onclick="() => EditCourse(c)" data-bs-toggle="tooltip" data-bs-placement="top" title="Sửa">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-danger me-2" @onclick="() => DeleteCourse(c.Id)" data-bs-toggle="tooltip" data-bs-placement="top" title="Xóa">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-info text-white" @onclick="() => ShowReviews(c)" data-bs-toggle="tooltip" data-bs-placement="top" title="Xem đánh giá">
+                                                <i class="bi bi-chat-left-text"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
 
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>#</th>
-            <th>Ảnh</th>
-            <th>Tên</th>
-            <th>Mô tả</th>
-            <th>Giá</th>
-            <th>Thời gian</th>
-            <th>Danh mục</th>
-            <th>Cấp độ</th>
-            <th>Trạng thái</th>
-            <th>Hành động</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (courses == null)
-        {
-            <tr><td colspan="10">Đang tải...</td></tr>
+<style>
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+    }
+
+    .card-header h5 {
+        font-weight: 600;
+    }
+
+    /* CSS cho phần chọn ảnh đã được chỉnh sửa */
+    .upload-btn {
+        width: 180px;
+        text-align: center;
+        cursor: pointer;
+    }
+
+    .image-preview {
+        width: 100%;
+        max-width: 300px;
+        min-height: 150px;
+        background-color: #f8f9fa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        margin-top: 10px; /* Thêm khoảng cách phía trên */
+    }
+
+        .image-preview img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
         }
-        else if (!courses.Any())
-        {
-            <tr><td colspan="10">Chưa có khóa học nào.</td></tr>
+
+    .image-thumb {
+        width: 60px;
+        height: 40px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .image-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background-color: #f8f9fa;
         }
-        else
-        {
-            @foreach (var c in courses)
-            {
-                <tr>
-                    <td>@c.Id</td>
-                    <td>
-                        @if (!string.IsNullOrEmpty(c.ImageUrl))
-                        {
-                            <img src="@c.ImageUrl" alt="Ảnh @c.Name" style="height:50px;" />
-                        }
-                    </td>
-                    <td>@c.Name</td>
-                    <td>@c.Description</td>
-                    <td>@c.Price</td>
-                    <td>@c.DurationMonths tháng</td>
-                    <td>@c.CategoryId</td>
-                    <td>@c.Level</td>
-                    <td>@(c.IsActive ? "Hoạt động" : "Ngừng")</td>
-                    <td>
-                        <button class="btn btn-sm btn-warning me-1" @onclick="() => EditCourse(c)">Sửa</button>
-                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteCourse(c.Id)">Xóa</button>
-                    </td>
-                </tr>
-            }
+
+    .btn-sm {
+        font-size: 0.8rem;
+    }
+
+    .btn {
+        transition: all 0.3s ease;
+    }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
         }
-    </tbody>
-</table>
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />

@@ -54,6 +54,22 @@ namespace NETZONE_BackEnd.API.Controllers
             return Ok(notifications);
         }
 
+        // <<< THÊM MỚI: API LẤY SỐ LƯỢNG THÔNG BÁO CHƯA ĐỌC >>>
+        [HttpGet("unread-count")]
+        public async Task<ActionResult<int>> GetUnreadCount()
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(userIdString, out var userId))
+            {
+                return Unauthorized();
+            }
+
+            var count = await _context.UserNotifications
+                .CountAsync(n => n.UserId == userId && !n.IsRead);
+
+            return Ok(count);
+        }
+
         // API MỚI: Đánh dấu một thông báo là đã đọc
         [HttpPost("mark-as-read/{userNotificationId}")]
         public async Task<IActionResult> MarkAsRead(int userNotificationId)

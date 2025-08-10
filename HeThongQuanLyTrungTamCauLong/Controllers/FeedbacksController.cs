@@ -104,4 +104,38 @@ public class FeedbacksController : ControllerBase
 
         return NoContent(); // Trả về 204 No Content cho thành công xóa
     }
+
+    [HttpGet("admin")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<IEnumerable<FeedbackAdminViewDto>>> GetFeedbacksForAdmin([FromQuery] string? role)
+    {
+        var query = _context.Feedbacks
+            .Include(f => f.User) // Nối bảng với User để lấy FullName
+            .AsQueryable();
+
+        // Lấy thông tin vai trò của người dùng
+        var feedbackViews = await (from feedback in query
+                                   join userRole in _context.UserRoles on feedback.UserId equals userRole.UserId
+                                   join roleEntity in _context.Roles on userRole.RoleId equals roleEntity.Id
+                                   select new FeedbackAdminViewDto
+                                   {
+                                       Id = feedback.Id,
+                                       Subject = feedback.Subject,
+                                       Message = feedback.Message,
+                                       CreatedAt = feedback.CreatedAt,
+                                       UserId = feedback.UserId,
+                                       SenderFullName = feedback.User.FullName,
+                                       SenderRole = roleEntity.Name // Lấy tên vai trò
+                                   })
+                                   .OrderByDescending(f => f.CreatedAt)
+                                   .ToListAsync();
+
+        // Lọc theo vai trò nếu có tham số `role` được truyền vào
+        if (!string.IsNullOrEmpty(role))
+        {
+            feedbackViews = feedbackViews.Where(f => f.SenderRole.Equals(role, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        return Ok(feedbackViews);
+    }
 }

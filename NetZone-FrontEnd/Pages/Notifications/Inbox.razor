@@ -7,13 +7,8 @@
 @inject INotificationService NotificationService
 
 <ProfileNav />
-@* <PageTitle>Hộp thư đến</PageTitle> *@
 
-<div class="inbox-page-wrapper">
-    @* <div class="page-header-container">
-        <h3 class="page-title"><i class="fas fa-envelope me-3"></i> Hộp thư đến</h3>
-    </div> *@
-
+<div class="inbox-container">
     @if (isLoading)
     {
         <div class="loading-message">
@@ -30,37 +25,58 @@
     }
     else
     {
-        <div class="notification-list-container">
-            @foreach (var notification in notifications)
-            {
-                <div class="notification-item @(notification.IsRead ? "read" : "unread")"
-                     @onclick="() => ToggleReadStatus(notification)" style="cursor: pointer;">
-                    <div class="notification-icon">
-                        @if (notification.IsRead)
-                        {
-                            <i class="fas fa-envelope-open"></i>
-                        }
-                        else
-                        {
-                            <i class="fas fa-envelope"></i>
-                        }
-                    </div>
-                    <div class="notification-content">
-                        <div class="notification-header">
-                            <h5 class="notification-title @(notification.IsRead ? "" : "fw-bold")">@notification.Title</h5>
-                            <small class="notification-date">@notification.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
-                        </div>
-                        <p class="notification-message">@notification.Message</p>
-                        <small class="notification-sender"><i class="fas fa-user-shield me-1"></i> Gửi bởi: @notification.SentByAdminName</small>
-                    </div>
+        <div class="row g-0">
+            <div class="col-lg-4 col-md-5 notification-list-col">
+                <div class="notification-list-header">
+                    <h4>Hộp thư đến</h4>
                 </div>
-            }
+                <div class="notification-list">
+                    @foreach (var notification in notifications)
+                    {
+                        <div class="notification-summary-item @(notification.IsRead ? "read" : "unread") @(selectedNotification?.Id == notification.Id ? "active" : "")"
+                             @onclick="() => SelectNotification(notification)">
+                            <div class="sender-info @(notification.IsRead ? "" : "fw-bold")">
+                                <i class="fas fa-user-shield me-2"></i>
+                                @notification.SentByAdminName
+                            </div>
+                            <div class="title-info">@notification.Title</div>
+                            <div class="date-info">@notification.CreatedAt.ToString("dd/MM/yyyy")</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="col-lg-8 col-md-7 notification-detail-col">
+                @if (selectedNotification == null)
+                {
+                    <div class="no-selection-view">
+                        <i class="fas fa-envelope-open-text"></i>
+                        <p>Chọn một thông báo để xem chi tiết</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="notification-detail-view">
+                        <div class="detail-header">
+                            <h3 class="detail-title">@selectedNotification.Title</h3>
+                            <div class="detail-meta">
+                                <span><strong>Từ:</strong> @selectedNotification.SentByAdminName</span>
+                                <span><strong>Ngày:</strong> @selectedNotification.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                            </div>
+                        </div>
+                        <div class="detail-body">
+                            @((MarkupString)selectedNotification.Message.Replace("\n", "<br/>"))
+                        </div>
+                    </div>
+                }
+            </div>
         </div>
     }
 </div>
 
 @code {
     private List<UserNotificationDto>? notifications;
+    private UserNotificationDto? selectedNotification; // Thông báo đang được chọn để xem
     private bool isLoading = true;
 
     protected override async Task OnInitializedAsync()
@@ -77,9 +93,7 @@
         }
         catch (Exception ex)
         {
-            // Xử lý lỗi một cách thân thiện hơn
             Console.WriteLine($"Lỗi khi tải thông báo: {ex.Message}");
-            // Có thể hiển thị một thông báo lỗi trên UI nếu cần
         }
         finally
         {
@@ -87,9 +101,12 @@
         }
     }
 
-    private async Task ToggleReadStatus(UserNotificationDto notification)
+    private async Task SelectNotification(UserNotificationDto notification)
     {
-        // Chỉ gọi API nếu thông báo chưa đọc
+        // Gán thông báo được chọn để hiển thị ở khung chi tiết
+        selectedNotification = notification;
+
+        // Nếu thông báo chưa đọc, gọi API để đánh dấu đã đọc
         if (!notification.IsRead)
         {
             var response = await NotificationService.MarkAsReadAsync(notification.Id);
@@ -97,343 +114,165 @@
             {
                 // Cập nhật trạng thái trên UI ngay lập tức
                 notification.IsRead = true;
-                StateHasChanged(); // Blazor sẽ render lại component để cập nhật UI
+                // Không cần StateHasChanged() ở đây vì Blazor sẽ tự động render lại khi selectedNotification thay đổi
             }
             else
             {
-                // Xử lý lỗi API nếu cần
                 Console.WriteLine($"Lỗi khi đánh dấu đã đọc: {await response.Content.ReadAsStringAsync()}");
             }
         }
-        // Nếu đã đọc, có thể không làm gì hoặc cho phép unmark (nếu API hỗ trợ)
     }
 }
 
 <style>
-    /* Global Variables (consistent with previous pages) */
-    :root {
-        --primary-color: #007bff; /* Blue */
-        --primary-hover-color: #0056b3;
-        --secondary-color: #6c757d; /* Grey */
-        --success-color: #28a745; /* Green */
-        --warning-color: #ffc107; /* Yellow/Gold */
-        --info-color: #17a2b8; /* Cyan */
-        --danger-color: #dc3545; /* Red */
-
-        --background-light: #f0f2f5; /* Light grey background for overall page */
-        --background-paper: #ffffff; /* White for cards/boxes */
-        --border-color: #e9ecef; /* Light grey for borders */
-        --border-darker: #dee2e6; /* Slightly darker border */
-
-        --text-dark: #343a40; /* Dark grey for main text */
-        --text-medium: #495057; /* Medium grey for sub-text */
-        --text-light: #6c757d; /* Lighter grey for descriptions */
-        --text-muted: #adb5bd; /* Muted text for subtle elements */
-
-        --star-color: var(--warning-color); /* Gold for stars */
-        /* Refined Shadow System */
-        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-        --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
-        --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.15), 0 3px 6px rgba(0, 0, 0, 0.1);
-        /* Specific for Inbox */
-        --unread-bg: #e6f7ff; /* Light blue for unread notifications */
-        --unread-border: #91d5ff; /* Stronger blue border for unread */
-        --unread-highlight: var(--primary-color); /* Highlight color for unread left border */
+    .inbox-container {
+        max-width: 1200px;
+        margin: 40px auto;
+        background-color: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.07);
+        min-height: 70vh;
+        display: flex;
+        flex-direction: column;
     }
 
-    body {
-        background-color: var(--background-light);
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        color: var(--text-dark);
+    .row {
+        flex-grow: 1;
+    }
+    
+    /* Cột danh sách thông báo */
+    .notification-list-col {
+        border-right: 1px solid #dee2e6;
+        display: flex;
+        flex-direction: column;
+        background-color: #f8f9fa;
+    }
+
+    .notification-list-header {
+        padding: 1rem;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .notification-list-header h4 {
         margin: 0;
-        padding: 0;
-        line-height: 1.6;
+        font-size: 1.25rem;
+        color: #343a40;
     }
 
-    .inbox-page-wrapper {
-        max-width: 900px; /* Optimal width for inbox content */
-        margin: 50px auto; /* Centered with top/bottom margin */
-        padding: 0 20px;
+    .notification-list {
+        overflow-y: auto;
+        flex-grow: 1;
     }
 
-    /* Page Header */
-    .page-header-container {
-        text-align: center;
-        margin-bottom: 40px;
-        padding-bottom: 20px;
-        border-bottom: 3px solid var(--primary-color); /* Thicker, more prominent border */
-        position: relative; /* For potential pseudo-elements or more complex designs */
+    .notification-summary-item {
+        padding: 1rem;
+        border-bottom: 1px solid #e9ecef;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
     }
 
-    .page-title {
-        font-size: 2.8rem; /* Slightly larger title */
-        font-weight: 700;
-        color: var(--primary-color);
+    .notification-summary-item:hover {
+        background-color: #e9ecef;
+    }
+    
+    .notification-summary-item.active {
+        background-color: #dbeafe; /* Màu xanh nhạt khi được chọn */
+        border-left: 4px solid #007bff;
+        padding-left: calc(1rem - 4px);
+    }
+
+    .notification-summary-item.unread {
+        background-color: #fff;
+    }
+    
+    .sender-info {
+        font-size: 0.95rem;
+        color: #212529;
+        margin-bottom: 0.25rem;
+    }
+
+    .title-info {
+        color: #495057;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .date-info {
+        font-size: 0.8rem;
+        color: #6c757d;
+        text-align: right;
+    }
+
+    /* Cột chi tiết thông báo */
+    .notification-detail-col {
         display: flex;
-        align-items: center;
-        justify-content: center;
-        letter-spacing: -0.5px; /* Subtle letter spacing */
-        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.05); /* Subtle text shadow */
+        flex-direction: column;
     }
 
-        .page-title i {
-            font-size: 2.5rem; /* Icon size consistent with title */
-            color: var(--primary-color);
-            margin-right: 15px; /* Slightly more space */
-        }
-
-    /* Loading and Empty Messages */
-    .loading-message, .empty-inbox-message {
-        background-color: var(--background-paper);
-        border: 1px solid var(--border-color);
-        border-radius: 15px; /* Slightly more rounded */
-        padding: 50px; /* More padding */
-        text-align: center;
-        box-shadow: var(--shadow-md); /* More prominent shadow */
+    .no-selection-view {
+        flex-grow: 1;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 20px; /* Increased gap */
-        font-size: 1.3rem; /* Slightly larger font */
-        color: var(--text-medium);
-        animation: fadeIn 0.8s ease-out; /* Fade in animation */
+        text-align: center;
+        color: #6c757d;
+        background-color: #fdfdff;
     }
 
-        .loading-message i, .empty-inbox-message i {
-            font-size: 3.5rem; /* Larger icon */
-            color: var(--primary-color);
-            margin-bottom: 10px; /* Space between icon and text */
-        }
-
-        .loading-message i {
-            animation: spin 2s linear infinite; /* Spin animation for loading */
-        }
-
-
-        .empty-inbox-message i {
-          
-            opacity: 0.6; /* Slightly softer */
-        }
-
-    /* Notification List Styling */
-    .notification-list-container {
-        display: flex;
-        flex-direction: column;
-        gap: 18px; /* Slightly more space between notification items */
+    .no-selection-view i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
     }
 
-    .notification-item {
-        background-color: var(--background-paper);
-        border: 1px solid var(--border-color);
-        border-radius: 15px; /* Slightly more rounded */
-        padding: 20px 25px;
-        box-shadow: var(--shadow-sm); /* Subtle shadow for read items */
-        display: flex;
-        align-items: center; /* Align content centrally by default */
-        gap: 20px;
-        transition: all 0.3s ease-in-out; /* Smoother transition */
-        cursor: pointer; /* Ensure cursor is pointer */
-        position: relative; /* For potential ::before elements */
+    .notification-detail-view {
+        padding: 2rem;
+        flex-grow: 1;
+        overflow-y: auto;
     }
 
-        .notification-item.unread {
-            background-color: var(--unread-bg);
-            border-color: var(--unread-border);
-            box-shadow: var(--shadow-md); /* More prominent shadow for unread */
-            border-left: 6px solid var(--unread-highlight); /* Strong visual cue for unread */
-            padding-left: 19px; /* Adjust padding due to left border */
-        }
-
-        .notification-item:hover {
-            transform: translateY(-5px); /* More pronounced lift on hover */
-            box-shadow: var(--shadow-lg); /* Deeper shadow on hover */
-            background-color: #f7fafd; /* Slight change on hover, a very light blue */
-        }
-
-        .notification-item.unread:hover {
-            background-color: #c9e6f9; /* Darker blue on hover for unread */
-            border-color: var(--primary-hover-color);
-        }
-
-    .notification-icon {
-        flex-shrink: 0; /* Prevent icon from shrinking */
-        font-size: 2.3rem; /* Larger icon */
-        color: var(--primary-color);
-        line-height: 1; /* Ensure icon aligns well */
-        padding-top: 0; /* No extra padding needed, align-items takes care */
+    .detail-header {
+        border-bottom: 1px solid #e9ecef;
+        padding-bottom: 1rem;
+        margin-bottom: 1.5rem;
     }
 
-    .notification-item.unread .notification-icon {
-        color: var(--primary-hover-color); /* Stronger icon color for unread */
+    .detail-title {
+        font-size: 1.75rem;
+        color: #343a40;
+        margin-bottom: 1rem;
     }
 
-    .notification-content {
-        flex-grow: 1; /* Allow content to take remaining space */
-    }
-
-    .notification-header {
+    .detail-meta {
         display: flex;
         justify-content: space-between;
-        align-items: center; /* Vertically align title and date */
-        margin-bottom: 8px; /* Slightly less margin */
+        font-size: 0.9rem;
+        color: #495057;
     }
 
-    .notification-title {
-        font-size: 1.4rem; /* Slightly larger title */
-        margin: 0;
-        color: var(--text-dark);
-        line-height: 1.3;
-        word-break: break-word; /* Ensure long titles wrap */
-    }
-
-    .notification-item.unread .notification-title {
-        color: var(--primary-hover-color); /* Stronger title color for unread */
-        font-weight: 700; /* Explicitly bold for unread */
-    }
-
-    .notification-date {
-        font-size: 0.9rem; /* Slightly larger date font */
-        color: var(--text-light);
-        flex-shrink: 0;
-        margin-left: 20px; /* More space */
-        white-space: nowrap; /* Keep date on a single line */
-    }
-
-    .notification-message {
+    .detail-body {
         font-size: 1rem;
-        color: var(--text-medium);
-        line-height: 1.5;
-        margin-bottom: 12px; /* Slightly more margin */
+        line-height: 1.7;
+        color: #343a40;
     }
 
-    .notification-sender {
-        font-size: 0.9rem;
-        color: var(--text-muted); /* More muted for sender info */
-        display: flex;
-        align-items: center;
-        gap: 8px; /* More space */
-    }
-
-        .notification-sender i {
-            color: var(--secondary-color);
-            opacity: 0.8; /* Slightly less prominent */
-        }
-
-    /* Responsive Adjustments */
-
-        .inbox-page-wrapper
-
-    {
-        margin: 30px auto;
-        padding: 0 15px;
-    }
-
-    .page-title {
-        font-size: 2.2rem;
-        flex-direction: column; /* Stack icon and text */
-        gap: 5px; /* Small gap between icon and text */
-        text-align: center;
-    }
-
-        .page-title i {
-            font-size: 2rem;
-            margin-right: 0; /* Remove right margin when stacked */
-        }
-
+    /* Loading và Empty state */
     .loading-message, .empty-inbox-message {
-        padding: 30px;
-        font-size: 1.1rem;
-        gap: 15px;
-    }
-
-        .loading-message i, .empty-inbox-message i {
-            font-size: 3rem;
-            margin-bottom: 5px;
-        }
-
-    .notification-item {
-        flex-direction: column; /* Stack icon and content on small screens */
-        align-items: flex-start; /* Align content to start when stacked */
-        text-align: left;
-        padding: 15px;
-    }
-
-        .notification-item.unread {
-            padding-left: 10px; /* Adjust padding for left border on small screens */
-        }
-
-    .notification-icon {
-        margin-bottom: 10px;
-        font-size: 2rem; /* Adjust icon size for smaller screens */
-    }
-
-    .notification-content {
-        width: 100%; /* Ensure content takes full width */
-    }
-
-    .notification-header {
+        flex-grow: 1;
+        display: flex;
         flex-direction: column;
-        align-items: flex-start;
-        gap: 5px;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        color: #6c757d;
     }
-
-    .notification-date {
-        margin-left: 0;
-        padding-top: 0;
-        text-align: left; /* Align date to left */
-    }
-
-    .notification-title {
-        font-size: 1.25rem;
-    }
-
-    .notification-message {
-        font-size: 0.95rem;
-    }
-
-    .notification-sender {
-        justify-content: flex-start; /* Align sender info to left */
-    }
-
-    }
-
-  
-        .inbox-page-wrapper
-
-    {
-        margin: 20px auto;
-        padding: 0 10px;
-    }
-
-    .page-title {
-        font-size: 1.8rem;
-    }
-
-        .page-title i {
-            font-size: 1.6rem;
-        }
-
-    .notification-item {
-        padding: 12px;
-    }
-
-    .notification-icon {
-        font-size: 1.8rem;
-    }
-
-    .notification-title {
-        font-size: 1.1rem;
-    }
-
-    .notification-date {
-        font-size: 0.8rem;
-    }
-
-    .notification-message {
-        font-size: 0.9rem;
-    }
-
+    .loading-message i, .empty-inbox-message i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
     }
 </style>
-<Footer/>
