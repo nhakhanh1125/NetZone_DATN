@@ -112,7 +112,7 @@
         font-weight: 700;
         font-size: 1.8rem;
         margin-bottom: 25px;
-        border-bottom: 2px solid rgba(0, 151, 167, 0.2); /* Adjusting border color */
+        border-bottom: 2px solid rgba(0, 151, 167, 0.2);
         padding-bottom: 15px;
         display: flex;
         align-items: center;
@@ -208,10 +208,10 @@
         }
 
     /* Course Card Styling */
-    .courses-grid .col-lg-4,
+    /* .courses-grid .col-lg-4,
     .courses-grid .col-md-6 {
         display: flex;
-    }
+    } */
 
     .course-card {
         background-color: var(--background-paper);
@@ -222,6 +222,7 @@
         transition: transform 0.3s ease, box-shadow 0.3s ease;
         animation: fadeInUp 0.5s ease-in-out forwards;
         opacity: 0;
+        min-height: 450px; /* CẬP NHẬT: Chiều cao tối thiểu cố định cho card */
     }
 
         .course-card:nth-child(2) {
@@ -242,56 +243,68 @@
             box-shadow: var(--shadow-strong);
         }
 
-        .course-card .card-img-top {
-            width: 100%;
-            height: 200px;
-            object-fit: cover;
-            border-top-left-radius: 12px;
-            border-top-right-radius: 12px;
+    .card-img-container {
+        height: 200px;
+        width: 100%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+    }
+
+    .course-card .card-img-top {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+    }
+
+    .course-card .card-body {
+        padding: 25px;
+    }
+
+    .course-card .card-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--primary-color);
+        margin-bottom: 12px;
+        line-height: 1.3;
+    }
+
+    .course-card .card-text.description-truncate {
+        font-size: 0.95rem;
+        color: var(--text-light);
+        line-height: 1.6;
+        height: 4.8em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        margin-bottom: 20px;
+    }
+
+    .course-card .course-meta p {
+        margin-bottom: 8px;
+        font-size: 0.95rem;
+        color: var(--text-medium);
+        display: flex;
+        align-items: center;
+    }
+
+        .course-card .course-meta p strong {
+            color: var(--text-dark);
+            font-weight: 600;
         }
 
-        .course-card .card-body {
-            padding: 25px;
-        }
-
-        .course-card .card-title {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: var(--primary-color);
-            margin-bottom: 12px;
-            line-height: 1.3;
-        }
-
-        .course-card .card-text.description-truncate {
-            font-size: 0.95rem;
-            color: var(--text-light);
-            line-height: 1.6;
-            height: 4.8em;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            display: -webkit-box;
-            -webkit-line-clamp: 3;
-            -webkit-box-orient: vertical;
-            margin-bottom: 20px;
-        }
-
-        .course-card .course-meta p {
-            margin-bottom: 8px;
-            font-size: 0.95rem;
-            color: var(--text-medium);
-            display: flex;
-            align-items: center;
-        }
-
-            .course-card .course-meta p strong {
-                color: var(--text-dark);
-                font-weight: 600;
-            }
-
-        .course-card .course-meta .stars i {
-            color: var(--star-color);
-            font-size: 1em;
-        }
+    .course-card .course-meta .stars i {
+        color: var(--star-color);
+        font-size: 1em;
+    }
 
     .btn-primary-outline {
         display: block;
@@ -522,9 +535,11 @@
             {
                 <div class="col-lg-4 col-md-6">
                     <div class="course-card h-100">
-                        <img src="@(!string.IsNullOrEmpty(c.ImageUrl) ? c.ImageUrl : "/images/khoa1.jpg")"
-                             class="card-img-top"
-                             alt="@c.Name" />
+                        <div class="card-img-container">
+                            <img src="@(!string.IsNullOrEmpty(c.ImageUrl) ? c.ImageUrl : "/images/khoa1.jpg")"
+                                 class="card-img-top"
+                                 alt="@c.Name" />
+                        </div>
 
                         <div class="card-body d-flex flex-column">
                             <h5 class="card-title">@c.Name</h5>

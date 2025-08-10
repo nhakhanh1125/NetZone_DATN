@@ -59,14 +59,26 @@
         overflow: hidden;
     }
 
-    .course-image {
+    /* === CẬP NHẬT: Container và ảnh hiển thị đầy đủ === */
+    .course-image-container {
+        height: 250px; /* Chiều cao cố định cho container ảnh */
         width: 100%;
-        height: auto;
-        object-fit: contain;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background-color: #f0f8ff;
+        border-radius: 15px 0 0 15px; /* Bo góc chỉ ở bên trái */
+    }
+
+    .course-image {
+        max-width: 100%; /* Đảm bảo ảnh không vượt quá chiều rộng của container */
+        max-height: 100%; /* Đảm bảo ảnh không vượt quá chiều cao của container */
+        object-fit: contain; /* Chế độ hiển thị: vừa vặn trong container mà không bị cắt */
         display: block;
     }
 
+    /* === Coach Avatar === */
     .coach-avatar {
         border: 3px solid #b2ebf2;
     }
@@ -143,14 +155,15 @@
                     </ol>
                 </nav>
 
-                <!-- === Course Info Card === -->
                 <div class="card course-details-card shadow-lg mb-5">
                     <div class="row g-0">
-                        <div class="col-md-5 d-flex align-items-center justify-content-center p-3">
-                            <img src="@(string.IsNullOrEmpty(classDetails.CourseImageUrl)
-                                                                 ? "https://placehold.co/600x400/b2ebf2/006064?text=Lớp+học"
-                                                                 : classDetails.CourseImageUrl)"
-                             class="course-image rounded" alt="Hình khóa học">
+                        <div class="col-md-5 d-flex align-items-center justify-content-center">
+                            <div class="course-image-container">
+                                <img src="@(string.IsNullOrEmpty(classDetails.CourseImageUrl)
+                                                                                     ? "https://placehold.co/600x400/b2ebf2/006064?text=Lớp+học"
+                                                                                     : classDetails.CourseImageUrl)"
+                                 class="course-image" alt="Hình khóa học">
+                        </div>
                     </div>
                     <div class="col-md-7">
                         <div class="card-body p-4 text-center">
@@ -160,8 +173,8 @@
                             <hr>
                             <div class="d-flex align-items-center mb-3 justify-content-center">
                                 <img src="@(string.IsNullOrEmpty(classDetails.CoachAvatarUrl)
-                                                                             ? "https://placehold.co/100/b2ebf2/006064?text=HLV"
-                                                                             : classDetails.CoachAvatarUrl)"
+                                                                                             ? "https://placehold.co/100/b2ebf2/006064?text=HLV"
+                                                                                             : classDetails.CoachAvatarUrl)"
                                      class="rounded-circle me-3 coach-avatar" width="60" height="60" alt="Ảnh HLV">
                                 <div class="text-start">
                                     <strong class="text-secondary">Huấn luyện viên:</strong>
@@ -177,8 +190,9 @@
                     </div>
                 </div>
             </div>
+        </div>
 
-                <!-- === Lessons List === -->
+            <div class="col-lg-10">
                 <h4 class="lesson-list-title mb-4 text-center">
                     <i class="fas fa-calendar-check me-2"></i> Lịch trình các buổi học
                 </h4>
@@ -283,3 +297,4 @@
         };
     }
 }
+<Footer />
