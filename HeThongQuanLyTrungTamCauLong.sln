@@ -4,6 +4,9 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 VisualStudioVersion = 17.14.36202.13
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NETZONE_BackEnd", "HeThongQuanLyTrungTamCauLong\NETZONE_BackEnd.csproj", "{FBCA3A6F-0ED5-445C-95E9-E14EAA8FDB21}"
+	ProjectSection(ProjectDependencies) = postProject
+		{E163DD9B-BCBA-495C-8BBB-D80F2510C750} = {E163DD9B-BCBA-495C-8BBB-D80F2510C750}
+	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NetZone-FrontEnd", "NetZone-FrontEnd\NetZone-FrontEnd.csproj", "{E163DD9B-BCBA-495C-8BBB-D80F2510C750}"
 EndProject

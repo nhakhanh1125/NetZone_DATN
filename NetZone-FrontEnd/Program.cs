@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Components.Authorization;
 using NetZone_FrontEnd;
 using NetZone_FrontEnd.Services;
 
+
+
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.Services.AddScoped<ICourtService, CourtService>();
