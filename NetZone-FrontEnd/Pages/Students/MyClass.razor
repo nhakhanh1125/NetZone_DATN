@@ -75,7 +75,7 @@
     .card-img-top {
         max-width: 100%; /* Giới hạn chiều rộng tối đa của ảnh */
         max-height: 100%; /* Giới hạn chiều cao tối đa của ảnh */
-        object-fit: contain; /* Chế độ hiển thị: ảnh vừa vặn trong container mà không bị cắt */
+        object-fit: fill;
         border-top-left-radius: 12px;
         border-top-right-radius: 12px;
     }
@@ -137,7 +137,7 @@
             {
                 <div class="col-md-6 col-lg-4 mb-4">
                     <div class="card h-100 shadow-sm card-clickable" @onclick="() => NavigateToDetails(classItem.CourseClassId)">
-                        <div class="card-img-container">
+                        <div class="course-main-image">
                             <img src="@(string.IsNullOrEmpty(classItem.CourseImageUrl) ? "https://placehold.co/600x400/b2ebf2/006064?text=Lớp+học+của+tôi" : classItem.CourseImageUrl)"
                                  class="card-img-top"
                                  alt="Hình ảnh khóa học @classItem.CourseName">

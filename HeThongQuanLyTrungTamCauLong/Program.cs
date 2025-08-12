@@ -62,7 +62,6 @@ builder.Services.Configure<PayosConfig>(builder.Configuration.GetSection("PayosC
 builder.Services.AddScoped<PayosService>();
 // Swagger (tùy chọn)
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 
 // Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -130,6 +129,7 @@ options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
     Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
         NameClaimType = JwtRegisteredClaimNames.Sub,
         RoleClaimType = ClaimTypes.Role,
+      
         ClockSkew = TimeSpan.Zero
     };
 })

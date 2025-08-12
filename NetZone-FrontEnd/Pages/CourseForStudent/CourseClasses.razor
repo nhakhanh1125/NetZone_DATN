@@ -151,23 +151,20 @@
         border-radius: 15px;
         box-shadow: var(--shadow-lg);
         overflow: hidden;
-        margin-top: -80px;
+      
         position: relative;
         z-index: 10;
         border: 1px solid var(--border-color);
-        transition: transform 0.3s ease-in-out;
+     
     }
     
-    .course-details-card:hover {
-        transform: translateY(-5px);
-    }
 
     .course-details-card .course-main-image {
         border-radius: 12px;
         box-shadow: var(--shadow-medium);
         width: 100%;
-        height: 300px;
-        object-fit: contain;
+        height: 270px;
+        object-fit: fill;
         object-position: center;
         background-color: #f8f9fa;
     }
@@ -251,13 +248,21 @@
         margin: 10px auto 0 auto;
         border-radius: 2px;
     }
+
+    /* === START: PHẦN CSS ĐÃ SỬA === */
+
+    /* Thêm quy tắc này để ngăn các card khác trong cùng hàng bị kéo dài ra */
+    .class-list-grid {
+        align-items: flex-start; /* Ngăn các item bị kéo dài theo item cao nhất */
+    }
     
     .class-item-card {
         background-color: var(--background-paper);
         border: 1px solid var(--border-color);
         border-radius: 12px;
         overflow: hidden;
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        /* Thêm z-index và cập nhật transition */
+        transition: transform 0.3s ease, box-shadow 0.3s ease, z-index 0s 0.3s;
         animation: fadeInRight 0.5s ease-in-out forwards;
         opacity: 0;
         display: flex;
@@ -265,36 +270,62 @@
         height: 100%;
         min-height: 400px;
         position: relative;
+        z-index: 1; /* Thêm z-index ban đầu */
     }
 
     .class-item-card:nth-child(2) { animation-delay: 0.1s; }
     .class-item-card:nth-child(3) { animation-delay: 0.2s; }
     .class-item-card:nth-child(4) { animation-delay: 0.3s; }
     
+    /* Sửa lại quy tắc hover của bạn như sau */
     .class-item-card:hover {
-        transform: translateY(-5px);
+        /* Thêm scale() để phóng to và translateY() để nâng lên */
+        transform: translateY(-5px) scale(1.03); 
         box-shadow: var(--shadow-lg);
+        /* Tăng z-index để card nổi lên trên các card khác */
+        z-index: 10; 
+        /* Sửa lại transition để z-index thay đổi ngay lập tức */
+        transition: transform 0.3s ease, box-shadow 0.3s ease, z-index 0s;
     }
 
-    .class-image-container {
-        height: 200px;
-        width: 100%;
+    /* CSS để ẩn/hiện lịch học khi hover */
+    .expandable-schedule {
+        max-height: 0;
+        opacity: 0;
         overflow: hidden;
-        background-color: #f0f0f0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        border-radius: 12px 12px 0 0;
+        margin-top: 0;
+        transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out, margin-top 0.4s ease-in-out;
+    }
+    
+    /* Trạng thái mở rộng */
+    .class-item-card:hover .expandable-schedule {
+        max-height: 200px; /* Chiều cao tối đa đủ để hiển thị nội dung */
+        opacity: 1;
+        margin-top: 15px; /* Khoảng cách với phần trên */
     }
 
-    .class-image-container img {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
-        object-position: center;
-        border-radius: 12px 12px 0 0;
-    }
+    /* === END: PHẦN CSS ĐÃ SỬA === */
+    
+
+.class-image-container {
+    height: 270px;
+    width: 100%;
+    overflow: hidden;
+    background-color: #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 12px 12px 0 0;
+}
+
+.class-image-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; 
+    object-position: center; 
+    border-radius: 12px 12px 0 0;
+}
     
     .class-item-card .card-body {
         padding: 20px;
@@ -319,22 +350,6 @@
     .class-item-card .class-meta strong {
         color: var(--text-dark);
         font-weight: 600;
-    }
-    
-    /* CSS để ẩn/hiện lịch học khi hover */
-    .expandable-schedule {
-        max-height: 0;
-        opacity: 0;
-        overflow: hidden;
-        margin-top: 0;
-        transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out, margin-top 0.4s ease-in-out;
-    }
-    
-    /* Trạng thái mở rộng */
-    .class-item-card:hover .expandable-schedule {
-        max-height: 200px; /* Chiều cao tối đa đủ để hiển thị nội dung */
-        opacity: 1;
-        margin-top: 15px; /* Khoảng cách với phần trên */
     }
     
     .class-item-card .class-times {
@@ -599,7 +614,7 @@
             <div class="row g-4 class-list-grid">
                 @foreach (var cls in courseDetails.Classes)
                 {
-                    <div class="col-md-6">
+                    <div class="col-lg-4 col-md-6 mb-4">
                         <div class="class-item-card shadow-sm">
                             <div class="class-image-container">
                                 <img src="@(string.IsNullOrEmpty(cls.CoachAvatarUrl) ? "/images/default-avatar.png" : $"{Http.BaseAddress}{cls.CoachAvatarUrl}")"
@@ -615,7 +630,6 @@
                                     <strong>@cls.RegistrationEnd.ToString("dd/MM/yyyy")</strong>
                                 </p>
                                 <p class="class-meta mb-1"><i class="fas fa-history me-2"></i>Buổi/tuần: <strong>@cls.SessionsPerWeek</strong></p>
-                                
                                 <div class="expandable-schedule">
                                     <p class="class-meta mb-1"><i class="fas fa-clock me-2"></i>Giờ học:</p>
                                     <ul class="class-times">

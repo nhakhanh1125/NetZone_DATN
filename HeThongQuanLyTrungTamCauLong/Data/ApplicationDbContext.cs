@@ -15,6 +15,7 @@ namespace NETZONE_BackEnd.Data
         }
 
         // DbSets
+        public DbSet<LocalImage> LocalImages { get; set; }
         public DbSet<Local> Locals { get; set; }
         public DbSet<RecurrencePattern> RecurrencePatterns { get; set; }
         public DbSet<CourseCategory> CourseCategory { get; set; }

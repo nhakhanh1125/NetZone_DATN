@@ -109,7 +109,6 @@ namespace NETZONE_BackEnd.Controllers
         /// <param name="classId">ID của lớp học.</param>
         /// <returns>Số lượng lịch học được tạo.</returns>
         /// 
-
         [HttpPost("generate/{classId}")]
         [Authorize(Roles = "Admin")] // It's good practice to restrict this to Admins
         public async Task<IActionResult> Generate(int classId, [FromQuery] int courtId)
@@ -149,28 +148,24 @@ namespace NETZONE_BackEnd.Controllers
 
             // 2. PRE-FETCH DATA FOR PERFORMANCE
             // ===============================================
-            // Fetch all potential conflicts in one go to avoid N+1 query issues.
             var startDate = courseClass.StartDate.Date;
             var endDate = courseClass.EndDate.Date;
 
-            // Get all existing bookings for the target court and date range
             var existingBookings = await _context.CourtBookings
-                .Include(b => b.CourseClass) // Include class info for better error messages
+                .Include(b => b.CourseClass)
                 .Where(b => b.CourtId == courtId &&
-                             b.BookingDate >= startDate &&
-                             b.BookingDate <= endDate &&
-                             b.Status != BookingStatus.Cancelled)
+                                b.BookingDate >= startDate &&
+                                b.BookingDate <= endDate &&
+                                b.Status != BookingStatus.Cancelled)
                 .ToListAsync();
 
-            // Get all existing schedules for this class to avoid creating duplicates
             var existingSchedules = (await _context.ClassSchedules
                 .Where(cs => cs.CourseClassId == classId &&
-                             cs.ScheduleDate >= startDate &&
-                             cs.ScheduleDate <= endDate)
+                                cs.ScheduleDate >= startDate &&
+                                cs.ScheduleDate <= endDate)
                 .Select(cs => new { cs.ScheduleDate, cs.StartTime })
                 .ToListAsync())
                 .ToHashSet();
-
 
             // 3. GENERATE SCHEDULES (IN-MEMORY)
             // ===============================================
@@ -183,21 +178,18 @@ namespace NETZONE_BackEnd.Controllers
 
                 foreach (var pattern in patternsForToday)
                 {
-                    // CHECK 1: Skip if this exact schedule already exists for the class.
                     if (existingSchedules.Contains(new { ScheduleDate = date, pattern.StartTime }))
                     {
                         continue;
                     }
 
-                    // CHECK 2: Check for conflicts with existing court bookings.
                     var conflict = existingBookings.FirstOrDefault(b =>
                         b.BookingDate.Date == date.Date &&
-                        b.StartTime < pattern.EndTime && // Overlap condition
+                        b.StartTime < pattern.EndTime &&
                         b.EndTime > pattern.StartTime);
 
                     if (conflict != null)
                     {
-                        // There is a conflict, provide a specific error message.
                         string conflictReason = conflict.CourseClass != null
                             ? $"lớp học '{conflict.CourseClass.Name}'"
                             : "một lịch đặt lẻ";
@@ -208,26 +200,24 @@ namespace NETZONE_BackEnd.Controllers
                         );
                     }
 
-                    // CHECK 3: Check for conflicts within the batch being generated now.
                     if (newBookingsToCreate.Any(b =>
                         b.BookingDate.Date == date.Date &&
                         b.StartTime < pattern.EndTime &&
                         b.EndTime > pattern.StartTime))
                     {
-                        continue; // A different pattern on the same day already took this slot.
+                        continue;
                     }
 
-                    // All checks passed, create the new entities.
                     var newBooking = new CourtBooking
                     {
                         CourtId = courtId,
-                        UserId = currentUserId, // The admin/user generating the schedule
+                        UserId = currentUserId,
                         CourseClassId = classId,
                         BookingDate = date,
                         StartTime = pattern.StartTime,
                         EndTime = pattern.EndTime,
                         Status = BookingStatus.Confirmed,
-                        OriginalPrice = 0, // Assuming class bookings are free
+                        OriginalPrice = 0,
                         Price = 0,
                         BookingTime = DateTime.UtcNow
                     };
@@ -240,9 +230,7 @@ namespace NETZONE_BackEnd.Controllers
                         ScheduleDate = date,
                         CoachId = courseClass.CoachId,
                         CourtId = courtId,
-                        CourtBooking = newBooking, // Link to the booking
-
-                        // === Applying the Model Refactor ===
+                        CourtBooking = newBooking,
                         StartTime = pattern.StartTime,
                         EndTime = pattern.EndTime,
                         PatternId = pattern.Id
@@ -259,16 +247,29 @@ namespace NETZONE_BackEnd.Controllers
 
             // 4. SAVE TO DATABASE
             // ===============================================
-            // Use a transaction to ensure all or nothing is saved.
             using (var transaction = await _context.Database.BeginTransactionAsync())
             {
                 try
                 {
                     // Update class metadata
                     courseClass.SessionsPerWeek = patterns.Count;
-                    courseClass.TimeSlot = string.Join(" / ", patterns.Select(p =>
-                        $"{FormatDayOfWeek(p.DayOfWeek)} ({p.StartTime:hh\\:mm}-{p.EndTime:hh\\:mm})")
-                        .OrderBy(s => s));
+
+                    // === PHẦN ĐÃ SỬA ĐỔI ===
+                    // Logic mới để tạo chuỗi TimeSlot, nhóm theo khung giờ
+                    courseClass.TimeSlot = string.Join("; ",
+                        patterns.GroupBy(p => new { p.StartTime, p.EndTime })
+                              .Select(g =>
+                              {
+                                  var days = g.Select(p =>
+                                      p.DayOfWeek == DayOfWeek.Sunday
+                                          ? "Chủ nhật"
+                                          : $"Thứ {(int)p.DayOfWeek + 1}")
+                                    .OrderBy(s => s == "Chủ nhật" ? 8 : int.Parse(s.Split(' ')[1]))
+                                    .ToArray();
+
+                                  return $"{string.Join(", ", days)} - {g.Key.StartTime:hh\\:mm}-{g.Key.EndTime:hh\\:mm}";
+                              }));
+                    // === KẾT THÚC PHẦN SỬA ĐỔI ===
 
                     // Add the new records
                     _context.ClassSchedules.AddRange(newSchedulesToCreate);
@@ -291,22 +292,6 @@ namespace NETZONE_BackEnd.Controllers
                 Message = $"Tạo lịch thành công!",
                 Count = newSchedulesToCreate.Count
             });
-        }
-
-        // Helper function to format DayOfWeek nicely
-        private string FormatDayOfWeek(DayOfWeek day)
-        {
-            switch (day)
-            {
-                case DayOfWeek.Monday: return "Thứ 2";
-                case DayOfWeek.Tuesday: return "Thứ 3";
-                case DayOfWeek.Wednesday: return "Thứ 4";
-                case DayOfWeek.Thursday: return "Thứ 5";
-                case DayOfWeek.Friday: return "Thứ 6";
-                case DayOfWeek.Saturday: return "Thứ 7";
-                case DayOfWeek.Sunday: return "Chủ Nhật";
-                default: return day.ToString();
-            }
         }
 
         // GET: api/schedules/by-class/{classId}

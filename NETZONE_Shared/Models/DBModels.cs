@@ -104,6 +104,7 @@ namespace NETZONE_Shared.Models
 
 
     #endregion
+
     #region CourseClass entity
     public class CourseCategory
     {
@@ -134,16 +135,8 @@ namespace NETZONE_Shared.Models
         public ICollection<CourseClass>? Classes { get; set; }
         public ICollection<CourseReview>? CourseReviews { get; set; }
     }
-    public class Local
-    {
-
-        public int Id { get; set; }
-
-
-        public string local { get; set; }
-    }
   
-        public class CourseClass
+    public class CourseClass
     {
         [Key]
         public int Id { get; set; }
@@ -352,10 +345,35 @@ namespace NETZONE_Shared.Models
     }
     #endregion
 
-
-
     #region Quản lý sân bãi, đặt sân
     // Bảng Court: thông tin sân cầu lông
+    public class Local
+    {
+        [Key] // Sử dụng [Key] để Entity Framework nhận diện đây là khóa chính
+        public int Id { get; set; }
+
+        [Required] // Nên thêm Required để đảm bảo tên khu không bị trống
+        public string Name { get; set; } // Đổi tên 'local' thành 'Name' để rõ nghĩa hơn
+
+        public string? Description { get; set; } // Thêm mô tả cho khu (tùy chọn)
+
+        // Quan hệ một-nhiều: Một khu có thể có nhiều ảnh
+        public ICollection<LocalImage>? Images { get; set; }
+    }
+    public class LocalImage
+    {
+        [Key]
+        public int Id { get; set; } // Khóa chính của bảng ảnh
+
+        [Required]
+        public string ImageUrl { get; set; } // Đường dẫn URL của ảnh
+
+        public string? Caption { get; set; } // Chú thích cho ảnh (tùy chọn)
+
+        // Khóa ngoại để liên kết đến bảng Local
+        public int LocalId { get; set; }
+        public Local Local { get; set; } // Navigation property
+    }
     public class Court
     {
         [Key]

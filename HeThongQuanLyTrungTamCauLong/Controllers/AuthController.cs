@@ -341,7 +341,7 @@ namespace ASM.API.Controllers
                 issuer: _configuration["Jwt:Issuer"],
                 audience: _configuration["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddHours(2),
+           expires: DateTime.UtcNow.AddYears(10),
                 signingCredentials: creds
             );
 

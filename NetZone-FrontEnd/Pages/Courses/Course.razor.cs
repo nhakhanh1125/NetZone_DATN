@@ -10,10 +10,11 @@ namespace NetZone_FrontEnd.Pages.Courses
     {
         [Inject] HttpClient Http { get; set; } = default!;
         [Inject] IJSRuntime JS { get; set; } = default!;
-
+        [Inject] IConfiguration Configuration { get; set; } = default!;
+        private string? ApiBaseUrl => Configuration["ApiSettings:BaseUrl"];
         List<CourseDto>? courses;
         List<CourseCategoryDto> categories = new();
-
+    
         CreateUpdateCourseDto newCourse = new();
         int editingId = 0;
 
@@ -22,7 +23,22 @@ namespace NetZone_FrontEnd.Pages.Courses
         private CourseDto? selectedCourseForReviews;
         private bool isReviewModalVisible = false;
         private bool isLoadingReviews = false;
+        private string? GetFullImageUrl(string? relativeOrAbsoluteUrl)
+        {
+            if (string.IsNullOrEmpty(relativeOrAbsoluteUrl))
+            {
+                return null; // Trả về null nếu không có URL
+            }
 
+            // Nếu URL đã là một URL đầy đủ, không cần làm gì cả.
+            if (relativeOrAbsoluteUrl.StartsWith("http://") || relativeOrAbsoluteUrl.StartsWith("https://"))
+            {
+                return relativeOrAbsoluteUrl;
+            }
+
+            // Nếu là URL tương đối, ghép với Base URL
+            return $"{ApiBaseUrl}{relativeOrAbsoluteUrl}";
+        }
         protected override async Task OnInitializedAsync()
         {
             await LoadCategories();

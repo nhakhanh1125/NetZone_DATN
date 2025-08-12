@@ -4,6 +4,7 @@
 @using NETZONE_Shared.DTOs
 @inject HttpClient Http
 @inject NavigationManager Navigation
+@inject IConfiguration Configuration
 <PageTitle>Chi tiết lớp học</PageTitle>
 
 <style>
@@ -72,9 +73,10 @@
     }
 
     .course-image {
-        max-width: 100%; /* Đảm bảo ảnh không vượt quá chiều rộng của container */
-        max-height: 100%; /* Đảm bảo ảnh không vượt quá chiều cao của container */
-        object-fit: contain; /* Chế độ hiển thị: vừa vặn trong container mà không bị cắt */
+        padding-left: 20px;
+        width: 100%; /* Đảm bảo ảnh không vượt quá chiều rộng của container */
+        height: 100%; /* Đảm bảo ảnh không vượt quá chiều cao của container */
+        object-fit: fill;
         display: block;
     }
 
@@ -173,9 +175,9 @@
                             <hr>
                             <div class="d-flex align-items-center mb-3 justify-content-center">
                                 <img src="@(string.IsNullOrEmpty(classDetails.CoachAvatarUrl)
-                                                                                             ? "https://placehold.co/100/b2ebf2/006064?text=HLV"
-                                                                                             : classDetails.CoachAvatarUrl)"
-                                     class="rounded-circle me-3 coach-avatar" width="60" height="60" alt="Ảnh HLV">
+                                                  ? "https://placehold.co/100/b2ebf2/006064?text=HLV"
+                                                  : $"{apiBaseUrl}{classDetails.CoachAvatarUrl}")"
+                                     class="rounded-circle me-3 coach-avatar" style="width: 60px; height: 60px; object-fit: cover;" alt="Ảnh HLV">
                                 <div class="text-start">
                                     <strong class="text-secondary">Huấn luyện viên:</strong>
                                     <p class="mb-0 fw-bold text-dark">@classDetails.CoachName</p>
@@ -244,9 +246,10 @@
     private CourseClassDetailsDto? classDetails;
     private bool isLoading = true;
     private string? errorMessage;
-
+    private string? apiBaseUrl;
     protected override async Task OnInitializedAsync()
     {
+        apiBaseUrl = Configuration["ApiSettings:BaseUrl"];
         try
         {
             var apiUrl = $"api/CourseClasses/details/{ClassId}";

@@ -290,8 +290,13 @@ public class CoursesController : ControllerBase
                 ImageUrl = c.ImageUrl,
                 AverageRating = c.CourseReviews.Any()
                     ? Math.Round(c.CourseReviews.Average(r => r.Rating), 1)
-                    : 0.0,  // Hoặc để null nếu DTO dùng double?
+                    : 0.0,
                 Classes = c.Classes!
+                    // === THAY ĐỔI Ở ĐÂY ===
+                    // Lọc các lớp thỏa mãn điều kiện:
+                    // 1. SessionsPerWeek > 0 (Có buổi học mỗi tuần)
+                    // 2. TimeSlot không rỗng (Đã có lịch học cụ thể)
+                    .Where(cc => cc.SessionsPerWeek > 0 && !string.IsNullOrEmpty(cc.TimeSlot))
                     .Select(cc => new PublicCourseClassDto
                     {
                         Id = cc.Id,
@@ -312,12 +317,8 @@ public class CoursesController : ControllerBase
             })
             .FirstOrDefaultAsync();
 
-        if (courseDetails == null)
-            return NotFound(new { message = "Khóa học không tồn tại hoặc đã bị khóa." });
-
         return Ok(courseDetails);
     }
-
 
     [HttpGet("my-courses")]
     [Authorize]
