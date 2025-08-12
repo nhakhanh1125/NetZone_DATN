@@ -5,6 +5,10 @@ using NETZONE_BackEnd.Data;
 using NETZONE_Shared.DTOs.Invoices;
 using NETZONE_Shared.Models;
 using System.Security.Claims;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace NETZONE_BackEnd.Controllers
 {
@@ -23,23 +27,14 @@ namespace NETZONE_BackEnd.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<InvoiceDto>>> GetInvoices([FromQuery] InvoiceQueryParameters query)
         {
-            // Lấy vai trò của người dùng hiện tại
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var isUserAdmin = User.IsInRole("Admin");
-
-            var dbQuery = _context.TransactionHistories
-                .Include(t => t.User)
-                .Where(t => t.Amount > 0 &&
-                            t.Type != "CourtBookingPending" &&
-                            t.Type != "CourtLocking");
+            var dbQuery = _context.TransactionHistories.Include(t => t.User).AsQueryable();
 
             // Phân quyền cho Employee và Admin
             if (User.IsInRole("Employee") && !isUserAdmin)
             {
-                // Employee chỉ được xem hóa đơn đặt sân
                 dbQuery = dbQuery.Where(t => t.CourtBookingId.HasValue);
             }
-            // Admin có thể xem tất cả các loại hóa đơn
 
             // Lọc theo loại hóa đơn (chỉ áp dụng cho Admin)
             if (isUserAdmin && !string.IsNullOrEmpty(query.Type))
@@ -54,15 +49,34 @@ namespace NETZONE_BackEnd.Controllers
                 }
             }
 
+            // Mặc định là hiển thị các hóa đơn "Đã thanh toán"
+            var finalStatus = string.IsNullOrEmpty(query.Status) ? "Paid" : query.Status;
+
+            // Lọc theo trạng thái
+            switch (finalStatus.ToLower())
+            {
+                case "paid":
+                    dbQuery = dbQuery.Where(t => t.Amount > 0);
+                    break;
+                case "unpaid":
+                    dbQuery = dbQuery.Where(t => t.PaymentMethod == "Pending" && t.Amount > 0);
+                    break;
+                case "pending":
+                    dbQuery = dbQuery.Where(t => t.Type == "CourtBookingPending");
+                    break;
+                case "cancelled":
+                    dbQuery = dbQuery.Where(t => t.Description.Contains("Cancelled")); // Giả định có trường này để lọc
+                    break;
+            }
+
             // Lọc theo khoảng thời gian
             if (query.StartDate.HasValue)
             {
-                dbQuery = dbQuery.Where(t => t.TransactionDate >= query.StartDate.Value);
+                dbQuery = dbQuery.Where(t => t.TransactionDate.Date >= query.StartDate.Value.Date);
             }
             if (query.EndDate.HasValue)
             {
-                // Thêm 1 ngày để bao gồm cả ngày kết thúc
-                dbQuery = dbQuery.Where(t => t.TransactionDate < query.EndDate.Value.AddDays(1));
+                dbQuery = dbQuery.Where(t => t.TransactionDate.Date <= query.EndDate.Value.Date);
             }
             else if (!string.IsNullOrEmpty(query.Period))
             {
@@ -73,8 +87,11 @@ namespace NETZONE_BackEnd.Controllers
                         dbQuery = dbQuery.Where(t => t.TransactionDate.Date == now.Date);
                         break;
                     case "week":
-                        var startOfWeek = now.AddDays(DayOfWeek.Sunday - now.DayOfWeek);
-                        dbQuery = dbQuery.Where(t => t.TransactionDate >= startOfWeek && t.TransactionDate <= now);
+                        DayOfWeek currentDayOfWeek = now.DayOfWeek;
+                        int daysUntilMonday = (int)currentDayOfWeek - (int)DayOfWeek.Monday;
+                        if (daysUntilMonday < 0) daysUntilMonday += 7;
+                        DateTime startOfWeek = now.AddDays(-daysUntilMonday).Date;
+                        dbQuery = dbQuery.Where(t => t.TransactionDate.Date >= startOfWeek && t.TransactionDate.Date <= now.Date);
                         break;
                     case "month":
                         dbQuery = dbQuery.Where(t => t.TransactionDate.Month == now.Month && t.TransactionDate.Year == now.Year);
@@ -97,7 +114,7 @@ namespace NETZONE_BackEnd.Controllers
                     Type = t.CourtBookingId.HasValue ? "CourtBooking" : (t.CourseRegistrationId.HasValue ? "CourseRegistration" : t.Type),
                     Description = t.Description,
                     PaymentMethod = t.PaymentMethod,
-                    Status = "Success", // Vì chỉ lấy các giao dịch thành công
+                    Status = finalStatus,
                     RelatedBookingId = t.CourtBookingId,
                     RelatedRegistrationId = t.CourseRegistrationId
                 })

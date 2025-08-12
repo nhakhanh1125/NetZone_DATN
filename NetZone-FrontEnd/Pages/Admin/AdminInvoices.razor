@@ -148,13 +148,12 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Lọc theo thời gian:</label>
-                    <select class="form-select" @bind="period">
-                        <option value="">Tất cả</option>
-                        <option value="day">Hôm nay</option>
-                        <option value="week">Tuần này</option>
-                        <option value="month">Tháng này</option>
-                        <option value="year">Năm nay</option>
+                    <label class="form-label">Trạng thái:</label>
+                    <select class="form-select" @bind="invoiceStatus">
+                        <option value="">Đã thanh toán</option>
+                        <option value="unpaid">Chưa thanh toán</option>
+                        <option value="pending">Đang chờ</option>
+                        <option value="cancelled">Đã hủy</option>
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -207,6 +206,7 @@
                                 <th><i class="bi bi-tag-fill me-1"></i> Loại</th>
                                 <th><i class="bi bi-calendar-check me-1"></i> Ngày giao dịch</th>
                                 <th><i class="bi bi-currency-dollar me-1"></i> Số tiền</th>
+                                <th><i class="bi bi-info-circle me-1"></i> Trạng thái</th>
                                 <th><i class="bi bi-justify-left me-1"></i> Mô tả</th>
                             </tr>
                         </thead>
@@ -223,6 +223,11 @@
                                     </td>
                                     <td>@invoice.TransactionDate.ToShortDateString()</td>
                                     <td>@invoice.Amount.ToString("N0") VNĐ</td>
+                                    <td>
+                                        <span class="badge @GetStatusBadgeClass(invoice.Status)">
+                                            @TranslateStatus(invoice.Status)
+                                        </span>
+                                    </td>
                                     <td>@invoice.Description</td>
                                 </tr>
                             }
@@ -238,19 +243,9 @@
     private List<InvoiceDto>? invoices;
     private string period = "";
     private string invoiceType = "";
+    private string invoiceStatus = ""; // Biến mới để lưu trạng thái lọc
     private DateTime? startDate;
     private DateTime? endDate;
-
-    // DTO để nhận dữ liệu từ API
-    public class InvoiceDto
-    {
-        public int Id { get; set; }
-        public string? FullName { get; set; }
-        public string? Type { get; set; }
-        public DateTime TransactionDate { get; set; }
-        public decimal Amount { get; set; }
-        public string? Description { get; set; }
-    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -267,6 +262,10 @@
         if (!string.IsNullOrEmpty(invoiceType))
         {
             queryString.Add($"type={invoiceType}");
+        }
+        if (!string.IsNullOrEmpty(invoiceStatus))
+        {
+            queryString.Add($"status={invoiceStatus}");
         }
         if (startDate.HasValue)
         {
@@ -297,6 +296,31 @@
             "CourtBooking" => "Đặt sân",
             "CourseRegistration" => "Khóa học",
             _ => type ?? string.Empty
+        };
+    }
+
+    // Thêm các phương thức mới
+    private string GetStatusBadgeClass(string? status)
+    {
+        return status switch
+        {
+            "Paid" => "bg-success",
+            "Unpaid" => "bg-warning text-dark",
+            "Pending" => "bg-info text-dark",
+            "Cancelled" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string TranslateStatus(string? status)
+    {
+        return status switch
+        {
+            "Paid" => "Đã thanh toán",
+            "Unpaid" => "Chưa thanh toán",
+            "Pending" => "Đang chờ",
+            "Cancelled" => "Đã hủy",
+            _ => status ?? string.Empty
         };
     }
 }
