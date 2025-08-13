@@ -87,7 +87,7 @@ public class StaffActionsController : ControllerBase
                 Amount = totalPrice,
                 Type = "OfflineBooking",
                 Description = $"{(request.IsPaidNow ? "Thanh toán" : "Ghi nợ")} đặt sân {court.Name}",
-                PaymentMethod = request.IsPaidNow ? "Cash" : "Pending", // Chỉ còn Cash hoặc Pending
+                PaymentMethod = request.IsPaidNow ? "Cash" : "Pending", 
                 CourtBookingId = courtBooking.Id
             };
             _context.TransactionHistories.Add(transactionHistory);

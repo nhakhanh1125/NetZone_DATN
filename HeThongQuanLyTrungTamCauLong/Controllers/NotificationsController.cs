@@ -15,7 +15,7 @@ namespace NETZONE_BackEnd.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize] // Yêu cầu tất cả các API trong đây phải đăng nhập
+    [Authorize] 
     public class NotificationsController : ControllerBase
     {
         private readonly ApplicationDbContext _context;

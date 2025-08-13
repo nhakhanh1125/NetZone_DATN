@@ -12,7 +12,6 @@
         public List<DayOfWeek>? ScheduleDays { get; set; }
     }
 
-    // DTO để hiển thị một học viên trong lớp
     public class EnrolledStudentDto
     {
         public Guid StudentId { get; set; }

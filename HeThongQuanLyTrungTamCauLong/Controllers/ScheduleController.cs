@@ -16,7 +16,7 @@ namespace NETZONE_BackEnd.Controllers
 {
 
     [ApiController]
-    [Route("api/schedules")] // Route chung cho các API về lịch trình
+    [Route("api/schedules")] 
     public class ScheduleController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -28,7 +28,7 @@ namespace NETZONE_BackEnd.Controllers
             _context = context;
             _userManager = userManager;
         }
-        // In your SchedulesController.cs
+    
 
         [HttpPost("add-single")]
         [Authorize(Roles = "Admin, Coach")]

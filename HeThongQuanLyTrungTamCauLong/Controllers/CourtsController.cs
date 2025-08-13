@@ -16,7 +16,7 @@ namespace NETZONE_API.Controllers
     {
         private readonly ApplicationDbContext _context;
 
-        // IWebHostEnvironment không còn cần thiết nữa
+
         public CourtsController(ApplicationDbContext context)
         {
             _context = context;

@@ -9,10 +9,10 @@
 @code {
   private async Task AskClipboard()
   {
-    // Gọi hàm JS interop đã export trong permissions.js
+  
     var state = await JS.InvokeAsync<string>("checkPermission", "clipboard-read");
     Console.WriteLine($"Clipboard permission is {state}");
-    // Hoặc hiển thị lên UI
+   
     await JS.InvokeVoidAsync("alert", $"Clipboard permission: {state}");
   }
 }

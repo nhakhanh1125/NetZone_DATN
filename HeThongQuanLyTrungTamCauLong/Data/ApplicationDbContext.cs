@@ -109,9 +109,9 @@ namespace NETZONE_BackEnd.Data
 
             builder.Entity<LessonComment>()
             .HasOne(lc => lc.ClassSchedule)
-            .WithMany() // Giả định ClassSchedule không có ICollection<LessonComment>
+            .WithMany() 
             .HasForeignKey(lc => lc.ClassScheduleId)
-            .OnDelete(DeleteBehavior.Restrict); // hoặc .NoAction
+            .OnDelete(DeleteBehavior.Restrict); 
 
             // CourseRegistration
             builder.Entity<CourseRegistration>()
@@ -206,7 +206,7 @@ namespace NETZONE_BackEnd.Data
 
             builder.Entity<TeachingDocument>()
                 .HasOne(td => td.CourseClass)
-                .WithMany() // Giả định CourseClass không có ICollection<TeachingDocument>
+                .WithMany() 
                 .HasForeignKey(td => td.CourseClassId)
                 .OnDelete(DeleteBehavior.Restrict);
     

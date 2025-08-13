@@ -47,7 +47,7 @@ else
 
 
 @code {
-    // Các thuộc tính này sẽ tự động nhận giá trị từ URL
+
     [SupplyParameterFromQuery]
     public int CourtId { get; set; }
 
@@ -69,7 +69,7 @@ else
     {
         try
         {
-            // Tạo đối tượng để gửi đi API tạo booking
+      
             bookingRequest = new()
             {
                 CourtId = this.CourtId,
@@ -92,7 +92,6 @@ else
 
         try
         {
-            // BƯỚC 1: TẠO BOOKING TRONG HỆ THỐNG
             var bookingResponse = await Http.PostAsJsonAsync("api/courtbookings", bookingRequest);
 
             if (!bookingResponse.IsSuccessStatusCode)
@@ -110,7 +109,7 @@ else
                 return;
             }
 
-            // BƯỚC 2: DÙNG BOOKING ID ĐỂ TẠO LINK THANH TOÁN
+     
             var paymentRequest = new { BookingId = newBooking.Id };
             var paymentResponse = await Http.PostAsJsonAsync("api/pay/create-payment-link", paymentRequest);
 
@@ -121,11 +120,11 @@ else
                 return;
             }
 
-            // BƯỚC 3: ĐỌC LINK VÀ CHUYỂN HƯỚNG
+        
             var paymentResult = await paymentResponse.Content.ReadFromJsonAsync<PaymentLinkResponse>();
             if (!string.IsNullOrEmpty(paymentResult?.CheckoutUrl))
             {
-                // Chuyển hướng người dùng đến trang thanh toán của PayOS
+              
                 NavigationManager.NavigateTo(paymentResult.CheckoutUrl, forceLoad: true);
             }
             else
@@ -141,7 +140,7 @@ else
         isProcessing = false;
     }
 
-    // Các class nhỏ để hứng dữ liệu trả về từ API
+ 
     public class CreateBookingRequestDto
     {
         public int CourtId { get; set; }

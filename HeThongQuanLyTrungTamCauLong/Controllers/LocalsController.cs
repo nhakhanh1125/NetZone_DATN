@@ -29,7 +29,7 @@ public class LocalsController : ControllerBase
                 Id = l.Id,
                 Name = l.Name,
                 Description = l.Description
-                // Không include Images ở đây để danh sách được nhẹ
+    
             })
             .OrderBy(l => l.Name)
             .ToListAsync();

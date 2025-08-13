@@ -84,15 +84,13 @@ else
 
         try
         {
-            // API endpoint này đã tồn tại trong CourseAndClassController.cs của bạn
+     
             var response = await Http.PostAsJsonAsync("api/courses/PostReview", reviewModel);
 
             if (response.IsSuccessStatusCode)
             {
                 successMessage = "Gửi đánh giá thành công! Cảm ơn bạn.";
-                // Tùy chọn: Chuyển hướng người dùng sau khi thành công
-                // await Task.Delay(2000);
-                // NavigationManager.NavigateTo($"/courses/details/{CourseId}");
+          
             }
             else
             {

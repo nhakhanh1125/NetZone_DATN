@@ -36,7 +36,7 @@ namespace NETZONE_BackEnd.Data
                 await userManager.CreateAsync(coach, "Coach@123");
                 await userManager.AddToRoleAsync(coach, "Coach");
 
-                var student = new ApplicationUser { Id = Guid.NewGuid(), UserName = "student@netzone.com", Email = "student@netzone.com", FullName = "John Student", CreatedAt = DateTime.UtcNow, IsActive = true , AvatarUrl = "/uploads/courses/images1_20250721133537.jpg" };
+                var student = new ApplicationUser { Id = Guid.NewGuid(), UserName = "student@netzone.com", Email = "student@netzone.com", FullName = "John Student", CreatedAt = DateTime.UtcNow, IsActive = true  };
                 await userManager.CreateAsync(student, "Student@123");
                 await userManager.AddToRoleAsync(student, "Student");
 
@@ -59,8 +59,6 @@ namespace NETZONE_BackEnd.Data
                         await userManager.AddToRoleAsync(employee, "Employee");
                     }
                 }
-
-
             }
 
             // 3. Seed Course Categories
@@ -77,8 +75,8 @@ namespace NETZONE_BackEnd.Data
             {
                 var tech = context.CourseCategory.First(c => c.Name == "Technique");
                 context.Courses.AddRange(
-                    new Course { Name = "Badminton Basics", Description = "Introduction to badminton", Price = 50m, DurationMonths = 1, Level = "Beginner", CategoryId = tech.Id, ImageUrl = "https://localhost:7168/uploads/courses/download.jpg" },
-                    new Course { Name = "Advanced Smashes", Description = "Smash techniques and power", Price = 80m, DurationMonths = 2, Level = "Advanced", CategoryId = tech.Id , ImageUrl = "https://localhost:7168/uploads/courses/images1_20250721133537.jpg" });
+                    new Course { Name = "Badminton Basics", Description = "Introduction to badminton", Price = 50m, DurationMonths = 1, Level = "Beginner", CategoryId = tech.Id },
+                    new Course { Name = "Advanced Smashes", Description = "Smash techniques and power", Price = 80m, DurationMonths = 2, Level = "Advanced", CategoryId = tech.Id });
                 await context.SaveChangesAsync();
             }
 
@@ -276,8 +274,6 @@ namespace NETZONE_BackEnd.Data
                 context.Pairings.Add(pairing);
                 await context.SaveChangesAsync();
             }
-
-            // Done seeding all modules
         }
     }
 }
