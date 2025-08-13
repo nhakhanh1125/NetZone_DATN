@@ -19,10 +19,7 @@ namespace NETZONE_Shared.DTOs
         public string? CourtLocation { get; set; }
         public string? LessonComment { get; set; }
 
-        /// <summary>
-        /// Trạng thái điểm danh của sinh viên đang xem.
-        /// null: Chưa điểm danh, true: Có mặt, false: Vắng mặt.
-        /// </summary>
+    
         public bool? IsPresent { get; set; }
     }
 }

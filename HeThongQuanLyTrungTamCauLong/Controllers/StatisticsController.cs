@@ -20,10 +20,9 @@ namespace NETZONE_BackEnd.Controllers
             _context = context;
         }
 
-        // Tổng doanh thu theo loại (sân hoặc khóa học) và khoảng thời gian
         [HttpGet("revenue")]
         public async Task<IActionResult> GetRevenue(
-            [FromQuery] string type, // "court" hoặc "course"
+            [FromQuery] string type,
             [FromQuery] DateTime? from,
             [FromQuery] DateTime? to)
         {

@@ -306,7 +306,7 @@ namespace NETZONE_BackEnd.API.Controllers
             var courseClass = await _context.CourseClasses.FindAsync(id);
             if (courseClass == null) return NotFound("Không tìm thấy lớp học.");
 
-            // SỬA ĐỔI CÁCH KIỂM TRA VAI TRÒ COACH
+     
             var coachRoleExists = await _context.UserRoles
                 .Where(ur => ur.UserId == courseClassDto.CoachId) // Lọc theo UserId
                 .Join(_context.Roles,                  // Join với bảng Roles

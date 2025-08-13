@@ -46,7 +46,6 @@ public class TeachingDocumentsController : ControllerBase
                 FileSize = d.FileSize,
                 UploadedAt = d.UploadedAt,
                 UploaderName = d.Uploader.FullName,
-                // Thêm tên lớp vào DTO để hiển thị
                 ClassName = d.CourseClass.Name,
                 FileUrl = d.FilePath
             }).ToListAsync();

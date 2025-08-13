@@ -101,9 +101,7 @@
 @code {
     private UpdateProfileModel editModel;
     private IBrowserFile selectedFile;
-    // Không cần ApiBase nữa nếu chỉ dùng cho đường dẫn ảnh,
-    // nhưng vẫn giữ nếu bạn dùng nó cho các cuộc gọi API khác mà không dùng HttpClient mặc định.
-    // private string ApiBase => Configuration["ApiSettings:BaseUrl"]; 
+
 
     protected override async Task OnInitializedAsync()
     {

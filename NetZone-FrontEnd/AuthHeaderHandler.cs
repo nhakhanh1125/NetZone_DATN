@@ -12,7 +12,7 @@ public class AuthHeaderHandler : DelegatingHandler
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        // Kiểm tra xem đã có header Authorization chưa (để tránh ghi đè)
+
         if (request.Headers.Authorization == null)
         {
             // Lấy token từ local storage tại thời điểm gửi request

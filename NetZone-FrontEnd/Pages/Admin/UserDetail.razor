@@ -8,13 +8,13 @@
 <PageTitle>Chi tiết: @(userDetail?.FullName ?? "...")</PageTitle>
 
 <style>
-    /* Inherited styles for consistency (copy from your UserManagement or Profile page) */
+
     .user-management-container {
         display: flex;
         gap: 20px;
         padding: 20px;
         background-color: #f8f9fa;
-        min-height: calc(100vh - 56px); /* Adjust based on header/footer height */
+        min-height: calc(100vh - 56px); 
     }
 
     .main-content {
@@ -25,7 +25,7 @@
         padding: 20px;
     }
 
-    /* Specific styles for User Details page */
+
     .user-detail-header {
         display: flex;
         align-items: center;
@@ -49,7 +49,7 @@
     }
 
     .profile-card .card-body {
-        background-color: #e9f7ef; /* Light green background for profile summary */
+        background-color: #e9f7ef; 
         border-bottom-left-radius: 8px;
         border-bottom-right-radius: 8px;
     }
@@ -288,8 +288,7 @@
     [Parameter]
     public Guid UserId { get; set; }
 
-    // Sử dụng DTO bạn đã cung cấp, nhưng tôi sẽ thêm DateOfBirth và Gender vào đây
-    // để nó khớp với các trường hiển thị ở trang /profile và có thể được hiển thị
+
     private AdminUserDetailDto? userDetail;
     private string activeTab = "info"; // Mặc định hiển thị tab "Thông tin cơ bản"
     private bool isLoading = true;

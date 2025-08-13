@@ -123,15 +123,14 @@ else
             _ticket = await Http.GetFromJsonAsync<SupportTicketDetailsDto>($"api/supporttickets/{Id}");
             if (_ticket != null)
             {
-                // Optionally update page title after ticket is loaded
-                // PageTitle = $"Chi tiết: {_ticket.Subject}"; // This can be handled by <PageTitle> directly now
+           
             }
         }
         catch (HttpRequestException httpEx)
         {
             Console.WriteLine($"Lỗi HTTP khi tải chi tiết ticket: {httpEx.Message}. StatusCode: {httpEx.StatusCode}");
-            // Navigate back or show error
-            Navigation.NavigateTo("/support/mytickets", forceLoad: true); // Chuyển hướng về trang danh sách nếu lỗi
+          
+            Navigation.NavigateTo("/support/mytickets", forceLoad: true); 
         }
         catch (Exception ex)
         {
@@ -144,7 +143,7 @@ else
     {
         if (string.IsNullOrWhiteSpace(_newResponseMessage.Message))
         {
-            // Handle validation locally if not using DataAnnotations for just a string
+         
             return;
         }
 
@@ -153,8 +152,8 @@ else
             var response = await Http.PostAsJsonAsync($"api/supporttickets/{Id}/reply", _newResponseMessage);
             if (response.IsSuccessStatusCode)
             {
-                _newResponseMessage.Message = string.Empty; // Clear input field
-                await LoadTicketDetails(); // Reload ticket to show new response
+                _newResponseMessage.Message = string.Empty; 
+                await LoadTicketDetails();
             }
             else
             {
@@ -175,8 +174,8 @@ else
         return status switch
         {
             "Mới" => "bg-primary",
-            "Đã trả lời" => "bg-warning", // Đổi từ success sang warning để dễ phân biệt với Đã xử lý
-            "Đã xử lý" => "bg-success",   // Thêm trạng thái Đã xử lý
+            "Đã trả lời" => "bg-warning", 
+            "Đã xử lý" => "bg-success",  
             "Đã đóng" => "bg-secondary",
             _ => "bg-info"
         };
@@ -195,9 +194,7 @@ else
         return new MarkupString(iconClass);
     }
 
-    // DTOs cần thiết (đảm bảo chúng khớp với API của bạn)
-    // NETZONE_Shared.DTOs.SupportTicketDetailsDto
-    // Đây là ví dụ cấu trúc, bạn cần đảm bảo nó khớp với DTO thực tế từ backend
+
     public class SupportTicketDetailsDto
     {
         public int Id { get; set; }

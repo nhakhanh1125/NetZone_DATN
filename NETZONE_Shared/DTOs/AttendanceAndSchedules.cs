@@ -28,7 +28,7 @@ namespace NETZONE_Shared.DTOs
 
         public class CreateRecurrencePatternDto
         {
-            // Không có Id vì mới tạo
+         
             public int CourseClassId { get; set; }
             public DayOfWeek DayOfWeek { get; set; }
             public TimeSpan StartTime { get; set; }

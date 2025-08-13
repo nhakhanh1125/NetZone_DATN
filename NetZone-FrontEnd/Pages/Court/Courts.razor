@@ -7,10 +7,10 @@
 <PageTitle>Chọn Loại Sân</PageTitle>
 
 <style>
-    /* Custom CSS Variables (Optional but recommended for consistency) */
+
     :root {
-        --primary-color: #007bff; /* Bootstrap primary blue */
-        --secondary-color: #6c757d; /* Bootstrap secondary grey */
+        --primary-color: #007bff;
+        --secondary-color: #6c757d; 
         --success-color: #28a745;
         --danger-color: #dc3545;
         --info-color: #17a2b8;
@@ -126,14 +126,14 @@
             border-radius: 2px;
         }
 
-    .hall-grid { /* Đổi tên class từ location-grid sang hall-grid */
+    .hall-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); /* Thẻ rộng hơn để chứa mô tả */
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
         gap: 2rem;
         margin-top: 2.5rem;
     }
 
-    .hall-card { /* Đổi tên class từ location-card sang hall-card */
+    .hall-card {
         background: linear-gradient(135deg, #f0f4f8, #e0e6ec);
         border: 1px solid var(--border-color);
         border-radius: var(--border-radius-base);
@@ -142,7 +142,7 @@
         transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
         text-align: center;
         padding: 1.5rem;
-        min-height: 180px; /* Chiều cao tối thiểu cho phép chứa mô tả */
+        min-height: 180px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -153,13 +153,13 @@
     }
 
         .hall-card::before { /* Đổi tên class */
-            content: '\f10d'; /* FontAwesome icon: quote-left for description emphasis */
+            content: '\f10d'; 
             font-family: "Font Awesome 6 Free";
             font-weight: 900;
             position: absolute;
             top: 15px;
-            left: 15px; /* Icon nằm bên trái trên */
-            font-size: 1.5rem; /* Nhỏ hơn để không quá lấn át */
+            left: 15px; 
+            font-size: 1.5rem; 
             color: rgba(0, 123, 255, 0.2);
             transition: color 0.3s ease;
         }
@@ -177,7 +177,7 @@
 
     .hall-card-content {
         position: relative;
-        z-index: 1; /* Đảm bảo nội dung nằm trên icon ::before */
+        z-index: 1; 
         width: 100%;
         display: flex;
         flex-direction: column;
@@ -261,7 +261,7 @@
         }
 
         .hall-card {
-            width: 100%; /* Full width on small screens */
+            width: 100%; 
             min-height: 150px;
             font-size: 1.1rem;
             padding: 1rem;
@@ -328,13 +328,12 @@
     private bool isLoading = true;
     private List<HallDisplayDto> halls = new(); // Sử dụng DTO mới
 
-    // Đây là DTO mới bạn cần định nghĩa trong NETZONE_Shared.DTOs/HallDisplayDto.cs
-    // Hoặc bạn có thể định nghĩa nó trực tiếp ở đây nếu chỉ dùng cho trang này
+ 
     public class HallDisplayDto
     {
-        public string Name { get; set; } = string.Empty; // Ví dụ: "Hall 1", "Hall A"
-        public string Description { get; set; } = string.Empty; // Mô tả ngắn gọn: "Bao gồm sân 1, 2, 3 với mặt sân thảm chất lượng cao."
-                                                                // Bạn có thể thêm các thuộc tính khác như ImageUrl, HallId nếu cần
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty; 
+                                                              
     }
 
     protected override async Task OnInitializedAsync()
@@ -345,18 +344,17 @@
             var courts = await Http.GetFromJsonAsync<List<Court>>("api/Courts");
             if (courts is not null)
             {
-                // Nhóm các sân theo Location (mà chúng ta coi là tên Hall)
-                // và tạo mô tả cho mỗi Hall
+              
                 halls = courts
                     .Where(c => !string.IsNullOrWhiteSpace(c.Location))
-                    .GroupBy(c => c.Location!) // Group by Hall Name (Location)
+                    .GroupBy(c => c.Location!) 
                     .Select(g => new HallDisplayDto
                         {
-                            Name = g.Key, // Tên của Hall
-                                          // Tạo mô tả tĩnh dựa trên các sân trong Hall
+                            Name = g.Key,
+                                         
                             Description = GenerateHallDescription(g.ToList())
                         })
-                    .OrderBy(h => h.Name) // Sắp xếp theo tên Hall
+                    .OrderBy(h => h.Name) 
                     .ToList();
             }
         }
@@ -376,7 +374,7 @@
         }
     }
 
-    // Phương thức mới để tạo mô tả cho mỗi Hall
+   
     private string GenerateHallDescription(List<Court> courtsInHall)
     {
         if (!courtsInHall.Any())
@@ -388,18 +386,17 @@
         var numCourts = courtNames.Count;
 
         string description = $"Bao gồm {numCourts} sân: ";
-        if (numCourts <= 3) // Nếu ít sân, liệt kê hết
+        if (numCourts <= 3) 
         {
             description += string.Join(", ", courtNames) + ".";
         }
-        else // Nếu nhiều sân, liệt kê vài sân đầu và thêm "và nhiều hơn nữa."
+        else 
         {
             description += $"{string.Join(", ", courtNames.Take(2))}, và nhiều hơn nữa.";
         }
 
-        // Bạn có thể thêm các mô tả tĩnh cụ thể cho từng Hall nếu muốn
-        // Ví dụ:
-        switch (courtsInHall.First().Location) // Giả định Location là tên Hall
+      
+        switch (courtsInHall.First().Location) 
         {
             case "Hall 1":
                 return "Sân 1: Mặt sân thảm chuyên nghiệp, ánh sáng tiêu chuẩn thi đấu.";
@@ -423,13 +420,6 @@
         NavigationManager.NavigateTo($"/court-schedule/{encoded}");
     }
 
-    // Đảm bảo Court model của bạn trong NETZONE_Shared.Models có thuộc tính Location và Name
-    // public class Court
-    // {
-    //     public int Id { get; set; }
-    //     public string Name { get; set; } // Ví dụ: "Sân 1", "Sân A"
-    //     public string Location { get; set; } // Ví dụ: "Hall 1", "Hall 2"
-    //     // ... các thuộc tính khác
-    // }
+
 }
 <Footer/>

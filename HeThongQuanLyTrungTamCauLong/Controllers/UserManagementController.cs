@@ -5,9 +5,9 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Collections.Generic;
-using Microsoft.AspNetCore.Authorization; // Cần cho [Authorize]
-using NETZONE_BackEnd.Data; // Đảm bảo đúng namespace của DbContext
-using NETZONE_Shared.Models; // Đảm bảo đúng namespace của ApplicationUser, IdentityRole<Guid>
+using Microsoft.AspNetCore.Authorization; 
+using NETZONE_BackEnd.Data; 
+using NETZONE_Shared.Models; 
 using NETZONE_Shared.DTOs;
 
 
