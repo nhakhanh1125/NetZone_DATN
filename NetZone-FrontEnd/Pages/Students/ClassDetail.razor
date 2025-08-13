@@ -198,7 +198,7 @@
                 <h4 class="lesson-list-title mb-4 text-center">
                     <i class="fas fa-calendar-check me-2"></i> Lịch trình các buổi học
                 </h4>
-            @if (!classDetails.Lessons.Any())
+                @if (!classDetails.Lessons.Any())
                 {
                     <div class="alert alert-secondary text-center shadow-sm">
                         <i class="fas fa-info-circle me-2"></i> Lớp học này chưa có lịch trình chi tiết.
@@ -207,7 +207,7 @@
                 else
                 {
                     <div class="list-group">
-                        @foreach (var lesson in classDetails.Lessons)
+                        @foreach (var lesson in classDetails.Lessons.OrderBy(l => l.ScheduleDate).ThenBy(l => l.StartTime))
                         {
                             <div class="list-group-item flex-column align-items-start mb-3 lesson-item-card shadow-sm">
                                 <div class="d-flex w-100 justify-content-between align-items-center mb-2">
