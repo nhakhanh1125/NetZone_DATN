@@ -17,7 +17,37 @@ public class LocalsController : ControllerBase
         _context = context;
         _webHostEnvironment = webHostEnvironment;
     }
+    // GET: api/Locals/NetZone
 
+    [HttpGet("{localName}")]
+    public async Task<ActionResult<LocalDetailsDto>> GetLocalDetails(string localName)
+    {
+        // Tìm Local theo tên, và nạp các ảnh liên quan bằng .Include()
+        var local = await _context.Locals
+            .Include(l => l.Images)
+        .FirstOrDefaultAsync(l => l.Name.ToLower() == localName.ToLower());
+
+        if (local == null)
+        {
+            return NotFound($"Không tìm thấy khu vực với tên '{localName}'.");
+        }
+
+        // Map từ Entity sang DTO
+        var localDetailsDto = new LocalDetailsDto
+        {
+            Id = local.Id,
+            Name = local.Name,
+            Description = local.Description,
+            Images = local.Images.Select(img => new LocalImageDto
+            {
+                Id = img.Id,
+                ImageUrl = img.ImageUrl,
+                Caption = img.Caption
+            }).ToList()
+        };
+
+        return Ok(localDetailsDto);
+    }
     // GET: api/locals
     // ĐÃ SỬA: Trả về danh sách LocalDto
     [HttpGet]
@@ -39,7 +69,7 @@ public class LocalsController : ControllerBase
 
     // GET: api/locals/5
     // ĐÃ SỬA: Trả về một LocalDto
-    [HttpGet("{id}")]
+    [HttpGet("{id:int}")]
     public async Task<ActionResult<LocalDto>> GetLocal(int id)
     {
         var local = await _context.Locals

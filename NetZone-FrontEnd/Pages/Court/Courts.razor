@@ -335,26 +335,25 @@
         public string Description { get; set; } = string.Empty; 
                                                               
     }
-
     protected override async Task OnInitializedAsync()
     {
         isLoading = true;
         try
         {
-            var courts = await Http.GetFromJsonAsync<List<Court>>("api/Courts");
-            if (courts is not null)
+            // BƯỚC 1: Gọi trực tiếp API lấy danh sách các Local
+            var locals = await Http.GetFromJsonAsync<List<Local>>("api/Locals");
+
+            if (locals is not null)
             {
-              
-                halls = courts
-                    .Where(c => !string.IsNullOrWhiteSpace(c.Location))
-                    .GroupBy(c => c.Location!) 
-                    .Select(g => new HallDisplayDto
-                        {
-                            Name = g.Key,
-                                         
-                            Description = GenerateHallDescription(g.ToList())
-                        })
-                    .OrderBy(h => h.Name) 
+                // BƯỚC 2: Chuyển đổi (map) trực tiếp từ List<Local> sang List<HallDisplayDto>
+                halls = locals
+                    .Select(local => new HallDisplayDto
+                    {
+                        Name = local.Name,
+                        // Lấy mô tả trực tiếp từ đối tượng Local, không cần tạo tự động nữa
+                        Description = local.Description ?? "Khu vực chưa có mô tả chi tiết."
+                    })
+                    .OrderBy(h => h.Name)
                     .ToList();
             }
         }
@@ -373,46 +372,7 @@
             isLoading = false;
         }
     }
-
    
-    private string GenerateHallDescription(List<Court> courtsInHall)
-    {
-        if (!courtsInHall.Any())
-        {
-            return "Hiện chưa có thông tin chi tiết về các sân.";
-        }
-
-        var courtNames = courtsInHall.Select(c => c.Name).OrderBy(n => n).ToList();
-        var numCourts = courtNames.Count;
-
-        string description = $"Bao gồm {numCourts} sân: ";
-        if (numCourts <= 3) 
-        {
-            description += string.Join(", ", courtNames) + ".";
-        }
-        else 
-        {
-            description += $"{string.Join(", ", courtNames.Take(2))}, và nhiều hơn nữa.";
-        }
-
-      
-        switch (courtsInHall.First().Location) 
-        {
-            case "Hall 1":
-                return "Sân 1: Mặt sân thảm chuyên nghiệp, ánh sáng tiêu chuẩn thi đấu.";
-            case "Hall 2":
-                return "Sân 2,3: Khu vực riêng tư, phù hợp cho tập luyện cá nhân hoặc nhóm nhỏ.";
-            case "Hall 3":
-                return "Sân 4: Sân đa năng, có thể sử dụng cho nhiều môn thể thao khác.";
-            case "Hall 4":
-                return "Sân 5: Sân mới được nâng cấp, chất lượng vượt trội.";
-            case "Hall 5":
-                return "Sân 6: Phù hợp cho các giải đấu và sự kiện lớn.";
-            default:
-                return description; // Sử dụng mô tả tự động nếu không có mô tả tĩnh
-        }
-    }
-
 
     private void NavigateToSchedule(string hallName)
     {

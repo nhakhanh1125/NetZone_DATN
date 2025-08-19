@@ -8,6 +8,24 @@ using System.Threading.Tasks;
 
 namespace NETZONE_Shared.DTOs
 {
+    // In NETZONE_Shared/DTOs/LocalDetailsDto.cs
+
+    // DTO cho một ảnh cụ thể
+    public class LocalImageDto
+    {
+        public int Id { get; set; }
+        public string ImageUrl { get; set; }
+        public string? Caption { get; set; }
+    }
+
+    // DTO cho chi tiết một khu vực, bao gồm danh sách ảnh
+    public class LocalDetailsDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string? Description { get; set; }
+        public List<LocalImageDto> Images { get; set; } = new List<LocalImageDto>();
+    }
 
     public class LocalCreateUpdateDto
     {
@@ -37,15 +55,9 @@ namespace NETZONE_Shared.DTOs
         public string Location { get; set; }
         public decimal Price { get; set; }
         public bool IsActive { get; set; }
-      
+
     }
-    public class LocalImageDto
-    {
-        public int Id { get; set; }
-        public string ImageUrl { get; set; }
-        public string? Caption { get; set; }
-        // Không có thuộc tính 'Local' ở đây để ngắt vòng lặp
-    }
+
     public class LocalDto
     {
         public int Id { get; set; }
@@ -54,4 +66,5 @@ namespace NETZONE_Shared.DTOs
         // Sử dụng danh sách LocalImageDto, không phải LocalImage
         public ICollection<LocalImageDto>? Images { get; set; }
     }
+
 }
