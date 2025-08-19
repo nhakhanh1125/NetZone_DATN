@@ -1,11 +1,10 @@
 ﻿@page "/employee/invoices"
-@attribute [Authorize(Roles = "Admin,Employee")]
+@attribute [Authorize(Roles = "Employee")]
 @inject HttpClient Http
 
 <PageTitle>Quản lý Hóa Đơn</PageTitle>
 
 <style>
-    /* CSS cho các trang Admin */
     :root {
         --primary-color: #007bff;
         --secondary-color: #6c757d;
@@ -141,10 +140,10 @@
                 <div class="col-md-3">
                     <label class="form-label">Trạng thái:</label>
                     <select class="form-select" @bind="invoiceStatus">
-                        <option value="">Đã thanh toán</option>
-                        <option value="unpaid">Chưa thanh toán</option>
-                        <option value="pending">Đang chờ</option>
-                        <option value="cancelled">Đã hủy</option>
+                        <option value="Paid">Đã thanh toán</option>
+                        <option value="Unpaid">Chưa thanh toán</option>
+                        <option value="Pending">Đang chờ</option>
+                        <option value="Cancelled">Đã hủy</option>
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -173,7 +172,6 @@
             </div>
         </div>
     </div>
-
 
     @if (invoices == null)
     {
@@ -237,7 +235,7 @@
 @code {
     private List<InvoiceDto>? invoices;
     private string period = "";
-    private string invoiceStatus = "";
+    private string invoiceStatus = "Paid"; // Thêm trạng thái mặc định
     private DateTime? startDate;
     private DateTime? endDate;
 
@@ -262,13 +260,16 @@
     {
         var queryString = new List<string>();
         queryString.Add($"type=CourtBooking"); // Thêm bộ lọc mặc định cho nhân viên
-        if (!string.IsNullOrEmpty(period))
-        {
-            queryString.Add($"period={period}");
-        }
+
+        // Thêm bộ lọc trạng thái mặc định
         if (!string.IsNullOrEmpty(invoiceStatus))
         {
             queryString.Add($"status={invoiceStatus}");
+        }
+
+        if (!string.IsNullOrEmpty(period))
+        {
+            queryString.Add($"period={period}");
         }
         if (startDate.HasValue)
         {
