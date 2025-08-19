@@ -1,14 +1,10 @@
 ﻿@page "/employee/invoices"
-@attribute [Authorize(Roles = "Employee,Admin")]
+@attribute [Authorize(Roles = "Employee")]
 @inject HttpClient Http
-@using System.Text.Json.Serialization
-@using System.Text.Json
 
-<PageTitle>Hóa Đơn Đặt Sân</PageTitle>
+<PageTitle>Quản lý Hóa Đơn</PageTitle>
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />
 <style>
-    /* CSS cho các trang Employee/Admin */
     :root {
         --primary-color: #007bff;
         --secondary-color: #6c757d;
@@ -125,12 +121,13 @@
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
     }
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />
 
 <div class="container-fluid py-4">
     <div class="page-header text-center">
         <i class="bi bi-receipt icon"></i>
-        <h3>Hóa Đơn Đặt Sân</h3>
-        <p>Tra cứu và xem chi tiết các giao dịch đặt sân đã được thực hiện.</p>
+        <h3>Quản lý Hóa Đơn Đặt Sân</h3>
+        <p>Xem và lọc các giao dịch đặt sân.</p>
     </div>
 
     <div class="card mb-4">
@@ -141,7 +138,16 @@
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-3">
-                    <label class="form-label">Khoảng thời gian:</label>
+                    <label class="form-label">Trạng thái:</label>
+                    <select class="form-select" @bind="invoiceStatus">
+                        <option value="Paid">Đã thanh toán</option>
+                        <option value="Unpaid">Chưa thanh toán</option>
+                        <option value="Pending">Đang chờ</option>
+                        <option value="Cancelled">Đã hủy</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Lọc theo thời gian:</label>
                     <select class="form-select" @bind="period">
                         <option value="">Tất cả</option>
                         <option value="day">Hôm nay</option>
@@ -158,15 +164,14 @@
                     <label class="form-label">Đến ngày:</label>
                     <InputDate class="form-control" @bind-Value="endDate" />
                 </div>
-                <div class="col-md-3 d-flex align-items-end">
-                    <button class="btn btn-primary w-100" @onclick="LoadInvoices">
+                <div class="col-12 d-flex justify-content-end">
+                    <button class="btn btn-primary" @onclick="LoadInvoices">
                         <i class="bi bi-filter me-2"></i>Lọc
                     </button>
                 </div>
             </div>
         </div>
     </div>
-
 
     @if (invoices == null)
     {
@@ -199,6 +204,7 @@
                                 <th><i class="bi bi-person-fill me-1"></i> Khách hàng</th>
                                 <th><i class="bi bi-calendar-check me-1"></i> Ngày giao dịch</th>
                                 <th><i class="bi bi-currency-dollar me-1"></i> Số tiền</th>
+                                <th><i class="bi bi-info-circle me-1"></i> Trạng thái</th>
                                 <th><i class="bi bi-justify-left me-1"></i> Mô tả</th>
                             </tr>
                         </thead>
@@ -210,6 +216,11 @@
                                     <td>@invoice.FullName</td>
                                     <td>@invoice.TransactionDate.ToShortDateString()</td>
                                     <td>@invoice.Amount.ToString("N0") VNĐ</td>
+                                    <td>
+                                        <span class="badge @GetStatusBadgeClass(invoice.Status)">
+                                            @TranslateStatus(invoice.Status)
+                                        </span>
+                                    </td>
                                     <td>@invoice.Description</td>
                                 </tr>
                             }
@@ -224,8 +235,21 @@
 @code {
     private List<InvoiceDto>? invoices;
     private string period = "";
+    private string invoiceStatus = "Paid"; // Thêm trạng thái mặc định
     private DateTime? startDate;
     private DateTime? endDate;
+
+    private class InvoiceDto
+    {
+        public int Id { get; set; }
+        public string? FullName { get; set; }
+        public string? Type { get; set; }
+        public DateTime TransactionDate { get; set; }
+        public decimal Amount { get; set; }
+        public string? Description { get; set; }
+        public string? PaymentMethod { get; set; }
+        public string? Status { get; set; }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -235,6 +259,14 @@
     private async Task LoadInvoices()
     {
         var queryString = new List<string>();
+        queryString.Add($"type=CourtBooking"); // Thêm bộ lọc mặc định cho nhân viên
+
+        // Thêm bộ lọc trạng thái mặc định
+        if (!string.IsNullOrEmpty(invoiceStatus))
+        {
+            queryString.Add($"status={invoiceStatus}");
+        }
+
         if (!string.IsNullOrEmpty(period))
         {
             queryString.Add($"period={period}");
@@ -249,15 +281,6 @@
         }
 
         var url = $"api/invoices?{string.Join("&", queryString)}";
-        // Cần thêm tham số lọc theo loại hóa đơn là "CourtBooking" cho trang này
-        if (queryString.Any())
-        {
-            url = $"{url}&type=CourtBooking";
-        }
-        else
-        {
-            url = $"{url}type=CourtBooking";
-        }
 
         try
         {
@@ -270,13 +293,27 @@
         }
     }
 
-    // Class giả định cho dữ liệu hóa đơn, bạn nên sử dụng DTO từ Shared Project
-    public class InvoiceDto
+    private string GetStatusBadgeClass(string? status)
     {
-        public int Id { get; set; }
-        public string? FullName { get; set; }
-        public DateTime TransactionDate { get; set; }
-        public decimal Amount { get; set; }
-        public string? Description { get; set; }
+        return status switch
+        {
+            "Paid" => "bg-success",
+            "Unpaid" => "bg-warning text-dark",
+            "Pending" => "bg-info text-dark",
+            "Cancelled" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string TranslateStatus(string? status)
+    {
+        return status switch
+        {
+            "Paid" => "Đã thanh toán",
+            "Unpaid" => "Chưa thanh toán",
+            "Pending" => "Đang chờ",
+            "Cancelled" => "Đã hủy",
+            _ => status ?? string.Empty
+        };
     }
 }
