@@ -1,20 +1,186 @@
 ﻿@page "/admin/support-tickets"
+@attribute [Authorize(Roles = "Admin")]
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
 @using NETZONE_Shared.DTOs
 
 <PageTitle>Quản Lý Yêu Cầu Hỗ Trợ</PageTitle>
 
+<style>
+    /* Tổng quan cho trang */
+    .support-tickets-container {
+        padding: 2rem;
+        background-color: #f8f9fa; /* Nền xám nhạt */
+        min-height: 100vh;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    /* Tiêu đề trang */
+    .header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 2.5rem;
+        text-align: center;
+        color: #0d47a1; /* Màu xanh đậm */
+    }
+
+    .header-icon {
+        font-size: 3.5rem;
+        color: #1976d2; /* Màu xanh trung bình */
+        margin-bottom: 0.5rem;
+    }
+
+    .header-title {
+        font-size: 28px; /* CẬP NHẬT: Kích thước tiêu đề được đặt là 28px */
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .header-subtitle {
+        font-size: 1rem;
+        color: #6c757d;
+        max-width: 600px;
+    }
+
+    /* Thẻ Card */
+    .card {
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        border: none;
+    }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    /* Form và các thành phần Input */
+    .form-label {
+        font-weight: 600;
+        color: #495057;
+        display: flex;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .icon-label {
+        margin-right: 8px;
+        color: #0d47a1;
+    }
+
+    .form-control, .form-select {
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        border: 1px solid #ced4da;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #1976d2;
+            box-shadow: 0 0 0 0.25rem rgba(25, 118, 210, 0.25);
+        }
+
+    /* Button */
+    .btn-primary {
+        background-color: #1976d2;
+        border-color: #1976d2;
+        font-weight: 600;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+
+        .btn-primary:hover {
+            background-color: #1565c0;
+            border-color: #1565c0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+    .filter-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Bảng dữ liệu */
+    .table {
+        margin-bottom: 0;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #e9ecef;
+        cursor: pointer;
+    }
+
+    .table thead th {
+        background-color: #e9ecef;
+        color: #343a40;
+        font-weight: 600;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .icon-table-header {
+        margin-right: 5px;
+        color: #1976d2;
+    }
+
+    /* Badge trạng thái */
+    .badge {
+        padding: 0.5em 1em;
+        border-radius: 1rem;
+        font-weight: bold;
+    }
+
+    .bg-primary {
+        background-color: #0d6efd !important;
+    }
+
+    .bg-success {
+        background-color: #198754 !important;
+    }
+
+    .bg-secondary {
+        background-color: #6c757d !important;
+    }
+
+    .bg-info {
+        background-color: #0dcaf0 !important;
+        color: #000 !important;
+    }
+
+    /* Trạng thái loading và thông báo */
+    .loading-indicator, .alert {
+        text-align: center;
+        margin-top: 2rem;
+    }
+
+        .loading-indicator p {
+            color: #6c757d;
+        }
+
+        .loading-indicator .fa-spinner {
+            color: #1976d2;
+        }
+
+    .alert {
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+</style>
+
 <div class="support-tickets-container">
     <div class="header">
         <i class="fas fa-life-ring header-icon"></i>
         <h3 class="header-title">Quản Lý Yêu Cầu Hỗ Trợ</h3>
-        <p class="header-subtitle">Xem, lọc và phản hồi các yêu cầu hỗ trợ từ người dùng hệ thống.</p>
+        <p class="header-subtitle">
+            Xem, lọc và phản hồi các yêu cầu hỗ trợ từ người dùng hệ thống.
+        </p>
     </div>
 
-    <div class="card shadow-sm filter-card">
+    <div class="card shadow-sm filter-card mb-4">
         <div class="card-body">
-            <div class="row mb-3 align-items-center g-3">
+            <div class="row g-3">
                 <div class="col-md-4 form-group">
                     <label for="search" class="form-label"><i class="fas fa-search icon-label"></i> Tìm theo tiêu đề:</label>
                     <input id="search" class="form-control" placeholder="Nhập tiêu đề..." @bind="_searchTerm" @bind:event="oninput" />
@@ -37,7 +203,7 @@
                 </div>
                 <div class="col-md-2 d-flex align-items-end">
                     <button class="btn btn-primary w-100 filter-button" @onclick="ApplyFilter">
-                        <i class="fas fa-check-circle send-icon"></i> Lọc
+                        <i class="fas fa-check-circle me-2"></i> Lọc
                     </button>
                 </div>
             </div>
@@ -54,7 +220,7 @@
     else if (_tickets == null)
     {
         <div class="loading-indicator mt-5">
-            <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
             <p class="mt-2 text-muted">Đang tải yêu cầu hỗ trợ...</p>
         </div>
     }
@@ -68,32 +234,34 @@
     else
     {
         <div class="card shadow-sm tickets-card mt-4">
-            <div class="card-body">
-                <table class="table table-hover">
-                    <thead class="table-light">
-                        <tr>
-                            <th><i class="fas fa-heading icon-table-header"></i> Tiêu đề</th>
-                            <th><i class="fas fa-tags icon-table-header"></i> Trạng thái</th>
-                            <th><i class="fas fa-calendar-alt icon-table-header"></i> Ngày tạo</th>
-                            <th><i class="fas fa-reply icon-table-header"></i> Phản hồi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var ticket in _tickets)
-                        {
-                            <tr @onclick="() => NavigateToDetails(ticket.Id)" style="cursor: pointer;">
-                                <td>@ticket.Subject</td>
-                                <td>
-                                    <span class="badge @GetStatusBadgeClass(ticket.Status)">
-                                        @ticket.Status
-                                    </span>
-                                </td>
-                                <td>@ticket.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                                <td><i class="fas fa-comment-dots me-1"></i> @ticket.ResponseCount</td>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="py-3 px-4"><i class="fas fa-heading icon-table-header"></i> Tiêu đề</th>
+                                <th class="py-3 px-4"><i class="fas fa-tags icon-table-header"></i> Trạng thái</th>
+                                <th class="py-3 px-4"><i class="fas fa-calendar-alt icon-table-header"></i> Ngày tạo</th>
+                                <th class="py-3 px-4"><i class="fas fa-reply icon-table-header"></i> Phản hồi</th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var ticket in _tickets)
+                            {
+                                <tr @onclick="() => NavigateToDetails(ticket.Id)" style="cursor: pointer;">
+                                    <td class="py-3 px-4">@ticket.Subject</td>
+                                    <td class="py-3 px-4">
+                                        <span class="badge @GetStatusBadgeClass(ticket.Status)">
+                                            @ticket.Status
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-4">@ticket.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td class="py-3 px-4"><i class="fas fa-comment-dots me-1"></i> @ticket.ResponseCount</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     }
@@ -155,132 +323,3 @@
         };
     }
 }
-<style>
-    /*
-         * Stylesheets đã được tối ưu để đồng nhất với giao diện
-         * của các trang 'Quản lý người dùng' và 'Quản lý tổng hợp'
-         */
-    .support-tickets-container {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 15px;
-        background-color: #f5f7fa; /* Màu nền đồng nhất */
-        min-height: 100vh;
-    }
-
-    .header {
-        text-align: center;
-        margin-bottom: 20px; /* Khoảng cách dưới đồng nhất */
-        color: #0d47a1;
-    }
-
-    .header-icon {
-        font-size: 2.5em; /* Kích thước icon đồng nhất */
-        color: #1976d2;
-        margin-bottom: 5px;
-    }
-
-    .header-title {
-        font-size: 1.75em; /* Kích thước tiêu đề đồng nhất */
-        font-weight: bold;
-        margin-bottom: 5px;
-    }
-
-    .header-subtitle {
-        font-size: 1em;
-        color: #616161;
-    }
-
-    .filter-card, .tickets-card {
-        width: 100%;
-        max-width: 1200px;
-        border-radius: 10px; /* Bo góc đồng nhất */
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); /* Đổ bóng đồng nhất */
-    }
-
-    .tickets-card {
-        margin-top: 20px; /* Khoảng cách với thẻ trên */
-    }
-
-    .form-group {
-        margin-bottom: 0;
-    }
-
-    .form-label {
-        font-weight: 500; /* Font weight đồng nhất */
-        color: #424242;
-        font-size: 0.9em;
-        display: flex;
-        align-items: center;
-        margin-bottom: 5px;
-    }
-
-    .icon-label {
-        margin-right: 5px;
-        color: #1976d2;
-    }
-
-    .form-control, .form-select {
-        border-radius: 6px;
-        padding: 8px 12px;
-        font-size: 0.9em;
-        border: 1px solid #ccc;
-    }
-
-        .form-control:focus, .form-select:focus {
-            border-color: #1976d2;
-            box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.25);
-        }
-
-    .filter-button {
-        padding: 8px;
-        font-size: 0.9em;
-        border-radius: 6px;
-        background-color: #1976d2;
-        border-color: #1976d2;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        transition: background-color 0.2s ease;
-    }
-
-        .filter-button:hover {
-            background-color: #1565c0;
-            border-color: #1565c0;
-        }
-
-    .send-icon {
-        margin-right: 8px;
-    }
-
-    .loading-indicator {
-        text-align: center;
-        margin-top: 50px;
-        color: #1976d2;
-    }
-
-    .icon-table-header {
-        margin-right: 5px;
-        color: #1976d2;
-    }
-
-    .table-hover tbody tr:hover {
-        background-color: #f0f4f7; /* Màu nền hover đồng nhất */
-        cursor: pointer;
-    }
-
-    .table thead th {
-        background-color: #eceff1;
-        color: #455a64;
-        font-weight: 600;
-        font-size: 0.9em;
-        padding: 0.75rem 1rem;
-    }
-
-    .badge {
-        padding: 0.5em 0.8em;
-        border-radius: 1rem;
-        font-weight: bold;
-    }
-</style>

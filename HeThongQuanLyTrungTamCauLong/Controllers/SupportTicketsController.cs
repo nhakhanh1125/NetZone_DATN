@@ -181,7 +181,7 @@ public class SupportTicketsController : ControllerBase
         _context.SupportResponses.Add(response);
         await _context.SaveChangesAsync();
 
-        // TODO: Gửi thông báo real-time đến user (nếu dùng SignalR)
+
 
         var responseDto = new SupportResponseDto
         {

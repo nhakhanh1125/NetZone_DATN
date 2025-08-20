@@ -25,7 +25,7 @@ public class ReviewsController : ControllerBase
     {
         var reviews = await _context.CourseReviews
           .Where(r => r.CourseId == courseId)
-            .Include(r => r.Student) // Nối bảng để lấy thông tin học viên
+            .Include(r => r.Student) 
             .Select(r => new ReviewDto
             {
                 Id = r.Id,

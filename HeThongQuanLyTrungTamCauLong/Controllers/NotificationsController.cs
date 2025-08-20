@@ -15,7 +15,7 @@ namespace NETZONE_BackEnd.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize] // Yêu cầu tất cả các API trong đây phải đăng nhập
+    [Authorize] 
     public class NotificationsController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -26,7 +26,21 @@ namespace NETZONE_BackEnd.API.Controllers
             _context = context;
             _userManager = userManager;
         }
+        [HttpGet("unread-count")]
+        [Authorize]
+        public async Task<IActionResult> GetUnreadNotificationCount()
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+            {
+                return Unauthorized();
+            }
 
+            var unreadCount = await _context.UserNotifications
+       .CountAsync(un => un.UserId == userId && !un.IsRead);
+
+            return Ok(unreadCount);
+        }
         // API MỚI: Lấy tất cả thông báo của người dùng hiện tại
         [HttpGet("my-notifications")]
         public async Task<ActionResult<IEnumerable<UserNotificationDto>>> GetMyNotifications()
@@ -54,21 +68,7 @@ namespace NETZONE_BackEnd.API.Controllers
             return Ok(notifications);
         }
 
-        // <<< THÊM MỚI: API LẤY SỐ LƯỢNG THÔNG BÁO CHƯA ĐỌC >>>
-        [HttpGet("unread-count")]
-        public async Task<ActionResult<int>> GetUnreadCount()
-        {
-            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!Guid.TryParse(userIdString, out var userId))
-            {
-                return Unauthorized();
-            }
 
-            var count = await _context.UserNotifications
-                .CountAsync(n => n.UserId == userId && !n.IsRead);
-
-            return Ok(count);
-        }
 
         // API MỚI: Đánh dấu một thông báo là đã đọc
         [HttpPost("mark-as-read/{userNotificationId}")]

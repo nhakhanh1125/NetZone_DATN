@@ -75,8 +75,6 @@
     private string passwordFieldType = "password";
     private bool isLoggingIn = false;
 
-    // ... (phần code behind giữ nguyên) ...
-
     private async Task HandleLogin()
     {
         isLoggingIn = true;
@@ -99,12 +97,25 @@
                     }
 
                     // Điều hướng dựa trên Role
-                    if (result.Role?.ToLower() == "student")
+                    if (result.Role?.ToLower() == "admin")
+                    {
+                        Navigation.NavigateTo("/admin/statistics");
+                    }
+                    else if (result.Role?.ToLower() == "employee")
+                    {
+                        Navigation.NavigateTo("/employee/create-customer");
+                    }
+                    else if (result.Role?.ToLower() == "student")
                     {
                         Navigation.NavigateTo("/introduce");
                     }
+                    else if (result.Role?.ToLower() == "coach")
+                    {
+                        Navigation.NavigateTo("/coach/Index");
+                    }
                     else
                     {
+                
                         Navigation.NavigateTo("/home");
                     }
                 }

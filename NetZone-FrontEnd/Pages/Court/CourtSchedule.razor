@@ -1,50 +1,73 @@
-@page "/court-schedule"
 @page "/court-schedule/{Local}"
 @using System.Globalization
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
 @using NETZONE_Shared.Models
 @using NETZONE_Shared.DTOs.UI_UX_Court
+
 @layout StudentLayout
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IJSRuntime JSRuntime
+
+@inject IConfiguration Configuration 
+
 <PageTitle>Lịch đặt sân</PageTitle>
 
 <div class="schedule-page-wrapper">
     <div class="court-details-sidebar">
-        <div class="court-images-container">
-            <div class="main-image">
-                <img src="/images/banner1.png" alt="Sân cầu lông NetZone - Ảnh chính" class="top-banner" />
-            </div>
-            <div class="thumbnail-images">
-                <img src="/images/san1.jpg" alt="Ảnh nhỏ 1" />
-                <img src="/images/san2.png" alt="Ảnh nhỏ 2" />
-                <div class="thumbnail-item-with-button">
-                    <img src="/images/san4.jpg" alt="Ảnh nhỏ 3" />
-                    <button class="view-all-button">
-                        <i class="fas fa-images"></i> Xem 5 ảnh
-                    </button>
+  @if (localDetails != null && localDetails.Images.Any())
+{
+    <div class="court-images-container">
+        <div class="main-image">
+            @* Ảnh chính là ảnh đầu tiên (index 0) *@
+            <img src="@(ServerBaseUrl + localDetails.Images.First().ImageUrl)" 
+                 alt="Sân cầu lông @localDetails.Name - Ảnh chính" 
+                 class="top-banner clickable-image" 
+                 @onclick="() => OpenImageCarousel(0)" />
+        </div>
+        <div class="thumbnail-images">
+            @* Lấy 3 ảnh tiếp theo làm thumbnail (index 1, 2, 3) *@
+            @foreach (var (image, index) in localDetails.Images.Select((img, i) => (img, i)).Skip(1).Take(3))
+            {
+                // Nếu là ảnh cuối cùng và có nhiều hơn 4 ảnh, hiển thị nút "Xem thêm"
+                if (index == 3 && localDetails.Images.Count > 4)
+                {
+                    <div class="thumbnail-item-with-button">
+                        <img src="@(ServerBaseUrl + image.ImageUrl)" 
+                             alt="Ảnh nhỏ của @localDetails.Name" 
+                             class="clickable-image" 
+                             @onclick="() => OpenImageCarousel(index)" />
+                        <button class="view-all-button" @onclick="() => OpenImageCarousel(0)">
+                            <i class="fas fa-images"></i> Xem @localDetails.Images.Count ảnh
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    <img src="@(ServerBaseUrl + image.ImageUrl)" 
+                         alt="Ảnh nhỏ của @localDetails.Name" 
+                         class="clickable-image" 
+                         @onclick="() => OpenImageCarousel(index)" />
+                }
+            }
+        </div>
+    </div>
+}
+        else
+        {
+            @* Placeholder trong khi tải hoặc nếu không có ảnh *@
+            <div class="court-images-container">
+                 <div class="main-image">
+                    <img src="/images/placeholder.png" alt="Đang tải ảnh..." class="top-banner" />
                 </div>
             </div>
-        </div>
+        }
 
         <h2 class="court-name-title">Trung tâm cầu lông NetZone</h2>
         <div class="court-address-rating">
             <span class="address">
                 <i class="fas fa-map-marker-alt"></i> 116 Nguyễn Huy Tưởng, Liên Chiểu, Đà Nẵng
             </span>
-            <div class="rating">
-                Đánh giá: <span class="rating-score">4/5</span>
-                <span class="stars">
-                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star"></i>
-                </span>
-                (<a href="#" class="review-count">1 Đánh giá</a>)
-                <span class="action-icons">
-                    <i class="far fa-heart"></i>
-                    <i class="fas fa-share-alt"></i>
-                    <i class="fas fa-bell"></i>
-                </span>
-            </div>
         </div>
 
         <div class="info-box">
@@ -102,14 +125,14 @@
                     <label for="scheduleDate">Chọn ngày:</label>
                     <input type="date" id="scheduleDate" @bind="SelectedDate" @bind:after="LoadSchedule" />
                 </div>
-                <div class="time-frame-buttons">
-                    <button class="btn btn-time-frame @(SelectedTimeRange == TimeRange.Morning ? "active" : "")" @onclick="() => LoadScheduleByTimeRange(TimeRange.Morning)">
-                        Khung sáng (06:00 - 12:30)
-                    </button>
-                    <button class="btn btn-time-frame @(SelectedTimeRange == TimeRange.Afternoon ? "active" : "")" @onclick="() => LoadScheduleByTimeRange(TimeRange.Afternoon)">
-                        Khung chiều (13:00 - 23:30)
-                    </button>
-                </div>
+           <div class="time-frame-buttons">
+    <button class="btn btn-time-frame @(SelectedTimeRange == TimeRange.Morning ? "active" : "")" @onclick="() => LoadScheduleByTimeRange(TimeRange.Morning)">
+        Khung sáng (06:00 - 14:00)
+    </button>
+    <button class="btn btn-time-frame @(SelectedTimeRange == TimeRange.Afternoon ? "active" : "")" @onclick="() => LoadScheduleByTimeRange(TimeRange.Afternoon)">
+        Khung chiều (14:30 - 22:30)
+    </button>
+</div>
             </div>
         </div>
 
@@ -190,20 +213,49 @@
         }
     </div>
 </div>
+
  <NotificationModal 
     IsVisible="showLoginNotification" 
     Title="Yêu Cầu Đăng Nhập" 
     Message="@notificationMessage" 
     OnClose="CloseNotificationModal" />
+
+@if (showImageCarouselModal && localDetails != null && localDetails.Images.Any())
+{
+    <div class="image-carousel-modal" @onclick="CloseImageCarousel">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <h4>
+                    @(currentImageIndex + 1) / @localDetails.Images.Count: @localDetails.Name
+                </h4>
+                <button type="button" class="close-button" @onclick="CloseImageCarousel">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <button class="nav-button prev" @onclick="ShowPreviousImage">&#10094;</button>
+                
+                <div class="modal-image-container">
+                    <img class="modal-main-image" 
+                         src="@(ServerBaseUrl + localDetails.Images[currentImageIndex].ImageUrl)" 
+                         alt="Ảnh @(currentImageIndex + 1) của @localDetails.Name" />
+                </div>
+
+                <button class="nav-button next" @onclick="ShowNextImage">&#10095;</button>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     [Parameter]
     public string? Local { get; set; } // Tham số route để lọc theo Location
-
+    private LocalDetailsDto? localDetails;
     private DailyCourtScheduleDto? dailySchedule;
     private DateTime SelectedDate { get; set; } = DateTime.Today;
     private bool isLoading = true;
     private List<string> TimeHeaders = new();
-
+    private string ServerBaseUrl { get; set; }
     private enum TimeRange { Morning, Afternoon }
     private TimeRange SelectedTimeRange { get; set; } = TimeRange.Morning;
 
@@ -217,14 +269,78 @@
         public int SpanCount { get; set; } = 1;
         public string? Title { get; set; }
     }
+// BIẾN QUẢN LÝ MODAL
+private bool showImageCarouselModal = false;
+private int currentImageIndex = 0;
 
-    protected override async Task OnInitializedAsync()
+// HÀM MỞ MODAL TẠI ẢNH ĐƯỢC CHỌN
+private void OpenImageCarousel(int index)
+{
+    currentImageIndex = index; // Đặt ảnh được chọn làm ảnh hiện tại
+    showImageCarouselModal = true;
+}
+
+// HÀM ĐÓNG MODAL
+private void CloseImageCarousel()
+{
+    showImageCarouselModal = false;
+}
+
+// HÀM CHUYỂN TỚI ẢNH TIẾP THEO (CÓ QUAY VÒNG)
+private void ShowNextImage()
+{
+    if (localDetails != null && localDetails.Images.Any())
     {
+
         isLoading = true;
 
         SelectedDate = DateTime.Today;
         await LoadScheduleByTimeRange(SelectedTimeRange);
         isLoading = false;
+
+        currentImageIndex = (currentImageIndex + 1) % localDetails.Images.Count;
+    }
+}
+
+// HÀM QUAY LẠI ẢNH TRƯỚC (CÓ QUAY VÒNG)
+private void ShowPreviousImage()
+{
+    if (localDetails != null && localDetails.Images.Any())
+    {
+        currentImageIndex = (currentImageIndex - 1 + localDetails.Images.Count) % localDetails.Images.Count;
+    }
+}
+protected override async Task OnInitializedAsync()
+{
+    isLoading = true;
+    SelectedDate = DateTime.Today;
+     ServerBaseUrl = Configuration.GetValue<string>("ApiSettings:BaseUrl");
+    // Tạo hai tác vụ để chạy song song
+    var loadScheduleTask = LoadScheduleByTimeRange(SelectedTimeRange);
+    var loadLocalDetailsTask = LoadLocalDetails();
+
+    // Chờ cho cả hai tác vụ hoàn thành
+    await Task.WhenAll(loadScheduleTask, loadLocalDetailsTask);
+
+    isLoading = false;
+}
+     private async Task LoadLocalDetails()
+    {
+        if (string.IsNullOrWhiteSpace(Local))
+        {
+            return; // Không có tên khu vực thì không cần tải
+        }
+
+        try
+        {
+            localDetails = await Http.GetFromJsonAsync<LocalDetailsDto>($"api/Locals/{Uri.EscapeDataString(Local)}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải thông tin khu vực: {ex.Message}");
+            // Bạn có thể xử lý lỗi ở đây, ví dụ hiển thị thông báo
+        }
+
     }
 
     private async Task LoadSchedule()
@@ -257,7 +373,9 @@
         catch (HttpRequestException httpEx)
         {
             Console.WriteLine($"Lỗi HTTP khi tải lịch đặt sân: {httpEx.Message}");
+
             dailySchedule = null;
+
         }
         catch (Exception ex)
         {
@@ -278,7 +396,9 @@
         {
             var court = new CourtScheduleDto { CourtId = i, CourtName = $"Sân {i}", Schedule = new List<TimeSlotStatus>() };
 
+
             for (int h = 6; h < 24; h++)
+
             {
                 // Slot X:00 - X:30
                 court.Schedule.Add(new TimeSlotStatus
@@ -296,6 +416,17 @@
                         EndTime = TimeSpan.FromHours(h + 1),
                         Status = (h == 8 || h == 15) ? "Booked" : (h == 10 && i == 1) ? "Locked" : "Empty"
                     });
+
+             
+                if (h < 23) 
+                {
+                    court.Schedule.Add(new TimeSlotStatus
+                        {
+                            StartTime = TimeSpan.FromHours(h).Add(TimeSpan.FromMinutes(30)),
+                            EndTime = TimeSpan.FromHours(h + 1),
+                            Status = (h == 8 || h == 15) ? "Booked" : (h == 10 && i == 1) ? "Locked" : "Empty"
+                        });
+
                 }
             }
             mock.Courts.Add(court);
@@ -339,10 +470,9 @@
                     span++;
                     mergeEndTime = slots[j].EndTime;
                     j++;
+
                     if (j < slots.Count) { mergeStartTime = slots[j].StartTime; }
                 }
-
-
                 // Simplified merging: Assume consecutive locked slots
                 int consecutiveLockedCount = 0;
                 int k = list.Count; // Start checking from the current end of list
@@ -515,6 +645,7 @@
             _ => ""
         };
     }
+
    
     private decimal GetTotalPrice()
     {
@@ -526,50 +657,57 @@
         }
         return 0;
     }
+
     private void GenerateTimeHeaders(TimeRange range)
+{
+    TimeHeaders.Clear();
+    TimeSpan startTime;
+    TimeSpan endTime;
+
+    if (range == TimeRange.Morning)
     {
-        TimeHeaders.Clear();
-        TimeSpan startTime;
-        TimeSpan endTime;
-
-        if (range == TimeRange.Morning)
-        {
-            startTime = TimeSpan.FromHours(6);
-            // End time needs to include 12:30. The loop condition should go up to 12.5 hours.
-            endTime = TimeSpan.FromHours(12).Add(TimeSpan.FromMinutes(30));
-        }
-        else // Afternoon
-        {
-            startTime = TimeSpan.FromHours(13);
-            endTime = TimeSpan.FromHours(23).Add(TimeSpan.FromMinutes(30));
-        }
-
-        // Loop through 30-minute intervals
-        for (TimeSpan time = startTime; time <= endTime; time = time.Add(TimeSpan.FromMinutes(30)))
-        {
-            TimeHeaders.Add(time.ToString(@"hh\:mm"));
-        }
+        // Khung sáng: 8.5 tiếng, từ 06:00 đến 14:00 (bao gồm cả 14:00)
+        startTime = TimeSpan.FromHours(6);
+        endTime = TimeSpan.FromHours(14);
+    }
+    else // Afternoon
+    {
+        // Khung chiều: 8.5 tiếng, từ 14:30 đến 22:30 (bao gồm cả 22:30)
+        startTime = TimeSpan.FromHours(14).Add(TimeSpan.FromMinutes(30));
+        endTime = TimeSpan.FromHours(22).Add(TimeSpan.FromMinutes(30));
     }
 
-    private bool IsSlotInSelectedRange(TimeSlotStatus slot)
+    // Vòng lặp này sẽ tạo ra chính xác 17 cột giờ cho mỗi khung
+    for (TimeSpan time = startTime; time <= endTime; time = time.Add(TimeSpan.FromMinutes(30)))
     {
-        TimeSpan rangeStartTime;
-        TimeSpan rangeEndTime;
-
-        if (SelectedTimeRange == TimeRange.Morning)
-        {
-            rangeStartTime = TimeSpan.FromHours(6);
-            rangeEndTime = TimeSpan.FromHours(12).Add(TimeSpan.FromMinutes(30));
-        }
-        else // Afternoon
-        {
-            rangeStartTime = TimeSpan.FromHours(13);
-            rangeEndTime = TimeSpan.FromHours(23).Add(TimeSpan.FromMinutes(30));
-        }
-
-
-        return slot.StartTime >= rangeStartTime && slot.StartTime <= rangeEndTime;
+        TimeHeaders.Add(time.ToString(@"hh\:mm"));
     }
+}private bool IsSlotInSelectedRange(TimeSlotStatus slot)
+{
+    TimeSpan rangeStartTime;
+    TimeSpan rangeEndTime;
+
+if (SelectedTimeRange == TimeRange.Morning)
+    {
+        // Khung sáng: 8.5 tiếng, từ 06:00 đến 14:00
+        rangeStartTime = TimeSpan.FromHours(6);
+        rangeEndTime = TimeSpan.FromHours(14);
+    }
+    
+
+    // Sau khi đã xác định được rangeStartTime và rangeEndTime, ta thực hiện lọc
+    return slot.StartTime >= rangeStartTime && slot.StartTime <= rangeEndTime;
+    }
+    else // Afternoon
+    {
+        // Khung chiều: 8.5 tiếng, từ 14:30 đến 22:30
+        rangeStartTime = TimeSpan.FromHours(14).Add(TimeSpan.FromMinutes(30));
+        rangeEndTime = TimeSpan.FromHours(22).Add(TimeSpan.FromMinutes(30));
+    }
+
+    // Chỉ hiển thị các slot có thời gian bắt đầu nằm trong khoảng đã chọn
+    return slot.StartTime >= rangeStartTime && slot.StartTime <= rangeEndTime;
+}
 
     private bool showLoginNotification = false;
     private string notificationMessage = "";
@@ -583,22 +721,140 @@
         => $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
 }
 
-<style>
+<style>/* Thêm class này để cho người dùng biết ảnh có thể click */
+/* Thêm class này để cho người dùng biết ảnh có thể click */
+.clickable-image {
+    cursor: pointer;
+}
+
+/* Modal Trình chiếu Ảnh */
+.image-carousel-modal {
+    position: fixed;
+    z-index: 1050;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden; /* Ngăn cuộn trang chính */
+    background-color: rgba(255, 255, 255, 0.7); /* Trắng mờ nhẹ */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.image-carousel-modal .modal-content {
+    background-color: rgba(255, 255, 255, 0.95); /* Khung modal nền trắng */
+    color: #000; /* Chữ đen */
+    width: 90%;
+    max-width: 1200px;
+    height: 90vh;
+    border-radius: 8px;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+}
+
+.image-carousel-modal .modal-header {
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #ccc;
+}
+
+.image-carousel-modal .modal-header h4 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 400;
+    color: #000;
+}
+
+.image-carousel-modal .close-button {
+    color: #000;
+    font-size: 35px;
+    font-weight: bold;
+    border: none;
+    background: none;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.image-carousel-modal .close-button:hover {
+    color: #555;
+}
+
+.image-carousel-modal .modal-body {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px;
+    position: relative;
+    overflow: hidden;
+}
+
+.image-carousel-modal .modal-image-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Ảnh ép vào khung cố định */
+.image-carousel-modal .modal-main-image {
+    width: 800px;   /* chiều ngang cố định */
+    height: 500px;  /* chiều cao cố định */
+    object-fit: cover; /* ép ảnh vừa khung */
+    border-radius: 4px;
+    display: block;
+}
+
+.image-carousel-modal .nav-button {
+    cursor: pointer;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 16px;
+    color: #000; /* Mũi tên đen */
+    font-weight: bold;
+    font-size: 20px;
+    transition: 0.3s ease;
+    border-radius: 3px;
+    user-select: none;
+    background-color: rgba(255,255,255,0.6);
+    border: none;
+}
+
+.image-carousel-modal .nav-button.prev {
+    left: 10px;
+}
+
+.image-carousel-modal .nav-button.next {
+    right: 10px;
+}
+
+.image-carousel-modal .nav-button:hover {
+    background-color: rgba(200,200,200,0.9);
+}
+
     :root {
-        --primary-color: #007bff;
+
+        --primary-color: #007bff; 
         --primary-hover-color: #0056b3;
-        --secondary-color: #6c757d;
+        --secondary-color: #6c757d; 
         --background-light: #e0f7fa;
-        --background-paper: #ffffff;
-        --border-color: #e9ecef;
-        --text-dark: #343a40;
-        --text-medium: #495057;
-        --text-light: #6c757d;
+        --background-paper: #ffffff; 
+        --border-color: #e9ecef; 
+        --text-dark: #343a40; 
+        --text-medium: #495057; 
+        --text-light: #6c757d; 
         --star-color: #ffc107;
-        --slot-empty: #e0f7fa;
-        --slot-booked: #dc3545;
-        --slot-locked: #ced4da;
-        --slot-selected: var(--primary-color);
+        --slot-empty: #e0f7fa; 
+        --slot-booked: #dc3545; 
+        --slot-locked: #ced4da; 
+        --slot-selected: var(--primary-color); 
+
     }
 
     body {

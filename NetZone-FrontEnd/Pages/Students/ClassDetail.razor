@@ -4,6 +4,7 @@
 @using NETZONE_Shared.DTOs
 @inject HttpClient Http
 @inject NavigationManager Navigation
+@inject IConfiguration Configuration
 <PageTitle>Chi tiết lớp học</PageTitle>
 
 <style>
@@ -59,14 +60,27 @@
         overflow: hidden;
     }
 
-    .course-image {
+    /* === CẬP NHẬT: Container và ảnh hiển thị đầy đủ === */
+    .course-image-container {
+        height: 250px; /* Chiều cao cố định cho container ảnh */
         width: 100%;
-        height: auto;
-        object-fit: contain;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background-color: #f0f8ff;
+        border-radius: 15px 0 0 15px; /* Bo góc chỉ ở bên trái */
+    }
+
+    .course-image {
+        padding-left: 20px;
+        width: 100%; /* Đảm bảo ảnh không vượt quá chiều rộng của container */
+        height: 100%; /* Đảm bảo ảnh không vượt quá chiều cao của container */
+        object-fit: fill;
         display: block;
     }
 
+    /* === Coach Avatar === */
     .coach-avatar {
         border: 3px solid #b2ebf2;
     }
@@ -143,14 +157,15 @@
                     </ol>
                 </nav>
 
-                <!-- === Course Info Card === -->
                 <div class="card course-details-card shadow-lg mb-5">
                     <div class="row g-0">
-                        <div class="col-md-5 d-flex align-items-center justify-content-center p-3">
-                            <img src="@(string.IsNullOrEmpty(classDetails.CourseImageUrl)
-                                                                 ? "https://placehold.co/600x400/b2ebf2/006064?text=Lớp+học"
-                                                                 : classDetails.CourseImageUrl)"
-                             class="course-image rounded" alt="Hình khóa học">
+                        <div class="col-md-5 d-flex align-items-center justify-content-center">
+                            <div class="course-image-container">
+                                <img src="@(string.IsNullOrEmpty(classDetails.CourseImageUrl)
+                                                                                     ? "https://placehold.co/600x400/b2ebf2/006064?text=Lớp+học"
+                                                                                     : classDetails.CourseImageUrl)"
+                                 class="course-image" alt="Hình khóa học">
+                        </div>
                     </div>
                     <div class="col-md-7">
                         <div class="card-body p-4 text-center">
@@ -160,9 +175,9 @@
                             <hr>
                             <div class="d-flex align-items-center mb-3 justify-content-center">
                                 <img src="@(string.IsNullOrEmpty(classDetails.CoachAvatarUrl)
-                                                                             ? "https://placehold.co/100/b2ebf2/006064?text=HLV"
-                                                                             : classDetails.CoachAvatarUrl)"
-                                     class="rounded-circle me-3 coach-avatar" width="60" height="60" alt="Ảnh HLV">
+                                                  ? "https://placehold.co/100/b2ebf2/006064?text=HLV"
+                                                  : $"{apiBaseUrl}{classDetails.CoachAvatarUrl}")"
+                                     class="rounded-circle me-3 coach-avatar" style="width: 60px; height: 60px; object-fit: cover;" alt="Ảnh HLV">
                                 <div class="text-start">
                                     <strong class="text-secondary">Huấn luyện viên:</strong>
                                     <p class="mb-0 fw-bold text-dark">@classDetails.CoachName</p>
@@ -177,12 +192,13 @@
                     </div>
                 </div>
             </div>
+        </div>
 
-                <!-- === Lessons List === -->
+            <div class="col-lg-10">
                 <h4 class="lesson-list-title mb-4 text-center">
                     <i class="fas fa-calendar-check me-2"></i> Lịch trình các buổi học
                 </h4>
-            @if (!classDetails.Lessons.Any())
+                @if (!classDetails.Lessons.Any())
                 {
                     <div class="alert alert-secondary text-center shadow-sm">
                         <i class="fas fa-info-circle me-2"></i> Lớp học này chưa có lịch trình chi tiết.
@@ -191,7 +207,7 @@
                 else
                 {
                     <div class="list-group">
-                        @foreach (var lesson in classDetails.Lessons)
+                        @foreach (var lesson in classDetails.Lessons.OrderBy(l => l.ScheduleDate).ThenBy(l => l.StartTime))
                         {
                             <div class="list-group-item flex-column align-items-start mb-3 lesson-item-card shadow-sm">
                                 <div class="d-flex w-100 justify-content-between align-items-center mb-2">
@@ -230,9 +246,10 @@
     private CourseClassDetailsDto? classDetails;
     private bool isLoading = true;
     private string? errorMessage;
-
+    private string? apiBaseUrl;
     protected override async Task OnInitializedAsync()
     {
+        apiBaseUrl = Configuration["ApiSettings:BaseUrl"];
         try
         {
             var apiUrl = $"api/CourseClasses/details/{ClassId}";
@@ -283,3 +300,4 @@
         };
     }
 }
+<Footer />

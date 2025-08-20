@@ -1,4 +1,6 @@
-﻿@page "/course"
+﻿
+
+@page "/course"
 @attribute [Authorize(Roles = "Admin")]
 
 <div class="container-fluid py-4">
@@ -23,7 +25,12 @@
                 </div>
                 <div class="col-md-6">
                     <label for="courseLevel" class="form-label d-flex align-items-center"><i class="bi bi-graph-up-arrow me-2" style="color: #0D47A1; font-size: 1.25rem;"></i> Cấp độ</label>
-                    <input id="courseLevel" class="form-control" placeholder="Ví dụ: Beginner, Intermediate" @bind="newCourse.Level" />
+                    <select id="courseLevel" class="form-select" @bind="newCourse.Level">
+                        <option value="">-- Chọn cấp độ --</option>
+                        <option value="Beginner">Beginner</option>
+                        <option value="Intermediate">Intermediate</option>
+                        <option value="Advanced">Advanced</option>
+                    </select>
                 </div>
                 <div class="col-12">
                     <label for="courseDescription" class="form-label d-flex align-items-center"><i class="bi bi-text-left me-2" style="color: #0D47A1; font-size: 1.25rem;"></i> Mô tả</label>
@@ -50,7 +57,6 @@
                         }
                     </select>
                 </div>
-
                 <div class="col-12">
                     <label class="form-label d-flex align-items-center"><i class="bi bi-image me-2" style="color: #0D47A1; font-size: 1.25rem;"></i> Ảnh khóa học</label>
                     <div class="d-flex flex-column flex-md-row align-items-md-center">
@@ -58,11 +64,10 @@
                             <i class="bi bi-upload me-1"></i> <span>Tải lên ảnh</span>
                         </label>
                         <InputFile id="imageUploadButton" OnChange="HandleImageUpload" accept="image/*" class="d-none" />
-
                         @if (!string.IsNullOrEmpty(newCourse.ImageUrl))
                         {
-                            <div class="image-preview border rounded p-2">
-                                <img src="@newCourse.ImageUrl" alt="Ảnh khóa học" class="img-fluid" />
+                            <div class="image-preview border rounded p-2" style="width: 150px; height: 100px; overflow: hidden; display: flex; justify-content: center; align-items: center;">
+                                <img src="@newCourse.ImageUrl" alt="Ảnh khóa học" style="max-width: 100%; max-height: 100%; object-fit: contain;" />
                             </div>
                         }
                     </div>
@@ -95,24 +100,24 @@
     </div>
 
     <div class="card shadow-sm">
-        <div class="card-header bg-secondary text-white d-flex align-items-center">
+        <div class="card-header bg-primary text-white d-flex align-items-center">
             <i class="bi bi-list-ul me-2"></i>
             <h5 class="mb-0">Danh sách khóa học</h5>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
-                    <thead class="table-primary">
+                    <thead class="table-light">
                         <tr>
-                            <th></th>
-                            <th><i class="bi bi-image me-1"></i> Ảnh</th>
-                            <th><i class="bi bi-card-heading me-1"></i> Tên</th>
-                            <th><i class="bi bi-tags me-1"></i> Danh mục</th>
-                            <th><i class="bi bi-currency-dollar me-1"></i> Giá</th>
-                            <th><i class="bi bi-clock me-1"></i> Thời gian</th>
-                            <th><i class="bi bi-graph-up-arrow me-1"></i> Cấp độ</th>
-                            <th><i class="bi bi-check-circle me-1"></i> Trạng thái</th>
-                            <th class="text-center">Hành động</th>
+                            <th><i class="bi bi-key-fill me-1" style="color: #0D47A1;"></i> ID</th>
+                            <th><i class="bi bi-image me-1" style="color: #0D47A1;"></i> Ảnh</th>
+                            <th><i class="bi bi-card-heading me-1" style="color: #0D47A1;"></i> Tên</th>
+                            <th><i class="bi bi-tags me-1" style="color: #0D47A1;"></i> Danh mục</th>
+                            <th><i class="bi bi-currency-dollar me-1" style="color: #0D47A1;"></i> Giá</th>
+                            <th><i class="bi bi-clock me-1" style="color: #0D47A1;"></i> Thời gian</th>
+                            <th><i class="bi bi-graph-up-arrow me-1" style="color: #0D47A1;"></i> Cấp độ</th>
+                            <th><i class="bi bi-check-circle me-1" style="color: #0D47A1;"></i> Trạng thái</th>
+                            <th class="text-center"><i class="bi bi-tools me-1" style="color: #0D47A1;"></i> Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -133,7 +138,7 @@
                                     <td>
                                         @if (!string.IsNullOrEmpty(c.ImageUrl))
                                         {
-                                            <div class="image-thumb">
+                                            <div class="image-thumbnail">
                                                 <img src="@c.ImageUrl" alt="Ảnh @c.Name" />
                                             </div>
                                         }
@@ -151,13 +156,13 @@
                                     <td class="text-center">
                                         <div class="d-flex justify-content-center">
                                             <button class="btn btn-sm btn-warning me-2" @onclick="() => EditCourse(c)" data-bs-toggle="tooltip" data-bs-placement="top" title="Sửa">
-                                                <i class="bi bi-pencil-square"></i>
+                                                <i class="bi bi-pencil-square">Sửa</i>
                                             </button>
                                             <button class="btn btn-sm btn-danger me-2" @onclick="() => DeleteCourse(c.Id)" data-bs-toggle="tooltip" data-bs-placement="top" title="Xóa">
-                                                <i class="bi bi-trash3"></i>
+                                                <i class="bi bi-trash3">Xóa</i>
                                             </button>
                                             <button class="btn btn-sm btn-info text-white" @onclick="() => ShowReviews(c)" data-bs-toggle="tooltip" data-bs-placement="top" title="Xem đánh giá">
-                                                <i class="bi bi-chat-left-text"></i>
+                                                <i class="bi bi-chat-left-text"> Xem đánh giá</i>
                                             </button>
                                         </div>
                                     </td>
@@ -170,7 +175,84 @@
         </div>
     </div>
 </div>
+@if (isReviewModalVisible)
+{
+    <div class="modal fade show" tabindex="-1" style="display: block;" role="dialog">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-chat-left-text-fill me-2"></i>
+                        Đánh giá cho khóa học: @(selectedCourseForReviews?.Name ?? "...")
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CloseReviewModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (isLoadingReviews)
+                    {
+                        <div class="text-center p-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Đang tải...</span>
+                            </div>
+                            <p class="mt-2">Đang tải đánh giá...</p>
+                        </div>
+                    }
+                    else if (currentReviews != null && currentReviews.Any())
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var review in currentReviews)
+                            {
+                                <li class="list-group-item px-0">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0 me-3">
+                                            @if (!string.IsNullOrEmpty(review.StudentAvatarUrl))
+                                            {
+                                                <img src="@(ApiBaseUrl + review.StudentAvatarUrl)" class="rounded-circle" width="50" height="50" alt="@review.StudentName" style="object-fit: cover;" />
+                                            }
+                                            else
+                                            {
+                                                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                                    <i class="bi bi-person-fill fs-4"></i>
+                                                </div>
+                                            }
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex w-100 justify-content-between">
+                                                <h6 class="mb-1">@review.StudentName</h6>
+                                                <small class="text-muted">@review.CreatedAt.ToString("dd/MM/yyyy")</small>
+                                            </div>
+                                            <p class="mb-1">@review.Comment</p>
+                                            <small class="text-warning">
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    <i class="bi @(i <= review.Rating ? "bi-star-fill" : "bi-star")"></i>
+                                                }
+                                            </small>
+                                        </div>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <div class="text-center p-4">
+                            <i class="bi bi-emoji-frown fs-2 text-muted"></i>
+                            <p class="mt-2">Chưa có đánh giá nào cho khóa học này.</p>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseReviewModal">
+                        <i class="bi bi-x-lg me-1"></i> Đóng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
+    <div class="modal-backdrop fade show"></div>
+}
 <style>
     .page-title {
         font-size: 2.5rem;
@@ -181,7 +263,6 @@
         font-weight: 600;
     }
 
-    /* CSS cho phần chọn ảnh đã được chỉnh sửa */
     .upload-btn {
         width: 180px;
         text-align: center;
@@ -197,7 +278,7 @@
         align-items: center;
         justify-content: center;
         overflow: hidden;
-        margin-top: 10px; /* Thêm khoảng cách phía trên */
+        margin-top: 10px;
     }
 
         .image-preview img {
@@ -206,22 +287,17 @@
             object-fit: contain;
         }
 
-    .image-thumb {
-        width: 60px;
-        height: 40px;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+    .image-thumbnail {
+        /* Wrapper div for the image in the table, no special styles needed. */
     }
 
-        .image-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            background-color: #f8f9fa;
+        .image-thumbnail img {
+            width: 100px;
+            height: 70px;
+            object-fit: fill;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            vertical-align: middle;
         }
 
     .btn-sm {
@@ -237,5 +313,3 @@
             box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
         }
 </style>
-
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />

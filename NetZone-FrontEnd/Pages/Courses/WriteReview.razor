@@ -2,51 +2,90 @@
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
 
-<h3>Viết đánh giá cho khóa học</h3>
+<div class="review-page-wrapper">
+    <div class="review-container">
 
-@if (courseName != null)
-{
-    <h4>Khóa học: @courseName</h4>
-}
+        @if (isLoadingCourse)
+        {
+            <div class="status-state">
+                <i class="fas fa-sync-alt fa-spin"></i>
+                <h4>Đang tải thông tin khóa học...</h4>
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(initialErrorMessage))
+        {
+            <div class="status-state">
+                <i class="fas fa-exclamation-triangle text-danger"></i>
+                <h4>Đã xảy ra lỗi</h4>
+                <p class="text-muted">@initialErrorMessage</p>
+                <button class="btn btn-secondary mt-3" @onclick='() => NavigationManager.NavigateTo("/my-classes")'>Quay lại Khóa học </button>
+            </div>
+        }
+        else
+        {
+            <div class="review-header">
+                <h4><i class="fas fa-star-half-alt me-2"></i> Viết đánh giá</h4>
+                <p>Khóa học: <strong>@courseName</strong></p>
+            </div>
 
-@if (isSubmitting)
-{
-    <p><em>Đang gửi đánh giá...</em></p>
-}
-else if (!string.IsNullOrEmpty(errorMessage))
-{
-    <div class="alert alert-danger">@errorMessage</div>
-}
-else if (!string.IsNullOrEmpty(successMessage))
-{
-    <div class="alert alert-success">@successMessage</div>
-}
-else
-{
-    <EditForm Model="@reviewModel" OnValidSubmit="HandleSubmitReview">
-        <DataAnnotationsValidator />
-        <ValidationSummary />
-
-        <div class="form-group mb-3">
-            <label>Xếp hạng:</label>
-            <div>
-                @for (int i = 1; i <= 5; i++)
+            <div class="review-body">
+                @if (isSubmitting)
                 {
-                    int star = i;
-                    <span @onclick="() => reviewModel.Rating = star" style="cursor:pointer; font-size: 2em; color: @(star <= reviewModel.Rating ? "gold" : "lightgray");">★</span>
+                    <div class="status-state">
+                        <i class="fas fa-paper-plane fa-beat"></i>
+                        <h4>Đang gửi đánh giá của bạn...</h4>
+                    </div>
+                }
+                else if (!string.IsNullOrEmpty(successMessage))
+                {
+                    <div class="status-state">
+                        <i class="fas fa-check-circle text-success"></i>
+                        <h4>Gửi thành công!</h4>
+                        <p class="text-muted">@successMessage Cảm ơn bạn đã đóng góp.</p>
+                        <button class="btn btn-primary mt-3" @onclick='() => NavigationManager.NavigateTo("/my-classes")'>Xem lại khóa học</button>
+                    </div>
+                }
+                else
+                {
+                    <EditForm Model="@reviewModel" OnValidSubmit="HandleSubmitReview">
+                        <DataAnnotationsValidator />
+
+                        @if (!string.IsNullOrEmpty(errorMessage))
+                        {
+                            <div class="alert alert-danger">@errorMessage</div>
+                        }
+                        
+                        <ValidationSummary class="mb-3" />
+
+                        <div class="form-group mb-4">
+                            <label class="form-label">Bạn đánh giá khóa học này bao nhiêu sao?</label>
+                            <div class="rating-stars">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    int star = i;
+                                    <span @onclick="() => HandleStarClick(star)"
+                                          class="star-icon @(star <= reviewModel.Rating ? "filled" : "")"
+                                          title="@($"{star} sao")">
+                                        ★
+                                    </span>
+                                }
+                            </div>
+                            <InputNumber @bind-Value="reviewModel.Rating" style="display:none;" />
+                        </div>
+
+                        <div class="form-group mb-4">
+                            <label for="comment-textarea" class="form-label">Chia sẻ trải nghiệm của bạn:</label>
+                            <InputTextArea id="comment-textarea" @bind-Value="reviewModel.Comment" class="form-control" rows="6" placeholder="Nội dung khóa học có hữu ích không? Giảng viên dạy có dễ hiểu không?..." />
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100">Gửi đánh giá</button>
+                    </EditForm>
                 }
             </div>
-            <InputNumber @bind-Value="reviewModel.Rating" style="display:none;" />
-        </div>
+        }
+    </div>
+</div>
 
-        <div class="form-group mb-3">
-            <label>Bình luận của bạn:</label>
-            <InputTextArea @bind-Value="reviewModel.Comment" class="form-control" rows="5" />
-        </div>
-
-        <button type="submit" class="btn btn-primary">Gửi đánh giá</button>
-    </EditForm>
-}
 
 @code {
     [Parameter]
@@ -54,14 +93,17 @@ else
 
     private CourseReviewCreateDto reviewModel = new();
     private string? courseName;
+    
+    private bool isLoadingCourse = true;
     private bool isSubmitting = false;
+
+    private string? initialErrorMessage;
     private string? errorMessage;
     private string? successMessage;
 
     protected override async Task OnInitializedAsync()
     {
         reviewModel.CourseId = CourseId;
-        // Lấy tên khóa học để hiển thị
         try
         {
             var course = await Http.GetFromJsonAsync<CourseDto>($"api/Courses/{CourseId}");
@@ -69,30 +111,47 @@ else
             {
                 courseName = course.Name;
             }
+            else
+            {
+                initialErrorMessage = "Không tìm thấy khóa học.";
+            }
         }
         catch (Exception)
         {
-            errorMessage = "Không thể tải thông tin khóa học.";
+            initialErrorMessage = "Không thể tải thông tin khóa học. Vui lòng thử lại.";
         }
+        finally
+        {
+            isLoadingCourse = false;
+        }
+    }
+    
+    private void HandleStarClick(int star)
+    {
+        reviewModel.Rating = star;
+        errorMessage = null; // Xóa thông báo lỗi khi người dùng tương tác
     }
 
     private async Task HandleSubmitReview()
     {
+        // Yêu cầu người dùng phải chọn ít nhất 1 sao
+        if (reviewModel.Rating == 0)
+        {
+            errorMessage = "Vui lòng chọn số sao để xếp hạng.";
+            return;
+        }
+
         isSubmitting = true;
         errorMessage = null;
         successMessage = null;
 
         try
         {
-            // API endpoint này đã tồn tại trong CourseAndClassController.cs của bạn
             var response = await Http.PostAsJsonAsync("api/courses/PostReview", reviewModel);
 
             if (response.IsSuccessStatusCode)
             {
-                successMessage = "Gửi đánh giá thành công! Cảm ơn bạn.";
-                // Tùy chọn: Chuyển hướng người dùng sau khi thành công
-                // await Task.Delay(2000);
-                // NavigationManager.NavigateTo($"/courses/details/{CourseId}");
+                successMessage = "Đánh giá của bạn đã được ghi nhận.";
             }
             else
             {
@@ -109,4 +168,144 @@ else
             isSubmitting = false;
         }
     }
+
+    // Giả định các DTO này tồn tại
+    public class CourseReviewCreateDto
+    {
+        public int CourseId { get; set; }
+        public int Rating { get; set; }
+        public string? Comment { get; set; }
+    }
+
+    public class CourseDto
+    {
+        public string Name { get; set; } = "";
+    }
 }
+
+<style>
+    /* === Global Wrapper (Lấy cảm hứng từ Inbox) === */
+    .review-page-wrapper {
+        padding: 20px;
+        background-color: #f0f2f5;
+        min-height: calc(100vh - 100px);
+    }
+
+    .review-container {
+        max-width: 800px;
+        margin: 20px auto;
+        background-color: #ffffff;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        min-height: 60vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    /* === Header === */
+    .review-header {
+        padding: 25px 40px;
+        border-bottom: 2px solid #e0f7fa;
+        background-color: #f8f9fa;
+    }
+
+        .review-header h4 {
+            margin: 0 0 5px 0;
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: #004d40;
+        }
+        .review-header p {
+            margin: 0;
+            font-size: 1rem;
+            color: #555;
+        }
+
+    /* === Body (Nơi chứa form hoặc các trạng thái) === */
+    .review-body {
+        padding: 40px;
+        flex-grow: 1;
+    }
+
+    /* === Form Styling === */
+    .form-label {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 0.5rem;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        padding: 12px;
+        border: 1px solid #ced4da;
+        transition: border-color .15s ease-in-out,box-shadow .15s ease-in-out;
+    }
+    .form-control:focus {
+        border-color: #0097a7;
+        box-shadow: 0 0 0 0.25rem rgba(0, 151, 167, 0.25);
+    }
+    
+    .btn-primary {
+        background-color: #0097a7;
+        border-color: #0097a7;
+        padding: 12px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        border-radius: 8px;
+        transition: background-color 0.2s;
+    }
+    .btn-primary:hover {
+        background-color: #007a87;
+        border-color: #007a87;
+    }
+
+
+    /* === Star Rating === */
+    .rating-stars {
+        display: flex;
+        gap: 5px;
+    }
+    .star-icon {
+        cursor: pointer;
+        font-size: 2.5em;
+        color: lightgray;
+        transition: transform 0.1s ease-out, color 0.2s;
+    }
+    .star-icon:hover {
+        transform: scale(1.2);
+    }
+    .star-icon.filled {
+        color: #ffc107;
+    }
+
+
+    /* === Loading, Success, Error States (Lấy cảm hứng từ Inbox) === */
+    .status-state {
+        text-align: center;
+        padding: 60px 30px;
+        color: #004d40;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+    }
+
+        .status-state i {
+            font-size: 4.5em;
+            color: #0097a7;
+            margin-bottom: 25px;
+        }
+        
+        .status-state i.fa-beat {
+            animation-duration: 1.5s;
+        }
+
+        .status-state h4 {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #006064;
+            margin-bottom: 10px;
+        }
+</style>

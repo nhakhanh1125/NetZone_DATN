@@ -13,12 +13,12 @@ namespace NETZONE_Shared.DTOs
     {
         public int Id { get; set; }
 
-        [Required(ErrorMessage = "Student ID is required.")] // <-- THÊM REQUIRED
+        [Required(ErrorMessage = "Student ID is required.")] 
         public Guid StudentId { get; set; }
 
         public string? StudentFullName { get; set; } // Sẽ được điền bởi backend khi GET
 
-        [Required(ErrorMessage = "Course Class ID is required.")] // <-- THÊM REQUIRED
+        [Required(ErrorMessage = "Course Class ID is required.")] 
         public int CourseClassId { get; set; }
 
         public string? CourseClassName { get; set; } // Sẽ được điền bởi backend khi GET
@@ -27,7 +27,7 @@ namespace NETZONE_Shared.DTOs
         public DateTime CourseClassStartDate { get; set; } // Sẽ được điền bởi backend khi GET
         public DateTime CourseClassEndDate { get; set; }   // Sẽ được điền bởi backend khi GET
 
-        public string? Status { get; set; } // "Pending", "Approved", "Cancelled", v.v.
+        public string? Status { get; set; } 
         public DateTime RegisteredAt { get; set; } // Ngày đăng ký
 
         public decimal? PaymentAmount { get; set; } // Có thể được gửi từ frontend hoặc đặt ở backend

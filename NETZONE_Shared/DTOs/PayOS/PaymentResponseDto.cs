@@ -19,15 +19,14 @@ namespace NETZONE_Shared.DTOs.PayOS
         public string? Description { get; set; }
 
         [JsonPropertyName("qrCode")]
-        public string? QrCode { get; set; } // Link QR code (SVG/PNG)
+        public string? QrCode { get; set; }
 
         [JsonPropertyName("checkoutUrl")] 
-        public string? CheckoutUrl { get; set; } // Link thanh toán của PayOS
+        public string? CheckoutUrl { get; set; }
 
         [JsonPropertyName("status")] 
-        public string? Status { get; set; } // Trạng thái đơn hàng của PayOS (PENDING)
+        public string? Status { get; set; } 
 
-        // các trường khác nếu PayOS API trả về
         [JsonPropertyName("paymentMethods")]
         public List<object>? PaymentMethods { get; set; }
 

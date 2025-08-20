@@ -10,10 +10,11 @@ namespace NetZone_FrontEnd.Pages.Courses
     {
         [Inject] HttpClient Http { get; set; } = default!;
         [Inject] IJSRuntime JS { get; set; } = default!;
-
+        [Inject] IConfiguration Configuration { get; set; } = default!;
+        private string? ApiBaseUrl => Configuration["ApiSettings:BaseUrl"];
         List<CourseDto>? courses;
         List<CourseCategoryDto> categories = new();
-
+    
         CreateUpdateCourseDto newCourse = new();
         int editingId = 0;
 
@@ -22,11 +23,26 @@ namespace NetZone_FrontEnd.Pages.Courses
         private CourseDto? selectedCourseForReviews;
         private bool isReviewModalVisible = false;
         private bool isLoadingReviews = false;
+        private string? GetFullImageUrl(string? relativeOrAbsoluteUrl)
+        {
+            if (string.IsNullOrEmpty(relativeOrAbsoluteUrl))
+            {
+                return null; // Trả về null nếu không có URL
+            }
 
+            // Nếu URL đã là một URL đầy đủ, không cần làm gì cả.
+            if (relativeOrAbsoluteUrl.StartsWith("http://") || relativeOrAbsoluteUrl.StartsWith("https://"))
+            {
+                return relativeOrAbsoluteUrl;
+            }
+
+            // Nếu là URL tương đối, ghép với Base URL
+            return $"{ApiBaseUrl}{relativeOrAbsoluteUrl}";
+        }
         protected override async Task OnInitializedAsync()
         {
-            await LoadCategories();
-            await LoadCourses();
+            // Tải song song để tăng tốc độ
+            await Task.WhenAll(LoadCategories(), LoadCourses());
             ResetNewCourseForm();
         }
 
@@ -93,24 +109,30 @@ namespace NetZone_FrontEnd.Pages.Courses
             ResetNewCourseForm();
             editingId = 0;
         }
-
-        async Task DeleteCourse(int id)
+        private async Task DeleteCourse(int id)
         {
-            if (!await JS.InvokeAsync<bool>("confirm", $"Bạn có chắc muốn xóa khóa học ID {id}?"))
+            if (!await JS.InvokeAsync<bool>("confirm", $"Bạn có chắc muốn xóa vĩnh viễn khóa học ID {id}?"))
                 return;
 
-            var res = await Http.DeleteAsync($"api/courses/{id}");
-            if (res.IsSuccessStatusCode)
+            try
             {
-                await LoadCourses();
+                var res = await Http.DeleteAsync($"api/courses/{id}");
+                if (res.IsSuccessStatusCode)
+                {
+                    await JS.InvokeVoidAsync("alert", "Xóa khóa học thành công!");
+                    await LoadCourses();
+                }
+                else
+                {
+                    var error = await res.Content.ReadAsStringAsync();
+                    await JS.InvokeVoidAsync("alert", $"Lỗi khi xóa: {error}");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                var error = await res.Content.ReadAsStringAsync();
-                await JS.InvokeVoidAsync("alert", "Lỗi: " + error);
+                await JS.InvokeVoidAsync("alert", $"Đã xảy ra lỗi: {ex.Message}");
             }
         }
-
         async Task HandleImageUpload(InputFileChangeEventArgs e)
         {
             try
