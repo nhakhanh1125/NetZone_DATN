@@ -108,7 +108,7 @@ public class CoursesController : ControllerBase
     public async Task<ActionResult<CourseDto>> GetById(int id)
     {
         var c = await _db.Courses
-            .Where(x => x.Id == id && x.isActive)
+            .Where(x => x.Id == id )
             .Select(c => new CourseDto
             {
                 Id = c.Id,

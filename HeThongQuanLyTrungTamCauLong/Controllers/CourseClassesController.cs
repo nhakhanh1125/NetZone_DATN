@@ -113,9 +113,7 @@ namespace NETZONE_BackEnd.API.Controllers
                     CoachName = r.CourseClass.Coach != null ? r.CourseClass.Coach.FullName : "Chưa có HLV",
                     CourseId = r.CourseClass.CourseId,
                     // Xác định trạng thái lớp học dựa trên ngày bắt đầu và kết thúc
-                    Status = r.CourseClass.EndDate < today
-                                ? "Completed"
-                                : (r.CourseClass.StartDate > today ? "Upcoming" : "Ongoing")
+                    Status = r.CourseClass.Status
                 })
                 .ToListAsync();
 
