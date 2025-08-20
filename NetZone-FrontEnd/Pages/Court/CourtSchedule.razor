@@ -6,7 +6,8 @@
 @using NETZONE_Shared.Models
 @using NETZONE_Shared.DTOs.UI_UX_Court
 @layout StudentLayout
-
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IJSRuntime JSRuntime
 <PageTitle>Lịch đặt sân</PageTitle>
 
 <div class="schedule-page-wrapper">
@@ -132,7 +133,7 @@
                         <div class="grid-row">
                             <div class="court-label-cell">@courtSchedule.CourtName</div>
                             @{
-                                // Lọc và sắp xếp các slot thuộc khung giờ đã chọn trước khi xử lý
+
                                 var slotsInSelectedRange = courtSchedule.Schedule
                                 .Where(s => IsSlotInSelectedRange(s))
                                 .OrderBy(s => s.StartTime) // Đảm bảo các slot được sắp xếp đúng thứ tự
@@ -171,6 +172,7 @@
                         <span>Sân: <strong>@selectedCourt?.CourtName</strong></span>
                         <span>Từ: <strong>@selectedSlots.First().StartTime.ToString(@"hh\:mm")</strong></span>
                         <span>Đến: <strong>@selectedSlots.Last().EndTime.ToString(@"hh\:mm")</strong></span>
+                        <span>Tổng tiền: <strong>@GetTotalPrice().ToString("N0") VNĐ</strong></span>
                     </div>
                 }
                 <button class="btn btn-primary" @onclick="NavigateToBookingConfirmation" disabled="@(!selectedSlots.Any())">
@@ -188,7 +190,11 @@
         }
     </div>
 </div>
-
+ <NotificationModal 
+    IsVisible="showLoginNotification" 
+    Title="Yêu Cầu Đăng Nhập" 
+    Message="@notificationMessage" 
+    OnClose="CloseNotificationModal" />
 @code {
     [Parameter]
     public string? Local { get; set; } // Tham số route để lọc theo Location
@@ -215,9 +221,9 @@
     protected override async Task OnInitializedAsync()
     {
         isLoading = true;
-        // Khởi tạo SelectedDate cho ngày hôm nay và gọi LoadScheduleByTimeRange để tải lịch ban đầu
+
         SelectedDate = DateTime.Today;
-        await LoadScheduleByTimeRange(SelectedTimeRange); // Tải lịch cho khung sáng mặc định
+        await LoadScheduleByTimeRange(SelectedTimeRange);
         isLoading = false;
     }
 
@@ -226,10 +232,10 @@
         isLoading = true;
         ClearSelection();
 
-        // Cập nhật TimeHeaders trước khi gọi API để đảm bảo lưới hiển thị đúng khung giờ
+
         GenerateTimeHeaders(SelectedTimeRange);
 
-        // Gọi API với tham số date và location nếu có
+
         var url = $"api/Courts/schedule?date={SelectedDate:yyyy-MM-dd}";
         if (!string.IsNullOrWhiteSpace(Local))
         {
@@ -240,7 +246,7 @@
         {
             dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>(url);
 
-            // Nếu API chưa hỗ trợ lọc theo Location, filter thêm phía client
+
             if (dailySchedule != null && !string.IsNullOrWhiteSpace(Local))
             {
                 dailySchedule.Courts = dailySchedule.Courts
@@ -251,7 +257,7 @@
         catch (HttpRequestException httpEx)
         {
             Console.WriteLine($"Lỗi HTTP khi tải lịch đặt sân: {httpEx.Message}");
-            dailySchedule = null; // Đặt về null để hiển thị thông báo lỗi/trống
+            dailySchedule = null;
         }
         catch (Exception ex)
         {
@@ -264,33 +270,32 @@
         }
     }
 
-    // GenerateMockDailySchedule này chỉ là mock data, cần đảm bảo nó tạo đúng khung giờ
-    // Tốt nhất là sử dụng dữ liệu thật từ API
+
     private DailyCourtScheduleDto GenerateMockDailySchedule(DateTime date)
     {
         var mock = new DailyCourtScheduleDto { Date = date, Courts = new List<CourtScheduleDto>() };
         for (int i = 1; i <= 6; i++)
         {
             var court = new CourtScheduleDto { CourtId = i, CourtName = $"Sân {i}", Schedule = new List<TimeSlotStatus>() };
-            // Simulate 30-minute slots from 6:00 to 23:30
-            for (int h = 6; h < 24; h++) // Loop through hours up to 23 (for 23:00-23:30 slot)
+
+            for (int h = 6; h < 24; h++)
             {
                 // Slot X:00 - X:30
                 court.Schedule.Add(new TimeSlotStatus
-                    {
-                        StartTime = TimeSpan.FromHours(h),
-                        EndTime = TimeSpan.FromHours(h).Add(TimeSpan.FromMinutes(30)),
-                        Status = (h == 8 || h == 15) ? "Booked" : (h == 10 && i == 1) ? "Locked" : "Empty"
-                    });
-                // Slot X:30 - (X+1):00
-                if (h < 23) // Ensure we don't go past 23:30 boundary for EndTime
+                {
+                    StartTime = TimeSpan.FromHours(h),
+                    EndTime = TimeSpan.FromHours(h).Add(TimeSpan.FromMinutes(30)),
+                    Status = (h == 8 || h == 15) ? "Booked" : (h == 10 && i == 1) ? "Locked" : "Empty"
+                });
+
+                if (h < 23)
                 {
                     court.Schedule.Add(new TimeSlotStatus
-                        {
-                            StartTime = TimeSpan.FromHours(h).Add(TimeSpan.FromMinutes(30)),
-                            EndTime = TimeSpan.FromHours(h + 1),
-                            Status = (h == 8 || h == 15) ? "Booked" : (h == 10 && i == 1) ? "Locked" : "Empty"
-                        });
+                    {
+                        StartTime = TimeSpan.FromHours(h).Add(TimeSpan.FromMinutes(30)),
+                        EndTime = TimeSpan.FromHours(h + 1),
+                        Status = (h == 8 || h == 15) ? "Booked" : (h == 10 && i == 1) ? "Locked" : "Empty"
+                    });
                 }
             }
             mock.Courts.Add(court);
@@ -319,15 +324,7 @@
 
             if (currentSlot == null)
             {
-                // If no matching slot found for this header, it means it should be an empty slot
-                // (or it's a 30-minute mark that needs a placeholder)
-                // This scenario might happen if the backend only returns filled slots,
-                // or if there's a gap in the 30-minute intervals.
-                // We need to ensure a placeholder for empty time headers.
-                // This logic is a bit tricky with merged slots, but focusing on simple empty display for now.
-                // A more robust solution might involve generating all possible 30-min slots for the day
-                // then populating them with actual data.
-                // For now, let's ensure GetProcessedSlots only processes what it receives, and filtering happens BEFORE it.
+
             }
             else if (currentSlot.Status == "Locked")
             {
@@ -342,11 +339,9 @@
                     span++;
                     mergeEndTime = slots[j].EndTime;
                     j++;
-                    if (j < slots.Count) { mergeStartTime = slots[j].StartTime; } // Update mergeStartTime for next iteration check
+                    if (j < slots.Count) { mergeStartTime = slots[j].StartTime; }
                 }
-                // Need to correctly consume the 'slots' list to avoid re-processing merged slots.
-                // This current loop structure might re-process if 'slots' is not modified or an index isn't advanced.
-                // A better approach would be to iterate through 'slots' and use a 'while' loop for merging.
+
 
                 // Simplified merging: Assume consecutive locked slots
                 int consecutiveLockedCount = 0;
@@ -360,8 +355,7 @@
                 {
                     // This is part of an ongoing merged locked slot, extend the previous one
                     list.Last().SpanCount++;
-                    // Update end time of the last merged slot in its title (if needed)
-                    // Not straightforward as title is fixed on creation.
+
                 }
                 else
                 {
@@ -408,11 +402,11 @@
                     }
 
                     processedList.Add(new ProcessedSlot
-                        {
-                            IsMergedLockedSlot = true,
-                            SpanCount = spanCount,
-                            Title = $"Khóa từ {mergeStartTime:hh\\:mm} đến {mergeEndTime:hh\\:mm}"
-                        });
+                    {
+                        IsMergedLockedSlot = true,
+                        SpanCount = spanCount,
+                        Title = $"Khóa từ {mergeStartTime:hh\\:mm} đến {mergeEndTime:hh\\:mm}"
+                    });
                     i = j; // Advance main index past merged slots
                 }
                 else // Empty or Booked slot
@@ -423,36 +417,13 @@
             }
             else
             {
-                // This header time does not have a corresponding slot in the actual data.
-                // This implies an empty slot that wasn't returned by the API or a time gap.
-                // For now, we assume the API returns all relevant slots,
-                // and any "missing" time header means we need to insert an 'empty' placeholder if applicable.
-                // A more robust solution might generate all possible 30-min slots for the selected range,
-                // then populate them from 'slots' and mark missing ones as truly empty.
-                // Given the current structure, if a slot for a header is not found, we assume it's implicitly skipped.
-                // To display ALL 30-min slots within the range, even if empty and not returned by API:
-                // We'd need to generate a full list of expected slots first.
 
-                // For now, if current 'slots[i]' doesn't match 'headerTime', it means 'slots[i]' starts later,
-                // or 'slots' is exhausted. We don't add anything, relying on grid to fill gaps.
-                // However, the current Blazor grid relies on span counts, so we need a placeholder.
-
-                // Let's create an "empty" placeholder if it's within the valid time range and hasn't been added
-                // This is a complex part. The current code assumes that 'slots' from API already covers all required 30-min intervals.
-                // If the API skips empty slots, we need to generate them.
-
-                // For a simpler approach, let's assume 'slots' returned by API *only* contains slots that
-                // fall within the selected time range (after LoadSchedule filters them).
-                // And the loop below 'GetProcessedSlots' should align with the TimeHeaders count.
-
-                // Let's refine the logic to generate slots for *all* 30-minute intervals within the selected range,
-                // and then fill them with data from `slots`. This is more robust.
                 processedList.Add(new ProcessedSlot
-                    {
-                        Slot = new TimeSlotStatus { StartTime = headerTime, EndTime = headerTime.Add(TimeSpan.FromMinutes(30)), Status = "Empty" },
-                        IsMergedLockedSlot = false,
-                        SpanCount = 1
-                    });
+                {
+                    Slot = new TimeSlotStatus { StartTime = headerTime, EndTime = headerTime.Add(TimeSpan.FromMinutes(30)), Status = "Empty" },
+                    IsMergedLockedSlot = false,
+                    SpanCount = 1
+                });
             }
         }
         return processedList;
@@ -505,17 +476,27 @@
         }
     }
 
-
-    private void NavigateToBookingConfirmation()
+    // Thay thế hoàn toàn phương thức cũ bằng phương thức mới này
+    private async Task NavigateToBookingConfirmation()
     {
         if (!selectedSlots.Any() || selectedCourt == null) return;
 
-        var date = SelectedDate.ToString("yyyy-MM-dd");
-        var start = selectedSlots.First().StartTime.ToString(@"hh\:mm");
-        var end = selectedSlots.Last().EndTime.ToString(@"hh\:mm");
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 
-        // Use Uri.EscapeDataString for all URL parameters to handle special characters correctly
-        NavigationManager.NavigateTo($"/booking-confirmation?courtId={selectedCourt.CourtId}&date={Uri.EscapeDataString(date)}&startTime={Uri.EscapeDataString(start)}&endTime={Uri.EscapeDataString(end)}");
+        if (authState.User.Identity != null && authState.User.Identity.IsAuthenticated)
+        {
+            // Người dùng đã đăng nhập, giữ nguyên logic cũ
+            var date = SelectedDate.ToString("yyyy-MM-dd");
+            var start = selectedSlots.First().StartTime.ToString(@"hh\:mm");
+            var end = selectedSlots.Last().EndTime.ToString(@"hh\:mm");
+            NavigationManager.NavigateTo($"/booking-confirmation?courtId={selectedCourt.CourtId}&date={Uri.EscapeDataString(date)}&startTime={Uri.EscapeDataString(start)}&endTime={Uri.EscapeDataString(end)}");
+        }
+        else
+        {
+         
+            notificationMessage = "Bạn cần đăng nhập để sử dụng chức năng này.";
+            showLoginNotification = true;
+        }
     }
 
     private void ClearSelection() { selectedSlots.Clear(); selectedCourt = null; }
@@ -534,7 +515,17 @@
             _ => ""
         };
     }
-
+   
+    private decimal GetTotalPrice()
+    {
+        if (selectedSlots.Any() && selectedCourt != null)
+        {
+        
+            decimal pricePerSlot = selectedCourt.Price / 2;
+            return selectedSlots.Count * pricePerSlot;
+        }
+        return 0;
+    }
     private void GenerateTimeHeaders(TimeRange range)
     {
         TimeHeaders.Clear();
@@ -576,38 +567,42 @@
             rangeEndTime = TimeSpan.FromHours(23).Add(TimeSpan.FromMinutes(30));
         }
 
-        // A slot is in range if its StartTime is within the range [rangeStartTime, rangeEndTime]
-        // or if its EndTime is within the range (rangeStartTime, rangeEndTime]
-        // More precisely, the slot's interval [StartTime, EndTime) must overlap with [rangeStartTime, rangeEndTime]
-        // For 30-min slots, it's simpler: check if StartTime falls within the boundaries.
+
         return slot.StartTime >= rangeStartTime && slot.StartTime <= rangeEndTime;
     }
 
-
+    private bool showLoginNotification = false;
+    private string notificationMessage = "";
+    private void CloseNotificationModal()
+    {
+        showLoginNotification = false;
+        notificationMessage = "";
+        NavigationManager.NavigateTo("/login");
+    }
     private string GetSlotTitle(string courtName, TimeSlotStatus slot)
         => $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
 }
 
 <style>
     :root {
-        --primary-color: #007bff; /* A nice blue for primary actions */
+        --primary-color: #007bff;
         --primary-hover-color: #0056b3;
-        --secondary-color: #6c757d; /* Grey for secondary text */
-        --background-light: #e0f7fa; /* Light cyan, similar to your image */
-        --background-paper: #ffffff; /* White for cards/boxes */
-        --border-color: #e9ecef; /* Light grey for borders */
-        --text-dark: #343a40; /* Dark grey for main text */
-        --text-medium: #495057; /* Medium grey for headers */
-        --text-light: #6c757d; /* Lighter grey for descriptions */
-        --star-color: #ffc107; /* Gold for stars */
-        --slot-empty: #e0f7fa; /* Light blue for empty slots */
-        --slot-booked: #dc3545; /* Red for booked slots */
-        --slot-locked: #ced4da; /* Grey for locked slots */
-        --slot-selected: var(--primary-color); /* Primary color for selected */
+        --secondary-color: #6c757d;
+        --background-light: #e0f7fa;
+        --background-paper: #ffffff;
+        --border-color: #e9ecef;
+        --text-dark: #343a40;
+        --text-medium: #495057;
+        --text-light: #6c757d;
+        --star-color: #ffc107;
+        --slot-empty: #e0f7fa;
+        --slot-booked: #dc3545;
+        --slot-locked: #ced4da;
+        --slot-selected: var(--primary-color);
     }
 
     body {
-        background-color: var(--background-light); /* Light blue background for the whole page */
+        background-color: var(--background-light);
         font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
         color: var(--text-dark);
         margin: 0;

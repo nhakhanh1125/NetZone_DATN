@@ -262,12 +262,14 @@ public class CoursesController : ControllerBase
         return Ok(courses);
     }
 
-    // GET: api/courses/public/{id}
+
+
+    // GET: api/courses/public/{id:int}
     [HttpGet("public/{id:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<CourseDetailsDto>> GetPublicCourseDetails(int id)
     {
-        // Lấy userId nếu đã đăng nhập (dùng để kiểm tra đã đăng ký lớp nào chưa)
+        // Lấy userId nếu đã đăng nhập
         var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
         Guid.TryParse(userIdString, out var userId);
 
@@ -278,7 +280,7 @@ public class CoursesController : ControllerBase
                 .ThenInclude(cc => cc.Coach)
             .Include(c => c.Classes!)
                 .ThenInclude(cc => cc.Registrations)
-            .Include(c => c.CourseReviews)    // Để tính AverageRating
+            .Include(c => c.CourseReviews)
             .Select(c => new CourseDetailsDto
             {
                 Id = c.Id,
@@ -290,7 +292,7 @@ public class CoursesController : ControllerBase
                 ImageUrl = c.ImageUrl,
                 AverageRating = c.CourseReviews.Any()
                     ? Math.Round(c.CourseReviews.Average(r => r.Rating), 1)
-                    : 0.0,  // Hoặc để null nếu DTO dùng double?
+                    : 0.0,
                 Classes = c.Classes!
                     .Select(cc => new PublicCourseClassDto
                     {
@@ -303,12 +305,16 @@ public class CoursesController : ControllerBase
                         SessionsPerWeek = cc.SessionsPerWeek,
                         TimeSlot = cc.TimeSlot,
                         Capacity = cc.Capacity,
-                        RegisteredCount = cc.Registrations!.Count()
+                        RegisteredCount = cc.Registrations!.Count(r => r.Status == "Paid" || r.Status == "Pending")
                     })
                     .OrderBy(cc => cc.RegistrationStart)
                     .ToList(),
+
+                //LOGIC KIỂM TRA
                 IsRegisteredByCurrentUser = (userId != Guid.Empty)
-                    && c.Classes.Any(cl => cl.Registrations.Any(r => r.StudentId == userId))
+                    && c.Classes.Any(cl => cl.Registrations.Any(r =>
+                        r.StudentId == userId &&
+                        (r.Status == "Pending" || r.Status == "Paid" || r.Status == "Approved")))
             })
             .FirstOrDefaultAsync();
 
@@ -437,4 +443,6 @@ public class CoursesController : ControllerBase
 
         return Ok(reviews);
     }
+    
 }
+    

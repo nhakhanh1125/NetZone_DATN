@@ -1,0 +1,15 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace NETZONE_Shared.DTOs.Statistics
+{
+    public class RevenueTrendPointDto
+    {
+        public string Label { get; set; } = "";
+        public decimal CourtRevenue { get; set; }
+        public decimal CourseRevenue { get; set; }
+    }
+}

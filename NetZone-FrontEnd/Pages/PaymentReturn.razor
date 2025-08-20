@@ -1,0 +1,181 @@
+﻿    @page "/payment-return"
+    @inject NavigationManager NavigationManager
+    @inject HttpClient Http
+    @using NETZONE_Shared.DTOs.PayOS
+
+    <PageTitle>Kết quả thanh toán</PageTitle>
+
+    <div class="payment-return-container">
+        <div class="status-card @statusCssClass">
+            <div class="status-icon">
+                <i class="@statusIcon"></i>
+            </div>
+            <h2 class="status-title">@statusTitle</h2>
+            <p class="status-message">@statusMessage</p>
+
+            <div class="action-buttons">
+                @if (transactionType == "booking")
+                {
+              
+                    <button class="btn btn-secondary" @onclick='() => NavigationManager.NavigateTo("/court-schedule")'>
+                        <i class="fas fa-calendar-alt"></i> Đặt sân khác
+                    </button>
+                }
+            else if (transactionType == "staff-booking")
+            {
+                <button class="btn btn-primary" @onclick='() => NavigationManager.NavigateTo("/staff/court-booking")'>
+                    <i class="fas fa-arrow-left"></i> Quay lại trang quản lý
+                </button>
+            }
+                else if (transactionType == "course")
+                {
+               
+                    <button class="btn btn-secondary" @onclick='() => NavigationManager.NavigateTo("/courses")'>
+                        <i class="fas fa-chalkboard-teacher"></i> Xem các khóa học khác
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    @code {
+        [Parameter, SupplyParameterFromQuery]
+        public string? code { get; set; }
+
+        [Parameter, SupplyParameterFromQuery]
+        public bool cancel { get; set; }
+
+        [Parameter, SupplyParameterFromQuery]
+        public string? status { get; set; }
+
+        [Parameter, SupplyParameterFromQuery]
+        public int orderCode { get; set; }
+
+        [Parameter, SupplyParameterFromQuery]
+        public string? type { get; set; } // Nhận tham số `type` từ URL
+
+        private string statusTitle = "Đang xử lý...";
+        private string statusMessage = "Vui lòng đợi trong giây lát...";
+        private string statusIcon = "fas fa-spinner fa-spin";
+        private string statusCssClass = "processing";
+        private string transactionType = "booking"; // Mặc định là đặt sân
+
+        protected override async Task OnInitializedAsync()
+        {
+            // Xác định loại giao dịch để hiển thị đúng nút
+            if (!string.IsNullOrEmpty(type))
+            {
+                transactionType = type;
+            }
+
+            if (cancel)
+            {
+                statusTitle = "Giao dịch đã bị hủy";
+                statusMessage = "Bạn đã hủy giao dịch. Đơn hàng của bạn chưa được xác nhận.";
+                statusIcon = "fas fa-times-circle";
+                statusCssClass = "cancelled";
+
+                if (orderCode > 0)
+                {
+                    var request = new CancelBookingRequestDto { OrderCode = orderCode };
+                    // API này cần được cập nhật để xử lý cả khóa học nếu cần
+                    await Http.PostAsJsonAsync("api/pay/cancel-booking", request);
+                }
+            }
+            else if (code == "00")
+            {
+                statusTitle = "Thanh toán thành công!";
+                statusMessage = "Cảm ơn bạn đã thanh toán. Đơn hàng của bạn đã được xác nhận.";
+                statusIcon = "fas fa-check-circle";
+                statusCssClass = "success";
+            }
+            else
+            {
+                statusTitle = "Thanh toán thất bại";
+                statusMessage = "Đã có lỗi xảy ra trong quá trình thanh toán.";
+                statusIcon = "fas fa-exclamation-triangle";
+                statusCssClass = "error";
+            }
+        }
+    }
+    <style>
+        .payment-return-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 80vh;
+            background-color: #f8f9fa;
+            padding: 2rem;
+        }
+
+        .status-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            padding: 3rem;
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            border-top: 8px solid;
+            transition: all 0.3s ease;
+        }
+
+        .status-icon {
+            font-size: 5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .status-title {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .status-message {
+            font-size: 1.1rem;
+            color: #6c757d;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        /* Styling for different states */
+        .status-card.success {
+            border-color: #28a745;
+        }
+
+            .status-card.success .status-icon {
+                color: #28a745;
+            }
+
+        .status-card.cancelled {
+            border-color: #ffc107;
+        }
+
+            .status-card.cancelled .status-icon {
+                color: #ffc107;
+            }
+
+        .status-card.error {
+            border-color: #dc3545;
+        }
+
+            .status-card.error .status-icon {
+                color: #dc3545;
+            }
+
+        .status-card.processing {
+            border-color: #17a2b8;
+        }
+
+            .status-card.processing .status-icon {
+                color: #17a2b8;
+            }
+
+    </style>

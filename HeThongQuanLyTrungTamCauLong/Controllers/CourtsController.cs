@@ -135,6 +135,7 @@ public class CourtsController : ControllerBase
                 CourtId = court.Id,
                 CourtName = court.Name,
                  Location   = court.Location,
+                Price = court.Price,
                 Schedule = new List<TimeSlotStatus>()
             };
 
