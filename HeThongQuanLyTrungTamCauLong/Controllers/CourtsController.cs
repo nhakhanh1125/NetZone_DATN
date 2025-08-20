@@ -65,9 +65,16 @@ namespace NETZONE_API.Controllers
 
             try
             {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
+
+                CourtId = court.Id,
+                CourtName = court.Name,
+                 Location   = court.Location,
+                Price = court.Price,
+                Schedule = new List<TimeSlotStatus>()
+            };
+
+            foreach (var slot in timeSlots)
+
             {
                 if (!_context.Courts.Any(e => e.Id == id))
                 {

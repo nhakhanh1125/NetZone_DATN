@@ -4,7 +4,13 @@
 @inject NavigationManager NavigationManager
 @using NETZONE_Shared.Models
 @using NETZONE_Shared.DTOs.UI_UX_Court
+
+@layout StudentLayout
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IJSRuntime JSRuntime
+
 @inject IConfiguration Configuration 
+
 <PageTitle>Lịch đặt sân</PageTitle>
 
 <div class="schedule-page-wrapper">
@@ -150,7 +156,7 @@
                         <div class="grid-row">
                             <div class="court-label-cell">@courtSchedule.CourtName</div>
                             @{
-                                
+
                                 var slotsInSelectedRange = courtSchedule.Schedule
                                 .Where(s => IsSlotInSelectedRange(s))
                                 .OrderBy(s => s.StartTime) // Đảm bảo các slot được sắp xếp đúng thứ tự
@@ -189,6 +195,7 @@
                         <span>Sân: <strong>@selectedCourt?.CourtName</strong></span>
                         <span>Từ: <strong>@selectedSlots.First().StartTime.ToString(@"hh\:mm")</strong></span>
                         <span>Đến: <strong>@selectedSlots.Last().EndTime.ToString(@"hh\:mm")</strong></span>
+                        <span>Tổng tiền: <strong>@GetTotalPrice().ToString("N0") VNĐ</strong></span>
                     </div>
                 }
                 <button class="btn btn-primary" @onclick="NavigateToBookingConfirmation" disabled="@(!selectedSlots.Any())">
@@ -206,6 +213,13 @@
         }
     </div>
 </div>
+
+ <NotificationModal 
+    IsVisible="showLoginNotification" 
+    Title="Yêu Cầu Đăng Nhập" 
+    Message="@notificationMessage" 
+    OnClose="CloseNotificationModal" />
+
 @if (showImageCarouselModal && localDetails != null && localDetails.Images.Any())
 {
     <div class="image-carousel-modal" @onclick="CloseImageCarousel">
@@ -232,6 +246,7 @@
         </div>
     </div>
 }
+
 @code {
     [Parameter]
     public string? Local { get; set; } // Tham số route để lọc theo Location
@@ -276,6 +291,13 @@ private void ShowNextImage()
 {
     if (localDetails != null && localDetails.Images.Any())
     {
+
+        isLoading = true;
+
+        SelectedDate = DateTime.Today;
+        await LoadScheduleByTimeRange(SelectedTimeRange);
+        isLoading = false;
+
         currentImageIndex = (currentImageIndex + 1) % localDetails.Images.Count;
     }
 }
@@ -318,6 +340,7 @@ protected override async Task OnInitializedAsync()
             Console.WriteLine($"Lỗi khi tải thông tin khu vực: {ex.Message}");
             // Bạn có thể xử lý lỗi ở đây, ví dụ hiển thị thông báo
         }
+
     }
 
     private async Task LoadSchedule()
@@ -328,7 +351,7 @@ protected override async Task OnInitializedAsync()
 
         GenerateTimeHeaders(SelectedTimeRange);
 
-   
+
         var url = $"api/Courts/schedule?date={SelectedDate:yyyy-MM-dd}";
         if (!string.IsNullOrWhiteSpace(Local))
         {
@@ -339,7 +362,7 @@ protected override async Task OnInitializedAsync()
         {
             dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>(url);
 
-        
+
             if (dailySchedule != null && !string.IsNullOrWhiteSpace(Local))
             {
                 dailySchedule.Courts = dailySchedule.Courts
@@ -350,7 +373,9 @@ protected override async Task OnInitializedAsync()
         catch (HttpRequestException httpEx)
         {
             Console.WriteLine($"Lỗi HTTP khi tải lịch đặt sân: {httpEx.Message}");
-            dailySchedule = null; 
+
+            dailySchedule = null;
+
         }
         catch (Exception ex)
         {
@@ -363,7 +388,7 @@ protected override async Task OnInitializedAsync()
         }
     }
 
-    
+
     private DailyCourtScheduleDto GenerateMockDailySchedule(DateTime date)
     {
         var mock = new DailyCourtScheduleDto { Date = date, Courts = new List<CourtScheduleDto>() };
@@ -371,15 +396,27 @@ protected override async Task OnInitializedAsync()
         {
             var court = new CourtScheduleDto { CourtId = i, CourtName = $"Sân {i}", Schedule = new List<TimeSlotStatus>() };
 
-            for (int h = 6; h < 24; h++) 
+
+            for (int h = 6; h < 24; h++)
+
             {
                 // Slot X:00 - X:30
                 court.Schedule.Add(new TimeSlotStatus
+                {
+                    StartTime = TimeSpan.FromHours(h),
+                    EndTime = TimeSpan.FromHours(h).Add(TimeSpan.FromMinutes(30)),
+                    Status = (h == 8 || h == 15) ? "Booked" : (h == 10 && i == 1) ? "Locked" : "Empty"
+                });
+
+                if (h < 23)
+                {
+                    court.Schedule.Add(new TimeSlotStatus
                     {
-                        StartTime = TimeSpan.FromHours(h),
-                        EndTime = TimeSpan.FromHours(h).Add(TimeSpan.FromMinutes(30)),
+                        StartTime = TimeSpan.FromHours(h).Add(TimeSpan.FromMinutes(30)),
+                        EndTime = TimeSpan.FromHours(h + 1),
                         Status = (h == 8 || h == 15) ? "Booked" : (h == 10 && i == 1) ? "Locked" : "Empty"
                     });
+
              
                 if (h < 23) 
                 {
@@ -389,6 +426,7 @@ protected override async Task OnInitializedAsync()
                             EndTime = TimeSpan.FromHours(h + 1),
                             Status = (h == 8 || h == 15) ? "Booked" : (h == 10 && i == 1) ? "Locked" : "Empty"
                         });
+
                 }
             }
             mock.Courts.Add(court);
@@ -417,7 +455,7 @@ protected override async Task OnInitializedAsync()
 
             if (currentSlot == null)
             {
-         
+
             }
             else if (currentSlot.Status == "Locked")
             {
@@ -432,10 +470,9 @@ protected override async Task OnInitializedAsync()
                     span++;
                     mergeEndTime = slots[j].EndTime;
                     j++;
-                    if (j < slots.Count) { mergeStartTime = slots[j].StartTime; } 
-                }
-        
 
+                    if (j < slots.Count) { mergeStartTime = slots[j].StartTime; }
+                }
                 // Simplified merging: Assume consecutive locked slots
                 int consecutiveLockedCount = 0;
                 int k = list.Count; // Start checking from the current end of list
@@ -448,7 +485,7 @@ protected override async Task OnInitializedAsync()
                 {
                     // This is part of an ongoing merged locked slot, extend the previous one
                     list.Last().SpanCount++;
-              
+
                 }
                 else
                 {
@@ -495,11 +532,11 @@ protected override async Task OnInitializedAsync()
                     }
 
                     processedList.Add(new ProcessedSlot
-                        {
-                            IsMergedLockedSlot = true,
-                            SpanCount = spanCount,
-                            Title = $"Khóa từ {mergeStartTime:hh\\:mm} đến {mergeEndTime:hh\\:mm}"
-                        });
+                    {
+                        IsMergedLockedSlot = true,
+                        SpanCount = spanCount,
+                        Title = $"Khóa từ {mergeStartTime:hh\\:mm} đến {mergeEndTime:hh\\:mm}"
+                    });
                     i = j; // Advance main index past merged slots
                 }
                 else // Empty or Booked slot
@@ -510,13 +547,13 @@ protected override async Task OnInitializedAsync()
             }
             else
             {
-       
+
                 processedList.Add(new ProcessedSlot
-                    {
-                        Slot = new TimeSlotStatus { StartTime = headerTime, EndTime = headerTime.Add(TimeSpan.FromMinutes(30)), Status = "Empty" },
-                        IsMergedLockedSlot = false,
-                        SpanCount = 1
-                    });
+                {
+                    Slot = new TimeSlotStatus { StartTime = headerTime, EndTime = headerTime.Add(TimeSpan.FromMinutes(30)), Status = "Empty" },
+                    IsMergedLockedSlot = false,
+                    SpanCount = 1
+                });
             }
         }
         return processedList;
@@ -569,17 +606,27 @@ protected override async Task OnInitializedAsync()
         }
     }
 
-
-    private void NavigateToBookingConfirmation()
+    // Thay thế hoàn toàn phương thức cũ bằng phương thức mới này
+    private async Task NavigateToBookingConfirmation()
     {
         if (!selectedSlots.Any() || selectedCourt == null) return;
 
-        var date = SelectedDate.ToString("yyyy-MM-dd");
-        var start = selectedSlots.First().StartTime.ToString(@"hh\:mm");
-        var end = selectedSlots.Last().EndTime.ToString(@"hh\:mm");
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 
-        // Use Uri.EscapeDataString for all URL parameters to handle special characters correctly
-        NavigationManager.NavigateTo($"/booking-confirmation?courtId={selectedCourt.CourtId}&date={Uri.EscapeDataString(date)}&startTime={Uri.EscapeDataString(start)}&endTime={Uri.EscapeDataString(end)}");
+        if (authState.User.Identity != null && authState.User.Identity.IsAuthenticated)
+        {
+            // Người dùng đã đăng nhập, giữ nguyên logic cũ
+            var date = SelectedDate.ToString("yyyy-MM-dd");
+            var start = selectedSlots.First().StartTime.ToString(@"hh\:mm");
+            var end = selectedSlots.Last().EndTime.ToString(@"hh\:mm");
+            NavigationManager.NavigateTo($"/booking-confirmation?courtId={selectedCourt.CourtId}&date={Uri.EscapeDataString(date)}&startTime={Uri.EscapeDataString(start)}&endTime={Uri.EscapeDataString(end)}");
+        }
+        else
+        {
+         
+            notificationMessage = "Bạn cần đăng nhập để sử dụng chức năng này.";
+            showLoginNotification = true;
+        }
     }
 
     private void ClearSelection() { selectedSlots.Clear(); selectedCourt = null; }
@@ -598,6 +645,19 @@ protected override async Task OnInitializedAsync()
             _ => ""
         };
     }
+
+   
+    private decimal GetTotalPrice()
+    {
+        if (selectedSlots.Any() && selectedCourt != null)
+        {
+        
+            decimal pricePerSlot = selectedCourt.Price / 2;
+            return selectedSlots.Count * pricePerSlot;
+        }
+        return 0;
+    }
+
     private void GenerateTimeHeaders(TimeRange range)
 {
     TimeHeaders.Clear();
@@ -627,11 +687,16 @@ protected override async Task OnInitializedAsync()
     TimeSpan rangeStartTime;
     TimeSpan rangeEndTime;
 
-    if (SelectedTimeRange == TimeRange.Morning)
+if (SelectedTimeRange == TimeRange.Morning)
     {
         // Khung sáng: 8.5 tiếng, từ 06:00 đến 14:00
         rangeStartTime = TimeSpan.FromHours(6);
         rangeEndTime = TimeSpan.FromHours(14);
+    }
+    
+
+    // Sau khi đã xác định được rangeStartTime và rangeEndTime, ta thực hiện lọc
+    return slot.StartTime >= rangeStartTime && slot.StartTime <= rangeEndTime;
     }
     else // Afternoon
     {
@@ -644,7 +709,14 @@ protected override async Task OnInitializedAsync()
     return slot.StartTime >= rangeStartTime && slot.StartTime <= rangeEndTime;
 }
 
-
+    private bool showLoginNotification = false;
+    private string notificationMessage = "";
+    private void CloseNotificationModal()
+    {
+        showLoginNotification = false;
+        notificationMessage = "";
+        NavigationManager.NavigateTo("/login");
+    }
     private string GetSlotTitle(string courtName, TimeSlotStatus slot)
         => $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
 }
@@ -767,6 +839,7 @@ protected override async Task OnInitializedAsync()
 }
 
     :root {
+
         --primary-color: #007bff; 
         --primary-hover-color: #0056b3;
         --secondary-color: #6c757d; 
@@ -781,6 +854,7 @@ protected override async Task OnInitializedAsync()
         --slot-booked: #dc3545; 
         --slot-locked: #ced4da; 
         --slot-selected: var(--primary-color); 
+
     }
 
     body {

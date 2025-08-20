@@ -67,6 +67,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddScoped<StaffActionsService>();
 
 builder.Services.AddSwaggerGen(option =>
 {
@@ -135,7 +136,7 @@ options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 })
 ;
 builder.Services.AddHttpClient<PayosService>();
-
+builder.Services.AddTransient<NETZONE_BackEnd.Controllers.PayController>();
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {

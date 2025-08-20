@@ -393,12 +393,12 @@ namespace NETZONE_Shared.Models
     {
         [Key]
         public int Id { get; set; }
-
+        public int PayosOrderCode { get; set; }
         public int CourtId { get; set; }
         [ForeignKey("CourtId")]
         public Court Court { get; set; }
 
-        public Guid UserId { get; set; }
+        public Guid? UserId { get; set; }
         [ForeignKey("UserId")]
         public ApplicationUser User { get; set; }
 
@@ -507,7 +507,7 @@ namespace NETZONE_Shared.Models
         [Key]
         public int Id { get; set; }
 
-        public Guid UserId { get; set; }
+        public Guid? UserId { get; set; }
         public ApplicationUser User { get; set; }
 
         public int MembershipPackageId { get; set; }
@@ -578,7 +578,7 @@ namespace NETZONE_Shared.Models
     {
         [Key]
         public int Id { get; set; }
-        public Guid UserId { get; set; }
+        public Guid? UserId { get; set; }
         public ApplicationUser User { get; set; }
         public DateTime TransactionDate { get; set; }
         public decimal Amount { get; set; }

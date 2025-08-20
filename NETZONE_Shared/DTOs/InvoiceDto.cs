@@ -7,11 +7,13 @@ namespace NETZONE_Shared.DTOs.Invoices
     public class InvoiceDto
     {
         public int Id { get; set; }
-        public Guid UserId { get; set; }
+        public Guid? UserId { get; set; }
         public string? FullName { get; set; }
         public DateTime TransactionDate { get; set; }
         public decimal Amount { get; set; }
-        public string? Type { get; set; }
+
+        public string? Type { get; set; } 
+
         public string? Description { get; set; }
         public string? PaymentMethod { get; set; }
         public string? Status { get; set; }
@@ -21,9 +23,11 @@ namespace NETZONE_Shared.DTOs.Invoices
 
     public class InvoiceQueryParameters
     {
-        public string? Status { get; set; } 
-        public string? Type { get; set; }
-        public string? Period { get; set; }
+
+        public string? Status { get; set; }
+        public string? Type { get; set; } 
+        public string? Period { get; set; } 
+
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
     }
