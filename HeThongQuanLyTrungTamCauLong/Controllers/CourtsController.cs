@@ -52,7 +52,7 @@ namespace NETZONE_API.Controllers
         }
 
         // PUT: api/courts/5
-        // Đã đơn giản hóa, không còn dùng DTO hay [FromForm]
+        // Đã sửa lại theo đúng chuẩn Entity Framework Core
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateCourt(int id, [FromBody] Court court)
         {
@@ -65,27 +65,30 @@ namespace NETZONE_API.Controllers
 
             try
             {
-
-                CourtId = court.Id,
-                CourtName = court.Name,
-                 Location   = court.Location,
-                Price = court.Price,
-                Schedule = new List<TimeSlotStatus>()
-            };
-
-            foreach (var slot in timeSlots)
-
+                // Lệnh quan trọng nhất để lưu thay đổi vào database
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
             {
-                if (!_context.Courts.Any(e => e.Id == id))
+                // Bắt lỗi trong trường hợp đối tượng này đã bị xóa bởi một người khác
+                if (!CourtExists(id))
                 {
                     return NotFound();
                 }
                 else
                 {
+                    // Nếu có lỗi xung đột khác, ném lại lỗi để xử lý ở tầng cao hơn
                     throw;
                 }
             }
-            return NoContent();
+
+            return NoContent(); // Trả về 204 No Content khi cập nhật thành công
+        }
+
+        // Thêm phương thức private này vào cuối class CourtsController để kiểm tra sự tồn tại của Court
+        private bool CourtExists(int id)
+        {
+            return _context.Courts.Any(e => e.Id == id);
         }
 
         // DELETE: api/courts/5

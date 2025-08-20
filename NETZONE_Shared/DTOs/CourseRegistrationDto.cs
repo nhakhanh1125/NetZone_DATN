@@ -16,25 +16,24 @@ namespace NETZONE_Shared.DTOs
         [Required(ErrorMessage = "Student ID is required.")] 
         public Guid StudentId { get; set; }
 
-        public string? StudentFullName { get; set; } // Sẽ được điền bởi backend khi GET
+        public string? StudentFullName { get; set; } 
 
         [Required(ErrorMessage = "Course Class ID is required.")] 
         public int CourseClassId { get; set; }
 
-        public string? CourseClassName { get; set; } // Sẽ được điền bởi backend khi GET
-        public string? CourseName { get; set; }      // Sẽ được điền bởi backend khi GET
-        public string? CourseClassCoachName { get; set; } // Sẽ được điền bởi backend khi GET
-        public DateTime CourseClassStartDate { get; set; } // Sẽ được điền bởi backend khi GET
-        public DateTime CourseClassEndDate { get; set; }   // Sẽ được điền bởi backend khi GET
+        public string? CourseClassName { get; set; } 
+        public string? CourseName { get; set; }     
+        public string? CourseClassCoachName { get; set; } 
+        public DateTime CourseClassStartDate { get; set; } 
+        public DateTime CourseClassEndDate { get; set; }  
 
         public string? Status { get; set; } 
-        public DateTime RegisteredAt { get; set; } // Ngày đăng ký
+        public DateTime RegisteredAt { get; set; } 
+        public decimal? PaymentAmount { get; set; } 
+        public DateTime? PaymentDate { get; set; }  
 
-        public decimal? PaymentAmount { get; set; } // Có thể được gửi từ frontend hoặc đặt ở backend
-        public DateTime? PaymentDate { get; set; }  // Có thể được gửi từ frontend hoặc đặt ở backend
-
-        // Thêm trường này nếu bạn muốn hiển thị trạng thái duyệt của học viên
-        public bool IsStudentApproved { get; set; } // Dùng để hiển thị trạng thái duyệt tài khoản của học viên
+        
+        public bool IsStudentApproved { get; set; } 
     }
 }
 
