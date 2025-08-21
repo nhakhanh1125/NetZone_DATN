@@ -1,143 +1,253 @@
 ﻿@page "/employee/create-customer"
-
 @inject HttpClient Http
-@using NETZONE_Shared.DTOs.UserManagement
+@inject NavigationManager Navigation
 @using System.ComponentModel.DataAnnotations
+@using System.Text.Json
+@using NETZONE_Shared.DTOs.UserManagement 
 
-<PageTitle>Tạo tài khoản khách hàng</PageTitle>
+<PageTitle>Đăng ký tài khoản</PageTitle>
 
-<div class="page-container">
-    <h3 class="page-title">Tạo tài khoản khách hàng mới</h3>
-    <p class="page-description">Dùng cho khách hàng đăng ký trực tiếp tại trung tâm.</p>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />
+<style>
+    /* CSS chung cho các trang Admin và Employee */
+    :root {
+        --primary-color: #007bff;
+        --secondary-color: #6c757d;
+        --success-color: #28a745;
+        --danger-color: #dc3545;
+        --info-color: #17a2b8;
+        --warning-color: #ffc107;
+        --dark-blue: #0D47A1;
+        --light-gray: #f8f9fa;
+        --white: #ffffff;
+        --shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        --border-radius: 0.5rem;
+    }
 
-    <div class="card form-card">
-        <div class="card-body">
-            <EditForm Model="model" OnValidSubmit="HandleCreateCustomer">
+    body {
+        background-color: var(--light-gray);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .page-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 2rem;
+        position: relative;
+    }
+
+        .page-header .icon {
+            font-size: 3.5rem;
+            color: var(--dark-blue);
+            margin-bottom: 0.5rem;
+        }
+
+        .page-header h3 {
+            font-weight: 700;
+            color: var(--dark-blue);
+        }
+
+        .page-header p {
+            color: var(--secondary-color);
+            font-size: 1rem;
+        }
+
+    .form-card {
+        max-width: 600px;
+        width: 100%;
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+        border: none;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #8A2BE2;
+        box-shadow: 0 0 0 0.25rem rgba(138, 43, 226, 0.25);
+    }
+
+    .btn-primary {
+        background-color: var(--dark-blue);
+        border-color: var(--dark-blue);
+        font-weight: 600;
+        border-radius: var(--border-radius);
+    }
+
+        .btn-primary:hover {
+            background-color: #6A5ACD;
+            border-color: #6A5ACD;
+        }
+</style>
+
+<div class="container-fluid py-4 d-flex align-items-center justify-content-center min-vh-100">
+    <div class="form-card">
+        <div class="card-body p-4">
+            <div class="page-header">
+                <i class="bi bi-person-plus icon"></i>
+                <h3>Đăng ký tài khoản mới</h3>
+                <p>Đặt lịch online sân thể thao cùng NETZONE.</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="alert @(isSuccess ? "alert-success" : "alert-danger")" role="alert">
+                    @message
+                </div>
+            }
+
+            <EditForm Model="registerModel" OnValidSubmit="HandleRegister">
                 <DataAnnotationsValidator />
-
-                @if (!string.IsNullOrEmpty(message))
-                {
-                    <div class="alert @(isSuccess ? "alert-success" : "alert-danger")" role="alert">
-                        @message
-                    </div>
-                }
+                <ValidationSummary class="text-danger mb-3" />
 
                 <div class="mb-3">
-                    <label class="form-label">Họ và tên</label>
-                    <InputText class="form-control" @bind-Value="model.FullName" />
-                    <ValidationMessage For="@(() => model.FullName)" />
+                    <label class="form-label">Họ tên</label>
+                    <InputText class="form-control" @bind-Value="registerModel.FullName" />
+                    <ValidationMessage For="@(() => registerModel.FullName)" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label">Email</label>
-                    <InputText type="email" class="form-control" @bind-Value="model.Email" />
-                    <ValidationMessage For="@(() => model.Email)" />
+                    <InputText type="email" class="form-control" @bind-Value="registerModel.Email" />
+                    <ValidationMessage For="@(() => registerModel.Email)" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label">Số điện thoại</label>
-                    <InputText class="form-control" @bind-Value="model.PhoneNumber" />
-                    <ValidationMessage For="@(() => model.PhoneNumber)" />
+                    <InputText class="form-control" @bind-Value="registerModel.PhoneNumber" />
+                    <ValidationMessage For="@(() => registerModel.PhoneNumber)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Giới tính</label>
+                    <InputSelect class="form-select" @bind-Value="registerModel.Gender">
+                        <option value="">-- Chọn giới tính --</option>
+                        <option value="Male">Nam</option>
+                        <option value="Female">Nữ</option>
+                        <option value="Other">Khác</option>
+                    </InputSelect>
+                    <ValidationMessage For="@(() => registerModel.Gender)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Ngày sinh</label>
+                    <InputDate class="form-control" @bind-Value="registerModel.DateOfBirth" />
+                    <ValidationMessage For="@(() => registerModel.DateOfBirth)" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label">Mật khẩu</label>
-                    <InputText type="password" class="form-control" @bind-Value="model.Password" />
-                    <ValidationMessage For="@(() => model.Password)" />
+                    <InputText type="password" class="form-control" @bind-Value="registerModel.Password" />
+                    <ValidationMessage For="@(() => registerModel.Password)" />
                 </div>
 
-                <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
-                    @if (isProcessing)
+                <div class="mb-3">
+                    <label class="form-label">Xác nhận mật khẩu</label>
+                    <InputText type="password" class="form-control" @bind-Value="registerModel.ConfirmPassword" />
+                    <ValidationMessage For="@(() => registerModel.ConfirmPassword)" />
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100" disabled="@isRegistering">
+                    @if (isRegistering)
                     {
                         <span class="spinner-border spinner-border-sm"></span>
                         <span>Đang xử lý...</span>
                     }
                     else
                     {
-                        <span class="oi oi-person me-2"></span>
-                        <span>Tạo tài khoản</span>
+                        <i class="bi bi-person-plus me-2"></i>
+                        <span>ĐĂNG KÝ</span>
                     }
                 </button>
             </EditForm>
+
+            <div class="text-center mt-4 small">
+                <p class="text-muted">
+                    Đã có tài khoản?
+                    <NavLink href="/login" class="fw-semibold" style="color: var(--dark-blue);"> Đăng nhập</NavLink>
+                </p>
+            </div>
         </div>
     </div>
 </div>
 
-<style>
-    .page-container {
-        background-color: #F8F7FA; /* Màu nền tím rất nhạt */
-        min-height: 100vh;
-        padding: 2rem;
-    }
-
-    .page-title {
-        color: #483D8B; /* Tím đậm */
-        font-weight: 600;
-        margin-bottom: 0.5rem;
-    }
-
-    .page-description {
-        color: #6c757d;
-        margin-bottom: 2rem;
-    }
-
-    .form-card {
-        max-width: 600px;
-        border: none;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-        border-radius: 12px;
-    }
-
-    .form-control:focus {
-        border-color: #D8BFD8; /* Tím nhạt */
-        box-shadow: 0 0 0 0.25rem rgba(138, 43, 226, 0.25); /* Tím BlueViolet */
-    }
-
-    .btn-primary {
-        background-color: #8A2BE2; /* Tím BlueViolet */
-        border-color: #8A2BE2;
-        padding: 0.75rem;
-        font-weight: 600;
-    }
-
-        .btn-primary:hover {
-            background-color: #6A5ACD; /* Tím SlateBlue */
-            border-color: #6A5ACD;
-        }
-</style>
 
 @code {
-    private CreateCustomerRequestDto model = new();
-    private bool isProcessing = false;
+    private RegisterModel registerModel = new();
+    private bool isRegistering = false;
     private bool isSuccess = false;
     private string message = "";
 
-    private async Task HandleCreateCustomer()
+    private async Task HandleRegister()
     {
-        isProcessing = true;
+        isRegistering = true;
         message = "";
 
-        // Gọi đến StaffActionsController
-        var response = await Http.PostAsJsonAsync("api/StaffActions/create-customer", model);
-
-        if (response.IsSuccessStatusCode)
+        try
         {
-            isSuccess = true;
-            var result = await response.Content.ReadFromJsonAsync<SuccessResult>();
-            message = result?.Message ?? "Tạo tài khoản khách hàng thành công!";
-            model = new(); // Reset form
+            var response = await Http.PostAsJsonAsync("api/auth/register", registerModel);
+
+            if (response.IsSuccessStatusCode)
+            {
+                isSuccess = true;
+                message = "Đăng ký thành công! Bạn sẽ được chuyển đến trang đăng nhập.";
+
+                registerModel = new RegisterModel();
+                await Task.Delay(2000);
+                Navigation.NavigateTo("/login");
+            }
+            else
+            {
+                isSuccess = false;
+                var errorResult = await response.Content.ReadFromJsonAsync<ErrorResult>();
+                message = errorResult?.Message ?? "Đã có lỗi không xác định xảy ra.";
+            }
         }
-        else
+        catch (HttpRequestException ex)
         {
             isSuccess = false;
-            var errorResult = await response.Content.ReadFromJsonAsync<ErrorResult>();
-            message = errorResult?.Message ?? "Đã có lỗi không xác định xảy ra.";
+            message = $"Lỗi kết nối mạng: {ex.Message}. Vui lòng kiểm tra kết nối.";
         }
-
-        isProcessing = false;
+        catch (Exception ex)
+        {
+            isSuccess = false;
+            message = $"Đã xảy ra lỗi không mong muốn: {ex.Message}.";
+        }
+        finally
+        {
+            isRegistering = false;
+        }
     }
 
-    // Class để parse kết quả trả về
+    public class RegisterModel
+    {
+        [Required(ErrorMessage = "Họ tên là bắt buộc.")]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email là bắt buộc.")]
+        [EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Mật khẩu là bắt buộc.")]
+        [StringLength(100, MinimumLength = 6, ErrorMessage = "Mật khẩu phải dài ít nhất 6 ký tự.")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Xác nhận mật khẩu là bắt buộc.")]
+        [Compare("Password", ErrorMessage = "Mật khẩu và xác nhận mật khẩu không khớp.")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Giới tính là bắt buộc.")]
+        public string Gender { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Ngày sinh là bắt buộc.")]
+        [DataType(DataType.Date)]
+        public DateTime? DateOfBirth { get; set; }
+
+        [Required(ErrorMessage = "Số điện thoại là bắt buộc.")]
+        [Phone(ErrorMessage = "Số điện thoại không hợp lệ.")]
+        public string PhoneNumber { get; set; } = string.Empty;
+    }
+
     public class SuccessResult { public string? Message { get; set; } }
     public class ErrorResult { public string? Message { get; set; } }
 }

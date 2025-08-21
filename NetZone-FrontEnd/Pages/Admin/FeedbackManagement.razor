@@ -7,66 +7,244 @@
 
 <PageTitle>Quản lý Phản hồi</PageTitle>
 
-<div class="container mt-4">
-    <h3 class="mb-4">Quản lý Phản hồi của Người dùng</h3>
+<style>
 
-    <div class="row mb-4">
-        <div class="col-md-4">
-            <div class="form-group">
-                <label for="roleFilter" class="fw-bold">Lọc theo vai trò:</label>
-                <select id="roleFilter" class="form-select" @onchange="OnRoleFilterChanged">
-                    <option value="">Tất cả</option>
-                    <option value="Student">Học viên (Student)</option>
-                    <option value="Coach">Huấn luyện viên (Coach)</option>
-                    <option value="Admin">Quản trị viên (Admin)</option>
-                </select>
+    :root {
+        --primary-color: #007bff;
+        --secondary-color: #6c757d;
+        --success-color: #28a745;
+        --danger-color: #dc3545;
+        --info-color: #17a2b8;
+        --warning-color: #ffc107;
+        --dark-blue: #0D47A1;
+        --light-gray: #f8f9fa;
+        --white: #ffffff;
+        --shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        --border-radius: 0.5rem;
+    }
+
+    body {
+        background-color: var(--light-gray);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .container-fluid {
+        padding: 2rem;
+    }
+
+    /* Tiêu đề trang */
+    .page-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 2.5rem;
+        text-align: center;
+        color: var(--dark-blue);
+    }
+
+        .page-header .icon {
+            font-size: 3.5rem;
+            color: var(--dark-blue);
+            margin-bottom: 0.5rem;
+        }
+
+        .page-header h3 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-header p {
+            font-size: 1rem;
+            color: var(--secondary-color);
+            max-width: 600px;
+        }
+
+    /* Thẻ Card */
+    .card {
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+        border: none;
+    }
+
+    .card-header {
+        border-top-left-radius: var(--border-radius);
+        border-top-right-radius: var(--border-radius);
+        background-color: var(--primary-color);
+        color: var(--white);
+        font-weight: 600;
+        padding: 1rem 1.5rem;
+        display: flex;
+        align-items: center;
+    }
+
+        .card-header.bg-secondary {
+            background-color: var(--secondary-color) !important;
+        }
+
+    /* Form và các thành phần Input */
+    .form-label {
+        font-weight: 600;
+        color: var(--dark-blue);
+    }
+
+    .form-control, .form-select {
+        border-radius: 0.5rem;
+    }
+
+    /* Bảng dữ liệu */
+    .table {
+        background-color: var(--white);
+        margin-bottom: 0;
+    }
+
+        .table thead th {
+            background-color: var(--dark-blue);
+            color: var(--white);
+            border-color: var(--dark-blue);
+            font-weight: 600;
+            vertical-align: middle;
+            padding: 1rem;
+        }
+
+        .table tbody tr:hover {
+            background-color: #e2f1ff;
+            cursor: pointer;
+        }
+
+    .table-responsive {
+        border-radius: var(--border-radius);
+    }
+
+    /* Badge vai trò */
+    .badge-role {
+        padding: 0.5em 1em;
+        border-radius: 1rem;
+        font-weight: bold;
+    }
+
+    .bg-danger {
+        background-color: #dc3545 !important;
+    }
+
+    .bg-success {
+        background-color: #28a745 !important;
+    }
+
+    .bg-primary {
+        background-color: #007bff !important;
+    }
+
+    .bg-secondary {
+        background-color: #6c757d !important;
+    }
+
+    /* Trạng thái loading và không có dữ liệu */
+    .loading-indicator {
+        text-align: center;
+        margin-top: 5rem;
+    }
+
+        .loading-indicator .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        .loading-indicator p {
+            margin-top: 1rem;
+            color: var(--secondary-color);
+        }
+
+    .alert-info {
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow);
+    }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />
+
+<div class="container-fluid mt-4">
+    <div class="page-header">
+        <i class="bi bi-chat-quote-fill icon"></i>
+        <h3>Quản lý Phản hồi của Người dùng</h3>
+        <p>Tổng hợp và xem các phản hồi từ học viên, huấn luyện viên và quản trị viên.</p>
+    </div>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-primary">
+            <i class="bi bi-funnel-fill me-2"></i>
+            <h5 class="mb-0">Bộ lọc</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label for="roleFilter" class="form-label"><i class="bi bi-person-fill-gear me-2"></i>Lọc theo vai trò:</label>
+                        <select id="roleFilter" class="form-select" @onchange="OnRoleFilterChanged">
+                            <option value="">Tất cả</option>
+                            <option value="Student">Học viên</option>
+                            <option value="Coach">Huấn luyện viên</option>
+                            <option value="Admin">Quản trị viên</option>
+                        </select>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     @if (feedbacks == null)
     {
-        <div class="text-center">
+        <div class="loading-indicator">
             <div class="spinner-border text-primary" role="status">
                 <span class="visually-hidden">Đang tải...</span>
             </div>
-            <p class="mt-2">Đang tải danh sách phản hồi...</p>
+            <p>Đang tải danh sách phản hồi...</p>
         </div>
     }
     else if (!feedbacks.Any())
     {
-        <div class="alert alert-info">Không tìm thấy phản hồi nào phù hợp.</div>
+        <div class="alert alert-info mt-4">
+            <i class="bi bi-info-circle-fill me-2"></i>Không tìm thấy phản hồi nào phù hợp.
+        </div>
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th>Người gửi</th>
-                        <th>Vai trò</th>
-                        <th>Tiêu đề</th>
-                        <th>Nội dung</th>
-                        <th style="width: 15%;">Ngày gửi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var feedback in feedbacks)
-                    {
-                        <tr>
-                            <td>@feedback.SenderFullName</td>
-                            <td>
-                                <span class="badge @GetRoleBadgeClass(feedback.SenderRole)">
-                                    @feedback.SenderRole
-                                </span>
-                            </td>
-                            <td class="fw-bold">@feedback.Subject</td>
-                            <td>@feedback.Message</td>
-                            <td>@feedback.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+        <div class="card shadow-sm">
+            <div class="card-header bg-secondary">
+                <i class="bi bi-table me-2"></i>
+                <h5 class="mb-0">Danh sách Phản hồi</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="p-3"><i class="bi bi-person-circle me-2"></i>Người gửi</th>
+                                <th class="p-3"><i class="bi bi-person-badge-fill me-2"></i>Vai trò</th>
+                                <th class="p-3"><i class="bi bi-chat-text me-2"></i>Tiêu đề</th>
+                                <th class="p-3"><i class="bi bi-blockquote-left me-2"></i>Nội dung</th>
+                                <th class="p-3" style="width: 15%;"><i class="bi bi-calendar-check me-2"></i>Ngày gửi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var feedback in feedbacks)
+                            {
+                                <tr>
+                                    <td class="p-3">@feedback.SenderFullName</td>
+                                    <td class="p-3">
+                                        <span class="badge badge-role @GetRoleBadgeClass(feedback.SenderRole)">
+                                            @feedback.SenderRole
+                                        </span>
+                                    </td>
+                                    <td class="p-3 fw-bold">@feedback.Subject</td>
+                                    <td class="p-3">@feedback.Message</td>
+                                    <td class="p-3">@feedback.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     }
 </div>
@@ -82,7 +260,7 @@
 
     private async Task LoadFeedbacks()
     {
-        feedbacks = null; // Xóa dữ liệu cũ để hiển thị loading
+        feedbacks = null;
         try
         {
             var roleToFilter = string.IsNullOrEmpty(selectedRole) ? null : selectedRole;
@@ -91,7 +269,7 @@
         catch (Exception ex)
         {
             Console.WriteLine($"Lỗi khi tải feedback: {ex.Message}");
-            // Có thể thêm thông báo lỗi cho người dùng ở đây
+            feedbacks = new List<FeedbackAdminViewDto>();
         }
     }
 

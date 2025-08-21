@@ -22,6 +22,28 @@ public class CourtBookingsController : ControllerBase
         _userManager = userManager;
     }
 
+    [HttpPost("calculate-price")]
+    [AllowAnonymous] // Cho phép cả người dùng chưa đăng nhập cũng có thể xem giá
+    public async Task<IActionResult> CalculatePrice([FromBody] BookingPriceRequestDto request)
+    {
+        if (request.EndTime <= request.StartTime)
+        {
+            return BadRequest("Thời gian kết thúc phải sau thời gian bắt đầu.");
+        }
+
+        var court = await _context.Courts.FindAsync(request.CourtId);
+        if (court == null || !court.IsActive)
+        {
+            return BadRequest("Sân không tồn tại hoặc không hoạt động.");
+        }
+
+        // Tính toán tổng tiền
+        var durationInHours = (request.EndTime - request.StartTime).TotalHours;
+        var totalPrice = court.Price * (decimal)durationInHours;
+
+        return Ok(new { TotalPrice = totalPrice });
+    }
+
     [HttpPost]
     [Authorize]
     public async Task<ActionResult<CourtBooking>> CreateBooking(CourtBookingCreateRequestDto request)
@@ -43,8 +65,8 @@ public class CourtBookingsController : ControllerBase
 
         var isConflict = await _context.CourtBookings
             .AnyAsync(cb => cb.CourtId == request.CourtId && cb.BookingDate.Date == request.BookingDate.Date &&
-                             cb.Status != BookingStatus.Cancelled && cb.Status != BookingStatus.Expired &&
-                             (cb.StartTime < request.EndTime && cb.EndTime > request.StartTime));
+                                cb.Status != BookingStatus.Cancelled && cb.Status != BookingStatus.Expired &&
+                                (cb.StartTime < request.EndTime && cb.EndTime > request.StartTime));
         if (isConflict) return Conflict("Khoảng thời gian này đã có người đặt hoặc đang chờ thanh toán.");
 
         using var dbTransaction = await _context.Database.BeginTransactionAsync();
@@ -101,8 +123,8 @@ public class CourtBookingsController : ControllerBase
 
         var conflictingBooking = await _context.CourtBookings
             .AnyAsync(cb => cb.CourtId == request.CourtId && cb.BookingDate.Date == request.Date.Date &&
-                             cb.Status == BookingStatus.Confirmed &&
-                             (cb.StartTime < request.EndTime && cb.EndTime > request.StartTime));
+                                cb.Status == BookingStatus.Confirmed &&
+                                (cb.StartTime < request.EndTime && cb.EndTime > request.StartTime));
         if (conflictingBooking) return Conflict("Khung giờ này đã có người đặt và thanh toán, không thể khóa.");
 
         var adminUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);

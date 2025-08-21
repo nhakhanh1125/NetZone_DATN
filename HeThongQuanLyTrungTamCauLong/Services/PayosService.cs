@@ -2,25 +2,25 @@
 using NETZONE_Shared.DTOs.PayOS;
 using System.Security.Cryptography;
 using System.Text;
-using NETZONE_BackEnd.Configuration;
 using System.Net.Http;
 using System.Text.Json;
+using Net.payOS;
+using Net.payOS.Types;
+using NETZONE_BackEnd.Configuration;
+using NETZONE_BackEnd.Controllers;
 namespace NETZONE_BackEnd.Services
 {
     public class PayosService
     {
         private readonly PayosConfig _payosConfig;
-        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly HttpClient _httpClient;
 
-        public PayosService(IOptions<PayosConfig> payosConfig, IHttpClientFactory httpClientFactory)
+        public PayosService(IOptions<PayosConfig> payosConfig, HttpClient httpClient)
         {
             _payosConfig = payosConfig.Value;
-            _httpClientFactory = httpClientFactory;
+            _httpClient = httpClient;
         }
 
-        /// <summary>
-        /// Tạo chữ ký HMAC_SHA256 theo yêu cầu của PayOS.
-        /// </summary>
         private string CreateSignature(string data)
         {
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(_payosConfig.ChecksumKey));
@@ -28,31 +28,43 @@ namespace NETZONE_BackEnd.Services
             return BitConverter.ToString(hash).Replace("-", "").ToLower();
         }
 
-        /// <summary>
-        /// Gọi API của PayOS để tạo link thanh toán.
-        /// </summary>
-        public async Task<PaymentResponseDto> CreatePaymentLink(CreatePaymentRequestDto request)
+        public async Task<string> CreateCoursePaymentLinkAsync(CreatePaymentRequestDto request)
         {
-            // Gán các URL từ config
+            request.Description = $"Thanh toán đăng ký khóa học: {request.OrderCode}";
             request.ReturnUrl = $"{_payosConfig.ReturnUrl}?orderCode={request.OrderCode}";
             request.CancelUrl = $"{_payosConfig.ReturnUrl}?orderCode={request.OrderCode}&status=cancelled";
 
-            // Dữ liệu để tạo chữ ký phải được sắp xếp theo thứ tự alphabet
             var dataToSign = $"amount={request.Amount}&cancelUrl={request.CancelUrl}&description={request.Description}&orderCode={request.OrderCode}&returnUrl={request.ReturnUrl}";
-
             request.Signature = CreateSignature(dataToSign);
 
-            var httpClient = _httpClientFactory.CreateClient("PayOS");
             var jsonPayload = JsonSerializer.Serialize(request);
             var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
 
-            var response = await httpClient.PostAsync("/v2/payment-requests", content);
+            var response = await _httpClient.PostAsync("/v2/payment-requests", content);
+            var responseString = await response.Content.ReadAsStringAsync();
 
+            if (!response.IsSuccessStatusCode)
+                throw new Exception($"Lỗi khi gọi PayOS API: {responseString}");
+
+            var paymentResponse = JsonSerializer.Deserialize<PaymentResponseDto>(responseString);
+            return paymentResponse?.Data?.CheckoutUrl ?? string.Empty;
+        }
+        public async Task<PaymentResponseDto> CreatePaymentLink(CreatePaymentRequestDto request)
+        {
+            request.ReturnUrl = $"{_payosConfig.ReturnUrl}?orderCode={request.OrderCode}";
+            request.CancelUrl = $"{_payosConfig.ReturnUrl}?orderCode={request.OrderCode}&status=cancelled";
+
+            var dataToSign = $"amount={request.Amount}&cancelUrl={request.CancelUrl}&description={request.Description}&orderCode={request.OrderCode}&returnUrl={request.ReturnUrl}";
+            request.Signature = CreateSignature(dataToSign);
+
+            var jsonPayload = JsonSerializer.Serialize(request);
+            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+
+            var response = await _httpClient.PostAsync("/v2/payment-requests", content);
             var responseString = await response.Content.ReadAsStringAsync();
 
             if (!response.IsSuccessStatusCode)
             {
-                // Ghi log lỗi ở đây nếu cần
                 throw new Exception($"Lỗi khi gọi PayOS API: {responseString}");
             }
 

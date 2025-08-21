@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Components.Authorization;
 using NetZone_FrontEnd;
 using NetZone_FrontEnd.Services;
 
+
+
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.Services.AddScoped<ICourtService, CourtService>();
@@ -21,7 +23,7 @@ builder.Services.AddScoped<IUserManagementService, UserManagementService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<ITeachingDocumentService, TeachingDocumentService>();
 builder.Services.AddScoped<IFeedbackService, FeedbackService>();
-// Cấu hình HttpClient để sử dụng handler này
+
 builder.Services.AddScoped(sp =>
 {
     // Lấy AuthHeaderHandler đã được đăng ký

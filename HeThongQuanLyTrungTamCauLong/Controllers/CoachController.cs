@@ -16,6 +16,41 @@ public class CoachController : ControllerBase
 
     private Guid GetCurrentCoachId() => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
+    [HttpGet("my-schedule")]
+    [Authorize(Roles = "Coach")]
+    public async Task<ActionResult<List<CoachScheduleDto1>>> GetMySchedule()
+    {
+        var coachIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(coachIdString, out var coachId))
+        {
+            return Unauthorized();
+        }
+
+        var today = DateTime.Now.Date; 
+        var now = DateTime.Now;      
+
+        var schedules = await _db.ClassSchedules
+            .Where(s => s.CoachId == coachId && s.ScheduleDate >= today)
+            .Include(s => s.CourseClass)
+                .ThenInclude(cc => cc.Course)
+            .OrderBy(s => s.ScheduleDate).ThenBy(s => s.StartTime)
+            .Select(s => new CoachScheduleDto1
+            {
+                ScheduleId = s.Id,
+                ScheduleDate = s.ScheduleDate,
+                StartTime = s.StartTime,
+                EndTime = s.EndTime,
+                ClassName = s.CourseClass.Name,
+                CourseName = s.CourseClass.Course.Name,
+                // So sánh giờ địa phương với giờ địa phương sẽ cho kết quả đúng
+                CanTakeAttendance = (now.Date == s.ScheduleDate.Date &&
+                                     now.TimeOfDay >= s.StartTime &&
+                                     now.TimeOfDay <= s.EndTime)
+            })
+            .ToListAsync();
+
+        return Ok(schedules);
+    }
     // GET: api/coach/my-classes - Lấy danh sách các lớp được phân công
     [HttpGet("my-classes")]
     public async Task<ActionResult<IEnumerable<CoachClassDto>>> GetMyAssignedClasses()
@@ -62,8 +97,8 @@ public class CoachController : ControllerBase
                 {
                     ScheduleId = s.Id,
                     ScheduleDate = s.ScheduleDate,
-                    StartTime = s.Pattern.StartTime, // Lấy từ Pattern
-                    EndTime = s.Pattern.EndTime,     // Lấy từ Pattern
+                    StartTime = s.StartTime, // Lấy từ Pattern
+                    EndTime = s.EndTime,     // Lấy từ Pattern
                     // So sánh ngày của lịch học (bỏ qua giờ, phút, giây) với ngày hiện tại
                     CanTakeAttendance = s.ScheduleDate.Date == DateTime.UtcNow.Date
                 }).ToList(),

@@ -11,8 +11,6 @@ namespace NETZONE_Shared.DTOs
         [Required(ErrorMessage = "Nội dung là bắt buộc.")]
         public string Message { get; set; }
 
-        // Tên vai trò để gửi đến (ví dụ: "Student", "Coach").
-        // Nếu là null hoặc "All", sẽ gửi cho tất cả mọi người.
         public string? TargetRole { get; set; }
     }
 

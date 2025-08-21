@@ -67,8 +67,8 @@ namespace ASM.API.Controllers
                 {
                     EventType = "CourseLesson",
                     EventDate = cs.ScheduleDate,
-                    StartTime = cs.Pattern.StartTime,
-                    EndTime = cs.Pattern.EndTime,
+                    StartTime = cs.StartTime,
+                    EndTime = cs.EndTime,
                     Location = cs.Court.Name + " (" + cs.Court.Location + ")",
                     CourseClassName = cs.CourseClass.Name,
                     CourseName = cs.CourseClass.Course.Name,
@@ -216,7 +216,7 @@ namespace ASM.API.Controllers
 
         [Authorize]
         [HttpPost("upload-avatar")]
-        public async Task<IActionResult> UploadAvatar(IFormFile avatar)
+        public async Task<IActionResult> UploadAvatar(IFormFile? avatar)
         {
             if (avatar == null || avatar.Length == 0)
                 return BadRequest(new { message = "Chưa chọn file." });
@@ -261,10 +261,10 @@ namespace ASM.API.Controllers
         {
             [Required] public string FullName { get; set; }
             [Required][EmailAddress] public string Email { get; set; }
-            [Phone] public string PhoneNumber { get; set; }
-            [Required] public string Gender { get; set; }
+            [Phone] public string? PhoneNumber { get; set; }
+            [Required] public string? Gender { get; set; }
             [Required] public DateTime? DateOfBirth { get; set; }
-            public string AvatarUrl { get; set; }
+            public string? AvatarUrl { get; set; }
         }
 
         [HttpPost("register")]
@@ -341,18 +341,13 @@ namespace ASM.API.Controllers
                 issuer: _configuration["Jwt:Issuer"],
                 audience: _configuration["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddHours(2),
+           expires: DateTime.UtcNow.AddYears(10),
                 signingCredentials: creds
             );
 
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        // Lấy thông tin cá nhân của user hiện tại
-        // DTO để trả về thông tin profile
-    
-
-        // Đổi mật khẩu
         [HttpPost("changepassword")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordModel model)
         {
@@ -376,61 +371,7 @@ namespace ASM.API.Controllers
 
             return Ok(new { message = "Mật khẩu đã được thay đổi thành công." });
         }
-        //[Authorize]
-        //[HttpGet("me")]
-        //public async Task<ActionResult<PersonalInfoDto>> GetPersonalInfo()
-        //{
-        //    var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        //    if (!Guid.TryParse(userIdString, out var userId))
-        //    {
-        //        return BadRequest("Invalid user ID.");
-        //    }
-
-        //    var user = await _context.Users
-        //        .FirstOrDefaultAsync(u => u.Id == userId);
-
-        //    if (user == null)
-        //    {
-        //        return NotFound("User not found.");
-        //    }
-
-
-        //    return Ok();
-        //}
-
-        //[HttpPut("me")]
-        //public async Task<IActionResult> UpdatePersonalInfo(PersonalInfoDto dto)
-        //{
-        //    var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        //    if (!Guid.TryParse(userIdString, out var userId))
-        //    {
-        //        return BadRequest("Invalid user ID.");
-        //    }
-
-        //    var user = await _context.Users
-        //        .FirstOrDefaultAsync(u => u.Id == userId);
-
-        //    if (user == null)
-        //    {
-        //        return NotFound("User not found.");
-        //    }
-
-        //    user.FullName = dto.FullName;
-        //    user.DateOfBirth = dto.DateOfBirth;
-
-
-        //    if (user.Email != dto.Email)
-        //        user.Email = dto.Email;
-
-
-
-
-
-        //        await _context.SaveChangesAsync();
-        //        return NoContent();
-        //    }
         [HttpPost("forgot-password")]
         [AllowAnonymous]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto forgotPasswordDto)

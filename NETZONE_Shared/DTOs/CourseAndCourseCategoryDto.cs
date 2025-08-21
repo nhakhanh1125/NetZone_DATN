@@ -52,28 +52,31 @@ namespace NETZONE_Shared.DTOs
     }
 
     // DTOs/CreateUpdateCourseDto.cs
+
     public class CreateUpdateCourseDto
     {
-        [Required]
         public int Id { get; set; }
 
-        [Required]
-        public string Name { get; set; }
+        [Required(ErrorMessage = "Tên khóa học không được để trống.")]
+        [StringLength(100, ErrorMessage = "Tên khóa học không được dài quá 100 ký tự.")]
+        public string Name { get; set; } = string.Empty;
+
+        [StringLength(500, ErrorMessage = "Mô tả không được dài quá 500 ký tự.")]
         public string? Description { get; set; }
 
-        [Range(0, double.MaxValue)]
+        [Range(0, double.MaxValue, ErrorMessage = "Giá phải là một số không âm.")]
         public decimal Price { get; set; }
 
-        [Range(1, 60)]
+        [Range(1, 120, ErrorMessage = "Thời gian học phải từ 1 đến 120 tháng.")]
         public int DurationMonths { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Vui lòng chọn cấp độ.")]
+        public string? Level { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn một danh mục.")]
         public int CategoryId { get; set; }
 
-        public bool IsActive { get; set; }
-
-        [Required]
-        public string Level { get; set; }
+        public bool IsActive { get; set; } = true;
         public string? ImageUrl { get; set; }
     }
     // DTOs/CourseCategoryDto.cs

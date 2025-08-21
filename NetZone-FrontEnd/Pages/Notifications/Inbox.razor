@@ -8,79 +8,88 @@
 
 <ProfileNav />
 
-<div class="inbox-container">
-    @if (isLoading)
-    {
-        <div class="loading-message">
-            <i class="fas fa-spinner fa-spin"></i>
-            <p>Đang tải thông báo của bạn...</p>
-        </div>
-    }
-    else if (notifications == null || !notifications.Any())
-    {
-        <div class="empty-inbox-message">
-            <i class="fas fa-inbox"></i>
-            <p>Bạn không có thông báo nào trong hộp thư.</p>
-        </div>
-    }
-    else
-    {
-        <div class="row g-0">
-            <div class="col-lg-4 col-md-5 notification-list-col">
-                <div class="notification-list-header">
-                    <h4>Hộp thư đến</h4>
-                </div>
-                <div class="notification-list">
-                    @foreach (var notification in notifications)
-                    {
-                        <div class="notification-summary-item @(notification.IsRead ? "read" : "unread") @(selectedNotification?.Id == notification.Id ? "active" : "")"
-                             @onclick="() => SelectNotification(notification)">
-                            <div class="sender-info @(notification.IsRead ? "" : "fw-bold")">
-                                <i class="fas fa-user-shield me-2"></i>
-                                @notification.SentByAdminName
+<div class="inbox-page-wrapper">
+    <div class="inbox-container">
+        @if (isLoading)
+        {
+            <div class="loading-state">
+                <i class="fas fa-sync-alt fa-spin"></i>
+                <h4>Đang tải hộp thư...</h4>
+            </div>
+        }
+        else if (notifications == null || !notifications.Any())
+        {
+            <div class="empty-state">
+                <i class="fas fa-envelope-open-text"></i>
+                <h4>Hộp thư của bạn trống</h4>
+                <p class="text-muted">Bạn chưa có thông báo nào từ NetZone.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-0">
+                <div class="col-lg-4 col-md-5 notification-list-col">
+                    <div class="notification-list-header">
+                        <h4><i class="fas fa-inbox me-2"></i> Hộp thư đến</h4>
+                    </div>
+                    <div class="notification-list">
+                        @foreach (var notification in notifications.OrderByDescending(n => n.CreatedAt))
+                        {
+                            <div class="notification-summary-item @(notification.IsRead ? "read" : "unread") @(selectedNotification?.Id == notification.Id ? "active" : "")"
+                                 @onclick="() => SelectNotification(notification)">
+                                @if (!notification.IsRead)
+                                {
+                                    <div class="unread-dot"></div>
+                                }
+                                <div class="sender-info">
+                                    <i class="fas fa-user-shield me-2"></i>
+                                    @notification.SentByAdminName
+                                </div>
+                                <div class="title-info">@notification.Title</div>
+                                <div class="date-info">@notification.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
                             </div>
-                            <div class="title-info">@notification.Title</div>
-                            <div class="date-info">@notification.CreatedAt.ToString("dd/MM/yyyy")</div>
+                        }
+                    </div>
+                </div>
+
+                <div class="col-lg-8 col-md-7 notification-detail-col">
+                    @if (selectedNotification == null)
+                    {
+                        <div class="no-selection-view">
+                            <i class="fas fa-mouse-pointer"></i>
+                            <p>Chọn một thông báo để xem chi tiết</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="notification-detail-view">
+                            <div class="detail-header">
+                                <h3 class="detail-title">@selectedNotification.Title</h3>
+                                <div class="detail-meta">
+                                    <span><strong>Từ:</strong> @selectedNotification.SentByAdminName</span>
+                                    <span><i class="fas fa-clock"></i> @selectedNotification.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                            </div>
+                            <div class="detail-body">
+                                @((MarkupString)selectedNotification.Message.Replace("\n", "<br/>"))
+                            </div>
                         </div>
                     }
                 </div>
             </div>
-
-            <div class="col-lg-8 col-md-7 notification-detail-col">
-                @if (selectedNotification == null)
-                {
-                    <div class="no-selection-view">
-                        <i class="fas fa-envelope-open-text"></i>
-                        <p>Chọn một thông báo để xem chi tiết</p>
-                    </div>
-                }
-                else
-                {
-                    <div class="notification-detail-view">
-                        <div class="detail-header">
-                            <h3 class="detail-title">@selectedNotification.Title</h3>
-                            <div class="detail-meta">
-                                <span><strong>Từ:</strong> @selectedNotification.SentByAdminName</span>
-                                <span><strong>Ngày:</strong> @selectedNotification.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
-                            </div>
-                        </div>
-                        <div class="detail-body">
-                            @((MarkupString)selectedNotification.Message.Replace("\n", "<br/>"))
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
-    }
+        }
+    </div>
 </div>
+
 
 @code {
     private List<UserNotificationDto>? notifications;
-    private UserNotificationDto? selectedNotification; // Thông báo đang được chọn để xem
+    private UserNotificationDto? selectedNotification;
     private bool isLoading = true;
 
     protected override async Task OnInitializedAsync()
     {
+        // THAY ĐỔI Ở ĐÂY: Chỉ tải danh sách thông báo, không tự động chọn cái đầu tiên.
         await LoadNotifications();
     }
 
@@ -103,62 +112,70 @@
 
     private async Task SelectNotification(UserNotificationDto notification)
     {
-        // Gán thông báo được chọn để hiển thị ở khung chi tiết
         selectedNotification = notification;
-
-        // Nếu thông báo chưa đọc, gọi API để đánh dấu đã đọc
         if (!notification.IsRead)
         {
-            var response = await NotificationService.MarkAsReadAsync(notification.Id);
-            if (response.IsSuccessStatusCode)
-            {
-                // Cập nhật trạng thái trên UI ngay lập tức
-                notification.IsRead = true;
-                // Không cần StateHasChanged() ở đây vì Blazor sẽ tự động render lại khi selectedNotification thay đổi
-            }
-            else
-            {
-                Console.WriteLine($"Lỗi khi đánh dấu đã đọc: {await response.Content.ReadAsStringAsync()}");
-            }
+            await MarkNotificationAsRead(notification);
+        }
+    }
+
+    private async Task MarkNotificationAsRead(UserNotificationDto notification)
+    {
+        var response = await NotificationService.MarkAsReadAsync(notification.Id);
+        if (response.IsSuccessStatusCode)
+        {
+            notification.IsRead = true;
+        }
+        else
+        {
+            Console.WriteLine($"Lỗi khi đánh dấu đã đọc: {await response.Content.ReadAsStringAsync()}");
         }
     }
 }
 
 <style>
+    /* === Global Wrapper === */
+    .inbox-page-wrapper {
+        padding: 20px;
+        background-color: #f0f2f5;
+        min-height: calc(100vh - 100px);
+    }
+
     .inbox-container {
         max-width: 1200px;
-        margin: 40px auto;
-        background-color: #fff;
-        border: 1px solid #dee2e6;
-        border-radius: 8px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.07);
-        min-height: 70vh;
+        margin: 20px auto;
+        background-color: #ffffff;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        min-height: 75vh;
         display: flex;
         flex-direction: column;
+        overflow: hidden; /* Important for border-radius on children */
     }
 
     .row {
         flex-grow: 1;
     }
-    
-    /* Cột danh sách thông báo */
+
+    /* === Notification List Column === */
     .notification-list-col {
-        border-right: 1px solid #dee2e6;
+        border-right: 1px solid #e9ecef;
         display: flex;
         flex-direction: column;
         background-color: #f8f9fa;
     }
 
     .notification-list-header {
-        padding: 1rem;
-        border-bottom: 1px solid #dee2e6;
+        padding: 20px;
+        border-bottom: 2px solid #e0f7fa;
     }
 
-    .notification-list-header h4 {
-        margin: 0;
-        font-size: 1.25rem;
-        color: #343a40;
-    }
+        .notification-list-header h4 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #004d40;
+        }
 
     .notification-list {
         overflow-y: auto;
@@ -166,30 +183,55 @@
     }
 
     .notification-summary-item {
-        padding: 1rem;
+        padding: 15px 20px;
         border-bottom: 1px solid #e9ecef;
         cursor: pointer;
-        transition: background-color 0.2s ease;
+        transition: all 0.25s ease-out;
+        position: relative;
+        padding-left: 35px; /* Tạo không gian cho chấm unread */
     }
 
-    .notification-summary-item:hover {
-        background-color: #e9ecef;
-    }
-    
-    .notification-summary-item.active {
-        background-color: #dbeafe; /* Màu xanh nhạt khi được chọn */
-        border-left: 4px solid #007bff;
-        padding-left: calc(1rem - 4px);
+        .notification-summary-item.unread {
+            background-color: #f0fdfd;
+        }
+
+            .notification-summary-item.unread .sender-info,
+            .notification-summary-item.unread .title-info {
+                font-weight: 700;
+            }
+
+
+        .notification-summary-item:hover {
+            background-color: #eaf6f7;
+        }
+
+        .notification-summary-item.active {
+            background-color: #0097a7;
+            color: white;
+        }
+
+            .notification-summary-item.active .sender-info,
+            .notification-summary-item.active .title-info,
+            .notification-summary-item.active .date-info {
+                color: white;
+            }
+
+    .unread-dot {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 8px;
+        height: 8px;
+        background-color: #007bff;
+        border-radius: 50%;
     }
 
-    .notification-summary-item.unread {
-        background-color: #fff;
-    }
-    
     .sender-info {
-        font-size: 0.95rem;
-        color: #212529;
-        margin-bottom: 0.25rem;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #343a40;
+        margin-bottom: 5px;
     }
 
     .title-info {
@@ -198,7 +240,8 @@
         overflow: hidden;
         text-overflow: ellipsis;
         font-size: 0.9rem;
-        margin-bottom: 0.25rem;
+        margin-bottom: 5px;
+        font-weight: 400;
     }
 
     .date-info {
@@ -207,7 +250,7 @@
         text-align: right;
     }
 
-    /* Cột chi tiết thông báo */
+    /* === Notification Detail Column === */
     .notification-detail-col {
         display: flex;
         flex-direction: column;
@@ -221,30 +264,32 @@
         justify-content: center;
         text-align: center;
         color: #6c757d;
-        background-color: #fdfdff;
+        background-color: #fafbfe;
     }
 
-    .no-selection-view i {
-        font-size: 4rem;
-        margin-bottom: 1rem;
-        opacity: 0.5;
-    }
+        .no-selection-view i {
+            font-size: 5rem;
+            margin-bottom: 1.5rem;
+            color: #0097a7;
+            opacity: 0.4;
+        }
 
     .notification-detail-view {
-        padding: 2rem;
+        padding: 40px;
         flex-grow: 1;
         overflow-y: auto;
     }
 
     .detail-header {
-        border-bottom: 1px solid #e9ecef;
-        padding-bottom: 1rem;
-        margin-bottom: 1.5rem;
+        border-bottom: 2px solid #e0f7fa;
+        padding-bottom: 1.5rem;
+        margin-bottom: 2rem;
     }
 
     .detail-title {
-        font-size: 1.75rem;
-        color: #343a40;
+        font-size: 2rem;
+        font-weight: 800;
+        color: #004d40;
         margin-bottom: 1rem;
     }
 
@@ -252,27 +297,59 @@
         display: flex;
         justify-content: space-between;
         font-size: 0.9rem;
-        color: #495057;
+        color: #555;
     }
 
     .detail-body {
-        font-size: 1rem;
-        line-height: 1.7;
+        font-size: 1.1rem;
+        line-height: 1.8;
         color: #343a40;
     }
 
-    /* Loading và Empty state */
-    .loading-message, .empty-inbox-message {
-        flex-grow: 1;
+    /* === Loading và Empty state === */
+    .loading-state, .empty-state {
+        text-align: center;
+        padding: 60px 30px;
+        color: #004d40;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        font-size: 1.2rem;
-        color: #6c757d;
+        flex-grow: 1;
     }
-    .loading-message i, .empty-inbox-message i {
-        font-size: 3rem;
-        margin-bottom: 1rem;
+
+        .loading-state i, .empty-state i {
+            font-size: 4.5em;
+            color: #0097a7;
+            margin-bottom: 25px;
+        }
+
+        .loading-state h4, .empty-state h4 {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #006064;
+        }
+
+    /* === Responsive === */
+    @@media (max-width: 767.98px) {
+        .inbox-page-wrapper {
+            padding: 0;
+        }
+
+        .inbox-container {
+            border-radius: 0;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .notification-list-col {
+            width: 100%;
+            display: @(selectedNotification != null ? "none" : "flex"); /* Ẩn danh sách khi có tin được chọn */
+        }
+
+        .notification-detail-col {
+            width: 100%;
+            display: @(selectedNotification != null ? "flex" : "none"); /* Chỉ hiện chi tiết khi có tin được chọn */
+        }
     }
 </style>

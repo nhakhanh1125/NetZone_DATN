@@ -16,7 +16,7 @@ namespace NETZONE_BackEnd.Controllers
 {
 
     [ApiController]
-    [Route("api/schedules")] // Route chung cho các API về lịch trình
+    [Route("api/schedules")] 
     public class ScheduleController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -28,6 +28,7 @@ namespace NETZONE_BackEnd.Controllers
             _context = context;
             _userManager = userManager;
         }
+    
 
         [HttpPost("add-single")]
         [Authorize(Roles = "Admin, Coach")]
@@ -49,30 +50,20 @@ namespace NETZONE_BackEnd.Controllers
             var court = await _context.Courts.FindAsync(lessonDto.CourtId);
             if (court == null) return NotFound("Không tìm thấy sân.");
 
-            // Kiểm tra sân có bị trùng lịch không
+            // Check for court availability (same as before)
             var isCourtBooked = await _context.CourtBookings
                 .AnyAsync(cb => cb.CourtId == lessonDto.CourtId &&
-                                cb.BookingDate.Date == lessonDto.ScheduleDate.Date &&
-                                (cb.StartTime < lessonDto.EndTime && cb.EndTime > lessonDto.StartTime));
+                                 cb.BookingDate.Date == lessonDto.ScheduleDate.Date &&
+                                 (cb.StartTime < lessonDto.EndTime && cb.EndTime > lessonDto.StartTime));
 
             if (isCourtBooked)
             {
                 return BadRequest($"Sân '{court.Name}' đã được đặt trong khung giờ này vào ngày {lessonDto.ScheduleDate:dd/MM/yyyy}.");
             }
 
-            // TẠO MỘT MẪU TẠM THỜI (PATTERN) CHO TIẾT HỌC LẺ NÀY
-            var singleUsePattern = new RecurrencePattern
-            {
-                CourseClassId = lessonDto.CourseClassId,
-                DayOfWeek = lessonDto.ScheduleDate.DayOfWeek,
-                StartTime = lessonDto.StartTime,
-                EndTime = lessonDto.EndTime,
-                IsSingleUse = true // Thêm một cờ để nhận biết và có thể ẩn đi ở UI quản lý mẫu
-            };
-            _context.RecurrencePatterns.Add(singleUsePattern);
-            await _context.SaveChangesAsync(); // Lưu để lấy được Pattern ID
+            // --- REFACTORED LOGIC ---
 
-            // Tạo CourtBooking
+            // 1. Create CourtBooking (no changes here)
             var newBooking = new CourtBooking
             {
                 CourtId = lessonDto.CourtId,
@@ -86,22 +77,29 @@ namespace NETZONE_BackEnd.Controllers
                 BookingTime = DateTime.UtcNow
             };
             _context.CourtBookings.Add(newBooking);
-            await _context.SaveChangesAsync(); // Lưu để lấy được Booking ID
+            await _context.SaveChangesAsync(); // Save to get the Booking ID
 
-            // Tạo ClassSchedule
+            // 2. Create ClassSchedule directly WITHOUT a temporary pattern
             var newSchedule = new ClassSchedule
             {
                 CourseClassId = lessonDto.CourseClassId,
                 ScheduleDate = lessonDto.ScheduleDate.Date,
-                PatternId = singleUsePattern.Id, // Sử dụng ID của mẫu vừa tạo
                 CoachId = courseClass.CoachId,
                 CourtId = lessonDto.CourtId,
-                CourtBookingId = newBooking.Id
+                CourtBookingId = newBooking.Id,
+
+                // Populate the schedule's own time fields
+                StartTime = lessonDto.StartTime,
+                EndTime = lessonDto.EndTime,
+
+                // Set PatternId to null since this is a single lesson
+                PatternId = null
             };
             _context.ClassSchedules.Add(newSchedule);
             await _context.SaveChangesAsync();
 
-            return Ok(newSchedule); // Trả về kết quả thành công
+            // You probably need a DTO here to return, but for simplicity, we return the entity.
+            return Ok(newSchedule);
         }
 
         // POST: api/schedules/generate/{classId}
@@ -112,154 +110,188 @@ namespace NETZONE_BackEnd.Controllers
         /// <returns>Số lượng lịch học được tạo.</returns>
         /// 
         [HttpPost("generate/{classId}")]
-        [Authorize]
+        [Authorize(Roles = "Admin")] // It's good practice to restrict this to Admins
         public async Task<IActionResult> Generate(int classId, [FromQuery] int courtId)
         {
+            // 1. SETUP & VALIDATION
+            // ===============================================
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
-            if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var CRuserIdClaim))
+            if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var currentUserId))
             {
-                return Unauthorized("ID người dùng không hợp lệ trong token hoặc token bị thiếu.");
+                return Unauthorized("ID người dùng không hợp lệ.");
             }
 
-            // 1. Load class + patterns
-            var cls = await _context.CourseClasses
-                                    .Include(c => c.Patterns)
-                                    .FirstOrDefaultAsync(c => c.Id == classId);
-            if (cls == null)
-                return NotFound($"Không tìm thấy lớp ID={classId}");
+            var courseClass = await _context.CourseClasses
+                .Include(c => c.Patterns.Where(p => !p.IsSingleUse)) // Only include actual patterns
+                .FirstOrDefaultAsync(c => c.Id == classId);
 
-            // 2. Ensure court exists
+            if (courseClass == null)
+            {
+                return NotFound($"Không tìm thấy lớp học với ID={classId}.");
+            }
+
             var court = await _context.Courts.FindAsync(courtId);
             if (court == null)
-                return NotFound($"Không tìm thấy sân ID={courtId}");
+            {
+                return NotFound($"Không tìm thấy sân với ID={courtId}.");
+            }
 
-            // 3. Build distinct patterns & update metadata
-            var distinctPatterns = cls.Patterns
+            var patterns = courseClass.Patterns
                 .GroupBy(p => new { p.DayOfWeek, p.StartTime, p.EndTime })
                 .Select(g => g.First())
                 .ToList();
 
-            cls.TimeSlot = string.Join("; ",
-                distinctPatterns
-                .GroupBy(p => new { p.StartTime, p.EndTime })
-                .Select(g =>
-                {
-                    var days = g.Select(p =>
-                        p.DayOfWeek == DayOfWeek.Sunday
-                            ? "Chủ nhật"
-                            : $"Thứ {(int)p.DayOfWeek + 1}")
-                    .OrderBy(s => s == "Chủ nhật" ? 8 : int.Parse(s.Split(' ')[1]))
-                    .ToArray();
+            if (!patterns.Any())
+            {
+                return BadRequest("Lớp học này chưa có mẫu lịch học nào để tạo lịch.");
+            }
 
-                    return $"{string.Join(", ", days)} - {g.Key.StartTime:hh\\:mm}-{g.Key.EndTime:hh\\:mm}";
-                }));
-            cls.SessionsPerWeek = distinctPatterns.Count;
+            // 2. PRE-FETCH DATA FOR PERFORMANCE
+            // ===============================================
+            var startDate = courseClass.StartDate.Date;
+            var endDate = courseClass.EndDate.Date;
 
-            // 4. Generate schedules
-            var schedules = new List<ClassSchedule>();
-            var startDate = cls.StartDate.Date;
-            var endDate = cls.EndDate.Date;
+            var existingBookings = await _context.CourtBookings
+                .Include(b => b.CourseClass)
+                .Where(b => b.CourtId == courtId &&
+                                b.BookingDate >= startDate &&
+                                b.BookingDate <= endDate &&
+                                b.Status != BookingStatus.Cancelled)
+                .ToListAsync();
+
+            var existingSchedules = (await _context.ClassSchedules
+                .Where(cs => cs.CourseClassId == classId &&
+                                cs.ScheduleDate >= startDate &&
+                                cs.ScheduleDate <= endDate)
+                .Select(cs => new { cs.ScheduleDate, cs.StartTime })
+                .ToListAsync())
+                .ToHashSet();
+
+            // 3. GENERATE SCHEDULES (IN-MEMORY)
+            // ===============================================
+            var newSchedulesToCreate = new List<ClassSchedule>();
+            var newBookingsToCreate = new List<CourtBooking>();
 
             for (var date = startDate; date <= endDate; date = date.AddDays(1))
             {
-                var todays = distinctPatterns
-                    .Where(p => p.DayOfWeek == date.DayOfWeek);
+                var patternsForToday = patterns.Where(p => p.DayOfWeek == date.DayOfWeek);
 
-                foreach (var pat in todays)
+                foreach (var pattern in patternsForToday)
                 {
-                    // a) Fetch overlapping bookings
-                    var dbConflicts = await _context.CourtBookings
-                        .Include(b => b.CourseClass)
-                        .Where(b =>
-                            b.CourtId == courtId &&
-                            b.BookingDate == date &&
-                            b.StartTime < pat.EndTime &&
-                            b.EndTime > pat.StartTime &&
-                            b.Status != BookingStatus.Cancelled)
-                        .ToListAsync();
-
-                    // b) If any from another class → abort
-                    var crossClass = dbConflicts
-                        .FirstOrDefault(b =>
-                            b.CourseClassId.HasValue &&
-                            b.CourseClassId.Value != classId);
-                    if (crossClass != null)
+                    if (existingSchedules.Contains(new { ScheduleDate = date, pattern.StartTime }))
                     {
-                        var otherName = crossClass.CourseClass?.Name
-                                        ?? $"ID={crossClass.CourseClassId}";
+                        continue;
+                    }
+
+                    var conflict = existingBookings.FirstOrDefault(b =>
+                        b.BookingDate.Date == date.Date &&
+                        b.StartTime < pattern.EndTime &&
+                        b.EndTime > pattern.StartTime);
+
+                    if (conflict != null)
+                    {
+                        string conflictReason = conflict.CourseClass != null
+                            ? $"lớp học '{conflict.CourseClass.Name}'"
+                            : "một lịch đặt lẻ";
+
                         return BadRequest(
-                            $"Xung đột với lớp “{otherName}” " +
-                            $"ngày {date:dd/MM/yyyy} " +
-                            $"{pat.StartTime:hh\\:mm}-{pat.EndTime:hh\\:mm}");
+                            $"Xung đột lịch trên sân '{court.Name}' vào ngày {date:dd/MM/yyyy} lúc {pattern.StartTime:hh\\:mm}. " +
+                            $"Khung giờ này đã được đặt cho {conflictReason}."
+                        );
                     }
 
-                    // c) For the rest, check **who** made the booking
-                    foreach (var b in dbConflicts)
-                    {
-                        var bookingUser = await _userManager.FindByIdAsync(b.UserId.ToString());
-                        bool isAdminBooking = bookingUser != null
-                                              && await _userManager.IsInRoleAsync(bookingUser, "Admin");
-
-                        if (!isAdminBooking)
-                        {
-                            // non-admin booking → always abort
-                            return BadRequest(
-                                $"Conflict with existing booking on {date:yyyy-MM-dd} " +
-                                $"{pat.StartTime:hh\\:mm}-{pat.EndTime:hh\\:mm}");
-                        }
-                        // otherwise (admin‐made) we silently ignore
-                    }
-
-                    // d) Batch conflict → skip
-                    if (schedules.Any(s =>
-                        s.CourtId == courtId &&
-                        s.ScheduleDate == date &&
-                        s.CourtBooking.StartTime < pat.EndTime &&
-                        s.CourtBooking.EndTime > pat.StartTime))
+                    if (newBookingsToCreate.Any(b =>
+                        b.BookingDate.Date == date.Date &&
+                        b.StartTime < pattern.EndTime &&
+                        b.EndTime > pattern.StartTime))
                     {
                         continue;
                     }
-                    // 4a. Skip if this slot already exists in the DB
-                    bool alreadyExists = await _context.ClassSchedules
-                        .AnyAsync(cs =>
-                            cs.CourseClassId == classId &&
-                            cs.ScheduleDate == date &&
-                            cs.PatternId == pat.Id);
-                    if (alreadyExists)
-                        continue;
-                    // e) Create booking + schedule **by the currentUserId**
-                    var booking = new CourtBooking
+
+                    var newBooking = new CourtBooking
                     {
                         CourtId = courtId,
-                        UserId = CRuserIdClaim,
+                        UserId = currentUserId,
                         CourseClassId = classId,
                         BookingDate = date,
-                        StartTime = pat.StartTime,
-                        EndTime = pat.EndTime,
+                        StartTime = pattern.StartTime,
+                        EndTime = pattern.EndTime,
                         Status = BookingStatus.Confirmed,
                         OriginalPrice = 0,
-                        Price = 0
+                        Price = 0,
+                        BookingTime = DateTime.UtcNow
                     };
-                    _context.CourtBookings.Add(booking);
 
-                    schedules.Add(new ClassSchedule
+                    newBookingsToCreate.Add(newBooking);
+
+                    var newSchedule = new ClassSchedule
                     {
-                        CourseClassId = classId,
+                        CourseClass = courseClass,
                         ScheduleDate = date,
-                        PatternId = pat.Id,
-                        CoachId = cls.CoachId,
+                        CoachId = courseClass.CoachId,
                         CourtId = courtId,
-                        CourtBooking = booking
-                    });
+                        CourtBooking = newBooking,
+                        StartTime = pattern.StartTime,
+                        EndTime = pattern.EndTime,
+                        PatternId = pattern.Id
+                    };
+
+                    newSchedulesToCreate.Add(newSchedule);
                 }
             }
 
-            // 5. Save all changes
-            _context.ClassSchedules.AddRange(schedules);
-            await _context.SaveChangesAsync();
+            if (!newSchedulesToCreate.Any())
+            {
+                return Ok(new { Message = "Không có buổi học mới nào được tạo. Có thể lịch đã được tạo trước đó.", Count = 0 });
+            }
 
-            // 6. Return the number created
-            return Ok(new { Count = schedules.Count });
+            // 4. SAVE TO DATABASE
+            // ===============================================
+            using (var transaction = await _context.Database.BeginTransactionAsync())
+            {
+                try
+                {
+                    // Update class metadata
+                    courseClass.SessionsPerWeek = patterns.Count;
+
+                    // === PHẦN ĐÃ SỬA ĐỔI ===
+                    // Logic mới để tạo chuỗi TimeSlot, nhóm theo khung giờ
+                    courseClass.TimeSlot = string.Join("; ",
+                        patterns.GroupBy(p => new { p.StartTime, p.EndTime })
+                              .Select(g =>
+                              {
+                                  var days = g.Select(p =>
+                                      p.DayOfWeek == DayOfWeek.Sunday
+                                          ? "Chủ nhật"
+                                          : $"Thứ {(int)p.DayOfWeek + 1}")
+                                    .OrderBy(s => s == "Chủ nhật" ? 8 : int.Parse(s.Split(' ')[1]))
+                                    .ToArray();
+
+                                  return $"{string.Join(", ", days)} - {g.Key.StartTime:hh\\:mm}-{g.Key.EndTime:hh\\:mm}";
+                              }));
+                    // === KẾT THÚC PHẦN SỬA ĐỔI ===
+
+                    // Add the new records
+                    _context.ClassSchedules.AddRange(newSchedulesToCreate);
+
+                    await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                }
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    // Log the exception (ex)
+                    return StatusCode(500, "Đã xảy ra lỗi khi lưu lịch học vào cơ sở dữ liệu.");
+                }
+            }
+
+            // 5. RETURN RESULT
+            // ===============================================
+            return Ok(new
+            {
+                Message = $"Tạo lịch thành công!",
+                Count = newSchedulesToCreate.Count
+            });
         }
 
         // GET: api/schedules/by-class/{classId}
@@ -270,43 +302,40 @@ namespace NETZONE_BackEnd.Controllers
         /// <returns>Danh sách ClassScheduleDto.</returns>
         // Trong ScheduleController.cs, phương thức GetClassSchedulesByClass
         [HttpGet("by-class/{classId}")]
-        [Authorize(Roles = "Admin,Coach,Student")] // Cho phép Admin, Coach, Student xem
+        [Authorize(Roles = "Admin,Coach,Student")] // Cho phép các vai trò này xem lịch
         public async Task<ActionResult<IEnumerable<ClassScheduleDto>>> GetClassSchedulesByClass(int classId)
         {
             var schedules = await _context.ClassSchedules
-                  .Where(cs => cs.CourseClassId == classId)
-                  .Include(cs => cs.CourseClass)
-                      .ThenInclude(cc => cc.Course)
-                  .Include(cs => cs.Coach) // Cần include Coach để lấy FullName
-                  .Include(cs => cs.Court)
-                  .Include(cs => cs.Pattern) // Cần Pattern để lấy StartTime, EndTime
-                  .Select(cs => new ClassScheduleDto
-                  {
-                      Id = cs.Id,
-                      CourseClassId = cs.CourseClassId,
-                      CourseClassName = cs.CourseClass.Name,
-                      CourseName = cs.CourseClass.Course != null ? cs.CourseClass.Course.Name : "N/A",
-                      CoachId = cs.CoachId,
-                      CoachName = cs.Coach != null ? cs.Coach.FullName : "N/A",
-                      CourtLocation = cs.Court != null ? cs.Court.Location : "N/A",
-                      ScheduleDate = cs.ScheduleDate,
+                .Where(cs => cs.CourseClassId == classId)
+                // .Include() các bảng cần thiết cho thông tin phụ
+                .Include(cs => cs.CourseClass)
+                    .ThenInclude(cc => cc.Course)
+                .Include(cs => cs.Coach)
+                .Include(cs => cs.Court)
+                // KHÔNG CẦN .Include(cs => cs.Pattern) nữa
+                .Select(cs => new ClassScheduleDto
+                {
+                    Id = cs.Id,
+                    CourseClassId = cs.CourseClassId,
+                    CourseClassName = cs.CourseClass.Name,
+                    CourseName = cs.CourseClass.Course.Name,
+                    CoachId = cs.CoachId,
+                    CoachName = cs.Coach.FullName,
+                    CourtName = cs.Court.Name, // Thêm tên sân
+                    CourtLocation = cs.Court.Location,
+                    ScheduleDate = cs.ScheduleDate,
 
-                      // StartTime và EndTime đã được ánh xạ vào ClassScheduleDto
-                      StartTime = cs.Pattern.StartTime,
-                      EndTime = cs.Pattern.EndTime,
+                    // === SỬA LỖI TẠI ĐÂY ===
+                    // Lấy thời gian trực tiếp từ chính ClassSchedule
+                    StartTime = cs.StartTime,
+                    EndTime = cs.EndTime
+                })
+                .OrderBy(dto => dto.ScheduleDate)
+                .ThenBy(dto => dto.StartTime)
+                .ToListAsync();
 
-                      //Location = cs.Location // Ánh xạ Location nếu có trong ClassSchedule entity
-                  })
-                  .OrderBy(cs => cs.ScheduleDate)
-                  // SỬA DÒNG NÀY: Sắp xếp theo thuộc tính StartTime CỦA ClassScheduleDto
-                  .ThenBy(cs => cs.StartTime) // <-- CHÍNH XÁC LÀ cs.StartTime (của DTO)
-                  .ToListAsync();
-
-            if (!schedules.Any())
-            {
-                return NotFound("Không tìm thấy lịch học nào cho lớp này.");
-            }
-
+            // Luôn trả về 200 OK. Nếu không có lịch, client sẽ nhận được một mảng rỗng [].
+            // Đây là cách làm tiêu chuẩn và thân thiện với client hơn.
             return Ok(schedules);
         }
 

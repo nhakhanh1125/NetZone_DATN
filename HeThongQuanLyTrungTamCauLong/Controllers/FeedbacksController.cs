@@ -12,7 +12,6 @@ using System.Threading.Tasks;
 
 [Route("api/[controller]")]
 [ApiController]
-// [Authorize] // Bỏ comment nếu bạn muốn chỉ người dùng đã đăng nhập mới có thể gửi feedback
 public class FeedbacksController : ControllerBase
 {
     private readonly ApplicationDbContext _context;

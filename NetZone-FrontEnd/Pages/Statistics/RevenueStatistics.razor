@@ -1,0 +1,297 @@
+﻿@page "/admin/statistics"
+@attribute [Authorize(Roles = "Admin")]
+@using NETZONE_Shared.DTOs.Statistics
+@using System.Net.Http.Json
+@using NETZONE_Shared.DTOs
+@inject HttpClient Http
+
+<PageTitle>Tổng Quan Kinh Doanh</PageTitle>
+
+<style>
+    :root {
+        --primary-blue: #007bff;
+        --background-light: #f8f9fa;
+        --card-bg: #ffffff;
+        --text-dark: #343a40;
+        --text-muted: #6c757d;
+        --shadow-light: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .dashboard-container {
+        max-width: 1400px;
+        margin: auto;
+        padding: 2rem;
+    }
+
+    .dashboard-header {
+        font-size: 2.2rem;
+        font-weight: 700;
+        color: var(--text-dark);
+        border-bottom: 2px solid var(--primary-blue);
+        padding-bottom: 0.75rem;
+    }
+
+    .period-filter {
+        background-color: var(--card-bg);
+        padding: 1.5rem;
+        border-radius: 1rem;
+        box-shadow: var(--shadow-light);
+    }
+
+    .period-button {
+        background-color: #e9ecef;
+        color: var(--text-dark);
+        font-weight: 600;
+        border: 1px solid #ced4da;
+    }
+
+        .period-button.active {
+            background-color: var(--primary-blue);
+            color: white;
+            border-color: var(--primary-blue);
+        }
+
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .kpi-card {
+        background-color: var(--card-bg);
+        padding: 1.5rem;
+        border-radius: 1rem;
+        box-shadow: var(--shadow-light);
+    }
+
+    .kpi-icon {
+        width: 3.5rem;
+        height: 3.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        color: white;
+        font-size: 1.5rem;
+    }
+
+    .kpi-title {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        font-weight: 500;
+        margin-bottom: 0.25rem;
+    }
+
+    .kpi-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-dark);
+        line-height: 1.2;
+    }
+
+    .chart-container {
+        background-color: var(--card-bg);
+        border-radius: 1rem;
+        padding: 2rem;
+        box-shadow: var(--shadow-light);
+        height: 100%;
+    }
+
+    .chart-header {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--text-dark);
+        margin-bottom: 1.5rem;
+    }
+
+    .table-responsive {
+        max-height: 450px;
+        overflow-y: auto;
+    }
+
+    .pie-chart-container {
+        width: 250px;
+        height: 250px;
+        margin: auto;
+    }
+
+    .pie-chart {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+    }
+
+    .chart-legend {
+        list-style-type: none;
+        padding: 0;
+        margin-top: 1.5rem;
+        text-align: center;
+    }
+
+        .chart-legend li {
+            display: inline-flex;
+            align-items: center;
+            margin: 0 1rem;
+            font-weight: 500;
+        }
+
+    .legend-color-box {
+        width: 1rem;
+        height: 1rem;
+        display: inline-block;
+        margin-right: 0.5rem;
+        border-radius: 0.25rem;
+    }
+</style>
+
+<div class="dashboard-container">
+    <div class="period-filter mb-5">
+        <h1 class="dashboard-header mb-4">Tổng Quan Kinh Doanh</h1>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var p in periods)
+            {
+                <button @onclick="() => SetPeriod(p.Key)" class="btn period-button @(selectedPeriod == p.Key ? "active" : "")">
+                    @p.Value
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+            <p class="mt-3 fs-5">Đang tải dữ liệu...</p>
+        </div>
+    }
+    else
+    {
+        <div class="kpi-grid mb-5">
+            <div class="kpi-card"> <div class="d-flex align-items-start gap-4"> <div class="kpi-icon" style="background-color: #6699ff;"><i class="fas fa-chalkboard-teacher"></i></div> <div> <p class="kpi-title">Doanh thu khóa học</p> <p class="kpi-value">@kpiData.CourseRevenue.ToString("N0") đ</p> </div> </div> </div>
+            <div class="kpi-card"> <div class="d-flex align-items-start gap-4"> <div class="kpi-icon" style="background-color: #28a745;"><i class="fas fa-money-bill-wave"></i></div> <div> <p class="kpi-title">Doanh thu đặt sân</p> <p class="kpi-value">@kpiData.CourtRevenue.ToString("N0") đ</p> </div> </div> </div>
+            <div class="kpi-card"> <div class="d-flex align-items-start gap-4"> <div class="kpi-icon" style="background-color: #17a2b8;"><i class="fas fa-chart-line"></i></div> <div> <p class="kpi-title">Tổng doanh thu</p> <p class="kpi-value">@kpiData.TotalRevenue.ToString("N0") đ</p> </div> </div> </div>
+            <div class="kpi-card"> <div class="d-flex align-items-start gap-4"> <div class="kpi-icon" style="background-color: #ffc107;"><i class="fas fa-users"></i></div> <div> <p class="kpi-title">Tài khoản mới</p> <p class="kpi-value">@kpiData.RegisteredUsersCount</p> </div> </div> </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="chart-container">
+                    <h2 class="chart-header">Tỷ trọng Doanh thu (@periods[selectedPeriod])</h2>
+                    @if (pieChartData.Any(d => d.value > 0))
+                    {
+                        <div class="pie-chart-container"> <div class="pie-chart" style="@GetPieChartStyle()"></div> </div>
+                        <ul class="chart-legend">
+                            @foreach (var item in pieChartData)
+                            {
+                                if (item.value > 0)
+                                {
+                                    <li> <span class="legend-color-box" style="background-color: @GetPieChartColor(item.label);"></span> @item.label </li>
+                                }
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+
+                        <div class="text-center text-muted py-5">Không có dữ liệu.</div>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="chart-container">
+                    <h2 class="chart-header">Top 10 Khách Hàng (@periods[selectedPeriod])</h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead> <tr><th>Khách hàng</th><th class="text-end">Tổng chi</th></tr> </thead>
+                            <tbody>
+                                @foreach (var customer in topCustomers)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold">@customer.FullName</div>
+                                            <small class="text-muted">@customer.Email</small>
+                                        </td>
+                                        <td class="text-end fw-bold">@customer.TotalSpent.ToString("N0") đ</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private string selectedPeriod = "month";
+
+    private KpiDto kpiData = new();
+    private List<TopCustomerDto> topCustomers = new();
+    private List<PieChartDataPoint> pieChartData = new();
+
+    private decimal totalRevenueForChart => pieChartData.Sum(d => d.value);
+    private Dictionary<string, string> periods = new() { { "day", "Hôm nay" }, { "week", "Tuần này" }, { "month", "Tháng này" }, { "year", "Năm nay" } };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadStatisticsAsync();
+    }
+
+    private async Task SetPeriod(string period)
+    {
+        selectedPeriod = period;
+        await LoadStatisticsAsync();
+    }
+
+    private async Task LoadStatisticsAsync()
+    {
+        isLoading = true;
+        StateHasChanged();
+        try
+        {
+            var kpiTask = Http.GetFromJsonAsync<KpiDto>($"api/statistics/kpi-cards?period={selectedPeriod}");
+            var topCustomersTask = Http.GetFromJsonAsync<List<TopCustomerDto>>($"api/statistics/top-customers?period={selectedPeriod}");
+            var pieChartTask = Http.GetFromJsonAsync<List<PieChartDataPoint>>($"api/statistics/pie-chart-data?period={selectedPeriod}");
+
+            await Task.WhenAll(kpiTask, topCustomersTask, pieChartTask);
+
+            kpiData = kpiTask.Result ?? new();
+            topCustomers = topCustomersTask.Result ?? new();
+            pieChartData = pieChartTask.Result ?? new();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải thống kê: {ex.Message}");
+            kpiData = new();
+            topCustomers.Clear();
+            pieChartData.Clear();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string GetPieChartStyle()
+    {
+        var court = pieChartData.FirstOrDefault(d => d.label == "Doanh thu đặt sân")?.value ?? 0;
+        if (totalRevenueForChart == 0) return "background-color: #ddd;";
+        var courtPercentage = (court / totalRevenueForChart) * 100;
+        return $"background: conic-gradient(#28a745 0% {courtPercentage}%, #6699ff {courtPercentage}% 100%);";
+    }
+
+    private string GetPieChartColor(string label)
+    {
+        return label switch
+        {
+            "Doanh thu đặt sân" => "#28a745",
+            "Doanh thu khóa học" => "#6699ff",
+            _ => "#ddd",
+        };
+    }
+
+    private class PieChartDataPoint { public string label { get; set; } = ""; public decimal value { get; set; } }
+}

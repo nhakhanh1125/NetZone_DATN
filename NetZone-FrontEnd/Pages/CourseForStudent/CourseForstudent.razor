@@ -6,31 +6,25 @@
 <PageTitle>Danh sách Khóa học</PageTitle>
 
 <style>
-    /* CSS Variables for consistent styling */
     :root {
-        --primary-color: #0097a7; /* Teal */
+        --primary-color: #0097a7;
         --primary-hover-color: #007985;
-        --secondary-color: #6c757d; /* Grey */
-        --secondary-hover-color: #5a6268;
-        --background-light: #e0f7fa; /* Light cyan - from layout */
-        --background-paper: #ffffff; /* White */
-        --border-color: #b2ebf2; /* Light blue border */
-        --text-dark: #004d40; /* Dark green text */
-        --text-medium: #495057; /* Medium grey text */
-        --text-light: #666; /* Lighter grey text */
-        --star-color: #ffc107; /* Gold for stars */
+        --secondary-color: #6c757d;
+        --background-light: #e0f7fa;
+        --background-paper: #ffffff;
+        --border-color: #b2ebf2;
+        --text-dark: #004d40;
+        --text-medium: #495057;
+        --text-light: #666;
+        --star-color: #ffc107;
         --shadow-light: 0 4px 8px rgba(0, 0, 0, 0.08);
         --shadow-medium: 0 6px 12px rgba(0, 0, 0, 0.12);
         --shadow-strong: 0 8px 16px rgba(0, 0, 0, 0.15);
     }
 
-    /* Base Body Styling - Should be in your main CSS or _Layout */
     body {
         background-color: var(--background-light);
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        color: var(--text-dark);
-        margin: 0;
-        padding: 0;
     }
 
     .courses-page-wrapper {
@@ -39,7 +33,7 @@
         padding: 0 20px;
     }
 
-    /* Header Banner Styling */
+    /* Các style cho Header và Filters giữ nguyên */
     .page-header-banner {
         position: relative;
         width: 100%;
@@ -52,12 +46,7 @@
         align-items: center;
         justify-content: center;
         text-align: center;
-        transition: transform 0.3s ease-in-out;
     }
-
-        .page-header-banner:hover {
-            transform: scale(1.01);
-        }
 
         .page-header-banner .header-image {
             width: 100%;
@@ -78,7 +67,6 @@
             background: rgba(0, 0, 0, 0.45);
             border-radius: 10px;
             text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9);
-            animation: fadeInScale 1s ease-in-out;
         }
 
         .page-header-banner .header-title {
@@ -86,18 +74,8 @@
             font-weight: 800;
             margin-bottom: 15px;
             color: white;
-            line-height: 1.2;
         }
 
-        .page-header-banner .header-subtitle {
-            font-size: 1.3rem;
-            font-weight: 500;
-            color: rgba(255, 255, 255, 0.95);
-            max-width: 800px;
-            margin: 0 auto;
-        }
-
-    /* Filters Section Styling */
     .filters-container {
         background-color: var(--background-paper);
         padding: 30px;
@@ -112,186 +90,78 @@
         font-weight: 700;
         font-size: 1.8rem;
         margin-bottom: 25px;
-        border-bottom: 2px solid rgba(0, 151, 167, 0.2); /* Adjusting border color */
+        border-bottom: 2px solid rgba(0, 151, 167, 0.2);
         padding-bottom: 15px;
-        display: flex;
-        align-items: center;
-        animation: slideInLeft 0.8s ease-in-out;
     }
 
-    .form-label {
-        font-weight: 600;
-        color: var(--text-medium);
-        margin-bottom: 8px;
-        display: block;
-        font-size: 0.95rem;
-    }
 
-    .form-select,
-    .form-control {
-        border-radius: 8px;
-        border: 1px solid var(--border-color);
-        padding: 10px 15px;
-        font-size: 1rem;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        background-color: var(--background-paper);
-        color: var(--text-dark);
-    }
-
-        .form-select:focus,
-        .form-control:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 0.25rem rgba(0, 151, 167, 0.25);
-            outline: none;
-        }
-
-    .form-check-input {
-        width: 1.2rem;
-        height: 1.2rem;
-        border-radius: 0.25em;
-        border: 1px solid var(--border-color);
-        margin-top: 0.25em;
-        vertical-align: top;
-        background-color: var(--background-paper);
-        transition: background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-        .form-check-input:checked {
-            background-color: var(--primary-color);
-            border-color: var(--primary-color);
-        }
-
-    .form-check-label {
-        font-weight: 500;
-        color: var(--text-dark);
-        margin-left: 0.5rem;
-    }
-
-    .btn-primary,
-    .btn-secondary {
-        padding: 10px 25px;
-        border-radius: 8px;
-        font-weight: 600;
-        transition: all 0.2s ease;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        text-decoration: none;
-        cursor: pointer;
-        box-shadow: var(--shadow-light);
-    }
-
-    .btn-primary {
-        background-color: var(--primary-color);
-        border-color: var(--primary-color);
-        color: white;
-    }
-
-        .btn-primary:hover {
-            background-color: var(--primary-hover-color);
-            border-color: var(--primary-hover-color);
-            transform: translateY(-2px);
-            box-shadow: 0 6px 12px rgba(0, 151, 167, 0.3);
-        }
-
-    .btn-secondary {
-        background-color: var(--secondary-color);
-        border-color: var(--secondary-color);
-        color: white;
-    }
-
-        .btn-secondary:hover {
-            background-color: var(--secondary-hover-color);
-            border-color: var(--secondary-hover-color);
-            transform: translateY(-2px);
-            box-shadow: 0 6px 12px rgba(108, 117, 125, 0.3);
-        }
-
-    /* Course Card Styling */
-    .courses-grid .col-lg-4,
-    .courses-grid .col-md-6 {
-        display: flex;
-    }
+    /* --- CSS CHO HIỆU ỨNG ĐẨY NỘI DUNG --- */
 
     .course-card {
         background-color: var(--background-paper);
         border: 1px solid var(--border-color);
         border-radius: 12px;
         box-shadow: var(--shadow-light);
-        overflow: hidden;
+        min-height: 480px;
         transition: transform 0.3s ease, box-shadow 0.3s ease;
-        animation: fadeInUp 0.5s ease-in-out forwards;
-        opacity: 0;
+        overflow: hidden; /* Cần thiết để bo góc ảnh */
     }
 
-        .course-card:nth-child(2) {
-            animation-delay: 0.1s;
-        }
-
-        .course-card:nth-child(3) {
-            animation-delay: 0.2s;
-        }
-
-        .course-card:nth-child(4) {
-            animation-delay: 0.3s;
-        }
-        /* ... add more as needed for a nice staggered effect */
-
         .course-card:hover {
-            transform: translateY(-8px);
+            transform: translateY(-5px);
             box-shadow: var(--shadow-strong);
         }
 
-        .course-card .card-img-top {
-            width: 100%;
-            height: 200px;
-            object-fit: cover;
-            border-top-left-radius: 12px;
-            border-top-right-radius: 12px;
-        }
+    .card-img-container {
+        height: 220px;
+        width: 100%;
+        overflow: hidden;
+        /* THÊM MỚI: Thêm viền dưới cho ảnh để tạo thành khung */
+        border-bottom: 1px solid var(--border-color);
+    }
 
-        .course-card .card-body {
-            padding: 25px;
-        }
+    .course-card .card-img-top {
+        width: 100%;
+        height: 100%;
+        object-fit: fill;
+    }
 
-        .course-card .card-title {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: var(--primary-color);
-            margin-bottom: 12px;
-            line-height: 1.3;
-        }
+    .course-card .card-body {
+        padding: 25px;
+    }
 
-        .course-card .card-text.description-truncate {
-            font-size: 0.95rem;
-            color: var(--text-light);
-            line-height: 1.6;
-            height: 4.8em;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            display: -webkit-box;
-            -webkit-line-clamp: 3;
-            -webkit-box-orient: vertical;
-            margin-bottom: 20px;
-        }
+    .course-card .card-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--primary-color);
+        margin-bottom: 12px;
+    }
 
-        .course-card .course-meta p {
-            margin-bottom: 8px;
-            font-size: 0.95rem;
-            color: var(--text-medium);
-            display: flex;
-            align-items: center;
-        }
+    .card-description {
+        font-size: 0.95rem;
+        color: var(--text-light);
+        line-height: 1.6;
+        max-height: 0;
+        opacity: 0;
+        overflow: hidden;
+        margin-bottom: 0;
+        transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out, margin-bottom 0.4s ease-in-out;
+    }
 
-            .course-card .course-meta p strong {
-                color: var(--text-dark);
-                font-weight: 600;
-            }
+    .course-card:hover .card-description {
+        max-height: 6em;
+        opacity: 1;
+        margin-bottom: 15px;
+    }
 
-        .course-card .course-meta .stars i {
-            color: var(--star-color);
-            font-size: 1em;
-        }
+    .course-card .course-meta p {
+        margin-bottom: 8px;
+        font-size: 0.95rem;
+    }
+
+    .course-card .course-meta .stars i {
+        color: var(--star-color);
+    }
 
     .btn-primary-outline {
         display: block;
@@ -303,152 +173,21 @@
         text-align: center;
         text-decoration: none;
         font-weight: 600;
-        transition: all 0.2s ease;
-        margin-top: 25px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
     }
 
         .btn-primary-outline:hover {
             background-color: var(--primary-color);
             color: white;
-            box-shadow: 0 4px 10px rgba(0, 151, 167, 0.35);
-            transform: translateY(-2px);
         }
 
-    /* Messages */
-    .loading-message,
-    .no-courses-message {
-        text-align: center;
-        font-size: 1.4rem;
-        color: var(--text-light);
-        padding: 60px 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 15px;
-        font-weight: 500;
-        background-color: var(--background-paper);
-        border-radius: 12px;
-        box-shadow: var(--shadow-light);
-        margin: 30px auto;
-        max-width: 800px;
-    }
-
-    /* Responsive adjustments */
-    @@media (max-width: 767.98px) {
-        .page-header-banner {
-            height: 220px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-        }
-
-            .page-header-banner .header-title {
-                font-size: 2.2rem;
-            }
-
-            .page-header-banner .header-subtitle {
-                font-size: 1.1rem;
-                padding: 0 15px;
-            }
-
-        .filters-container {
-            padding: 20px;
-            border-radius: 10px;
-        }
-
-        .filter-heading {
-            font-size: 1.5rem;
-            margin-bottom: 20px;
-        }
-
-        .btn-primary, .btn-secondary {
-            width: 100%;
-            justify-content: center;
-        }
-
-        .form-check-inline {
-            margin-top: 0 !important;
-        }
-
-        .col-md-2.d-flex.align-items-end {
-            align-items: flex-start !important;
-        }
-    }
-
-    @@media (max-width: 575.98px) {
-        .page-header-banner {
-            height: 180px;
-        }
-
-            .page-header-banner .header-title {
-                font-size: 1.8rem;
-                margin-bottom: 10px;
-            }
-
-            .page-header-banner .header-subtitle {
-                font-size: 0.9rem;
-            }
-
-        .filters-container {
-            padding: 15px;
-        }
-
-        .filter-heading {
-            font-size: 1.3rem;
-            text-align: center;
-            justify-content: center;
-        }
-    }
-
-    /* Animations */
-    @@keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    @@keyframes fadeInScale {
-        from {
-            opacity: 0;
-            transform: scale(0.95);
-        }
-
-        to {
-            opacity: 1;
-            transform: scale(1);
-        }
-    }
-
-    @@keyframes slideInLeft {
-        from {
-            opacity: 0;
-            transform: translateX(-50px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
 </style>
 
 <div class="courses-page-wrapper">
     <div class="page-header-banner">
         <img src="/images/banner.jpg" alt="Online Learning Courses" class="header-image" />
         <div class="header-content">
-            <h3 class="header-title">
-                <i class="fas fa-book-open me-3"></i>Khám phá các Khóa học hấp dẫn
-            </h3>
-            <p class="header-subtitle">Nâng cao kỹ năng của bạn với các chuyên gia hàng đầu và đạt được mục tiêu học tập</p>
+            <h3 class="header-title"><i class="fas fa-book-open me-3"></i>Khám phá các Khóa học hấp dẫn</h3>
+            <p class="header-subtitle">Nâng cao kỹ năng của bạn với các chuyên gia hàng đầu</p>
         </div>
     </div>
 
@@ -496,24 +235,15 @@
                 <input type="text" class="form-control" placeholder="Tên khóa học..." @bind="Query.SearchTerm" @oninput="DelayedSearch" />
             </div>
         </div>
-
         <div class="mt-4 d-flex gap-2 justify-content-end">
-            <button class="btn btn-primary" @onclick="LoadCourses">
-                <i class="fas fa-filter"></i> Lọc
-            </button>
-            <button class="btn btn-secondary" @onclick="ClearFilters">
-                <i class="fas fa-times-circle"></i> Xóa
-            </button>
+            <button class="btn btn-primary" @onclick="LoadCourses"><i class="fas fa-filter"></i> Lọc</button>
+            <button class="btn btn-secondary" @onclick="ClearFilters"><i class="fas fa-times-circle"></i> Xóa</button>
         </div>
     </div>
 
     @if (Courses == null)
     {
-        <p class="loading-message"><i class="fas fa-spinner fa-spin me-2"></i> <em>Đang tải dữ liệu...</em></p>
-    }
-    else if (!Courses.Any())
-    {
-        <p class="no-courses-message"><i class="fas fa-exclamation-circle me-2"></i> Không có khóa học nào được tìm thấy với tiêu chí này.</p>
+        <p><em>Đang tải...</em></p>
     }
     else
     {
@@ -521,26 +251,25 @@
             @foreach (var c in Courses)
             {
                 <div class="col-lg-4 col-md-6">
-                    <div class="course-card h-100">
-                        <img src="@(!string.IsNullOrEmpty(c.ImageUrl) ? c.ImageUrl : "/images/khoa1.jpg")"
-                             class="card-img-top"
-                             alt="@c.Name" />
-
+                    <div class="course-card">
+                        <div class="card-img-container">
+                            <img src="@(!string.IsNullOrEmpty(c.ImageUrl) ? c.ImageUrl : "/images/khoa1.jpg")"
+                                 class="card-img-top"
+                                 alt="@c.Name" />
+                        </div>
                         <div class="card-body d-flex flex-column">
                             <h5 class="card-title">@c.Name</h5>
-                            <p class="card-text description-truncate">@c.Description</p>
+                            <p class="card-description">@c.Description</p>
                             <div class="course-meta mt-auto">
                                 <p><i class="fas fa-chart-bar me-2"></i>Level: <strong>@c.Level</strong></p>
                                 <p>
                                     <i class="fas fa-star me-2"></i>Rating:
                                     <strong>@c.AverageRating.ToString("0.0")</strong>
-                                    <span class="stars">
-                                        @RenderStars(c.AverageRating)
-                                    </span>
+                                    <span class="stars">@RenderStars(c.AverageRating)</span>
                                 </p>
                                 <p><i class="fas fa-money-bill-wave me-2"></i>Giá: <strong>@c.Price.ToString("N0") VNĐ</strong></p>
                             </div>
-                            <a href="/courses/@c.Id/classes" class="btn btn-primary-outline">
+                            <a href="/courses/@c.Id/classes" class="btn btn-primary-outline mt-3">
                                 <i class="fas fa-eye me-2"></i>Xem các lớp
                             </a>
                         </div>
@@ -552,7 +281,8 @@
 </div>
 
 @code {
-    // Model mapping DTO từ API
+    // Toàn bộ khối @code giữ nguyên không thay đổi
+
     public class CourseDto
     {
         public int Id { get; set; }
@@ -566,7 +296,6 @@
         public int? CategoryId { get; set; }
     }
 
-    // Tham số query
     public class CourseQueryParameters
     {
         public int? CategoryId { get; set; }
@@ -576,22 +305,17 @@
         public string SearchTerm { get; set; } = string.Empty;
     }
 
-    List<CourseDto> Courses;
-    CourseQueryParameters Query = new();
-
-    List<CategoryItem> Categories = new();
-    List<string> Levels = new();
-
+    private List<CourseDto> Courses;
+    private CourseQueryParameters Query = new();
+    private List<CategoryItem> Categories = new();
+    private List<string> Levels = new();
     private System.Threading.Timer _debounceTimer;
 
     protected override async Task OnInitializedAsync()
     {
-        // Khởi tạo timer cho debounce search
         _debounceTimer = new System.Threading.Timer(async (_) => await InvokeAsync(LoadCourses), null, Timeout.Infinite, Timeout.Infinite);
-
         try
         {
-            // Fetch categories from API
             Categories = await Http.GetFromJsonAsync<List<CategoryItem>>("/api/coursecategories") ?? new List<CategoryItem>();
         }
         catch (Exception ex)
@@ -599,30 +323,21 @@
             Console.WriteLine($"Error loading categories: {ex.Message}");
             Categories = new List<CategoryItem>();
         }
-
         Levels = new List<string> { "Beginner", "Intermediate", "Advanced" };
         await LoadCourses();
     }
 
-    async Task LoadCourses()
+    private async Task LoadCourses()
     {
         Courses = null;
-        StateHasChanged();
-
+        await InvokeAsync(StateHasChanged);
         var qs = new List<string>();
-        if (Query.CategoryId.HasValue && Query.CategoryId.Value != 0)
-            qs.Add($"CategoryId={Query.CategoryId.Value}");
-        if (Query.MinRating.HasValue)
-            qs.Add($"MinRating={Query.MinRating.Value}");
-        if (!string.IsNullOrWhiteSpace(Query.Level))
-            qs.Add($"Level={Query.Level}");
-        if (Query.IsRegistrationOpen == true)
-            qs.Add("IsRegistrationOpen=true");
-        if (!string.IsNullOrWhiteSpace(Query.SearchTerm))
-            qs.Add($"SearchTerm={Uri.EscapeDataString(Query.SearchTerm)}");
-
+        if (Query.CategoryId.HasValue && Query.CategoryId.Value > 0) qs.Add($"CategoryId={Query.CategoryId.Value}");
+        if (Query.MinRating.HasValue) qs.Add($"MinRating={Query.MinRating.Value}");
+        if (!string.IsNullOrWhiteSpace(Query.Level)) qs.Add($"Level={Query.Level}");
+        if (Query.IsRegistrationOpen == true) qs.Add("IsRegistrationOpen=true");
+        if (!string.IsNullOrWhiteSpace(Query.SearchTerm)) qs.Add($"SearchTerm={Uri.EscapeDataString(Query.SearchTerm)}");
         var url = "/api/courses/all" + (qs.Any() ? "?" + string.Join("&", qs) : string.Empty);
-
         try
         {
             Courses = await Http.GetFromJsonAsync<List<CourseDto>>(url);
@@ -634,11 +349,11 @@
         }
         finally
         {
-            StateHasChanged();
+            await InvokeAsync(StateHasChanged);
         }
     }
 
-    async Task ClearFilters()
+    private async Task ClearFilters()
     {
         Query = new CourseQueryParameters();
         await LoadCourses();
@@ -649,22 +364,10 @@
         int fullStars = (int)Math.Floor(rating);
         bool hasHalfStar = (rating - fullStars) >= 0.5;
         int emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
-
         var starHtml = new System.Text.StringBuilder();
-
-        for (int i = 0; i < fullStars; i++)
-        {
-            starHtml.Append("<i class=\"fas fa-star\"></i>");
-        }
-        if (hasHalfStar)
-        {
-            starHtml.Append("<i class=\"fas fa-star-half-alt\"></i>");
-        }
-        for (int i = 0; i < emptyStars; i++)
-        {
-            starHtml.Append("<i class=\"far fa-star\"></i>");
-        }
-
+        for (int i = 0; i < fullStars; i++) { starHtml.Append("<i class='fas fa-star'></i>"); }
+        if (hasHalfStar) { starHtml.Append("<i class='fas fa-star-half-alt'></i>"); }
+        for (int i = 0; i < emptyStars; i++) { starHtml.Append("<i class='far fa-star'></i>"); }
         return new MarkupString(starHtml.ToString());
     }
 
@@ -685,4 +388,3 @@
         _debounceTimer?.Dispose();
     }
 }
-<Footer />

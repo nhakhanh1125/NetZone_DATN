@@ -1,16 +1,17 @@
 ﻿@page "/courses/{CourseId:int}/classes"
 @attribute [Authorize]
 
-@using NETZONE_Shared.DTOs
+@using NETZONE_Shared.DTOs.PayOS
 @using NetZone_FrontEnd.Services
 @inject ICourseService CourseService
 @inject HttpClient Http
 @inject IJSRuntime JSRuntime
+@inject NavigationManager NavManager
 
 <PageTitle>Chi tiết Khóa học</PageTitle>
 
 <style>
-    /* Global Variables (consistent with previous pages) */
+ 
     :root {
         --primary-color: #0097a7; /* Teal */
         --primary-hover-color: #007985;
@@ -136,37 +137,36 @@
         border-color: #ffeeba;
     }
 
-        .loading-message i, .alert-danger i, .alert-warning i {
-            font-size: 1.5em;
-        }
+    .loading-message i, .alert-danger i, .alert-warning i {
+        font-size: 1.5em;
+    }
 
     .loading-message p {
         margin: 0;
     }
 
-    /* Course Details Card Styling */
+   
     .course-details-card {
         background-color: var(--background-paper);
         border-radius: 15px;
         box-shadow: var(--shadow-lg);
         overflow: hidden;
-        margin-top: -80px;
+      
         position: relative;
         z-index: 10;
         border: 1px solid var(--border-color);
-        transition: transform 0.3s ease-in-out;
+     
     }
     
-    .course-details-card:hover {
-        transform: translateY(-5px);
-    }
 
     .course-details-card .course-main-image {
         border-radius: 12px;
         box-shadow: var(--shadow-medium);
         width: 100%;
-        height: 300px;
-        object-fit: cover;
+        height: 270px;
+        object-fit: fill;
+        object-position: center;
+        background-color: #f8f9fa;
     }
 
     .course-details-card .course-name-title {
@@ -186,10 +186,10 @@
         color: var(--text-dark) !important;
     }
 
-        .course-details-card .course-rating-badge .stars i {
-            color: var(--star-color);
-            font-size: 1em;
-        }
+    .course-details-card .course-rating-badge .stars i {
+        color: var(--star-color);
+        font-size: 1em;
+    }
 
     .course-details-card .course-description {
         font-size: 1.1rem;
@@ -197,10 +197,10 @@
         line-height: 1.7;
     }
 
-        .course-details-card .course-description strong {
-            color: var(--text-dark);
-            font-weight: 600;
-        }
+    .course-details-card .course-description strong {
+        color: var(--text-dark);
+        font-weight: 600;
+    }
 
     .course-details-card .course-level {
         font-size: 1.1rem;
@@ -222,11 +222,11 @@
         color: var(--text-medium);
     }
 
-        .course-details-card .course-price .text-danger {
-            color: var(--danger-color) !important;
-            font-weight: 700 !important;
-            font-size: 2.5rem !important;
-        }
+    .course-details-card .course-price .text-danger {
+        color: var(--danger-color) !important;
+        font-weight: 700 !important;
+        font-size: 2.5rem !important;
+    }
 
     /* Class List Section Styling */
     .section-title {
@@ -239,89 +239,136 @@
         position: relative;
     }
 
-        .section-title::after {
-            content: '';
-            display: block;
-            width: 80px;
-            height: 4px;
-            background-color: var(--primary-color);
-            margin: 10px auto 0 auto;
-            border-radius: 2px;
-        }
-
-    .class-list-grid .col-md-6 {
-        display: flex;
+    .section-title::after {
+        content: '';
+        display: block;
+        width: 80px;
+        height: 4px;
+        background-color: var(--primary-color);
+        margin: 10px auto 0 auto;
+        border-radius: 2px;
     }
 
+
+    .class-list-grid {
+        align-items: flex-start; /* Ngăn các item bị kéo dài theo item cao nhất */
+    }
+    
     .class-item-card {
         background-color: var(--background-paper);
         border: 1px solid var(--border-color);
         border-radius: 12px;
         overflow: hidden;
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        /* Thêm z-index và cập nhật transition */
+        transition: transform 0.3s ease, box-shadow 0.3s ease, z-index 0s 0.3s;
         animation: fadeInRight 0.5s ease-in-out forwards;
         opacity: 0;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 400px;
+        position: relative;
+        z-index: 1; /* Thêm z-index ban đầu */
     }
-    
+
     .class-item-card:nth-child(2) { animation-delay: 0.1s; }
     .class-item-card:nth-child(3) { animation-delay: 0.2s; }
     .class-item-card:nth-child(4) { animation-delay: 0.3s; }
     
-        .class-item-card:hover {
-            transform: translateY(-5px);
-            box-shadow: var(--shadow-medium);
-        }
+    /* Sửa lại quy tắc hover của bạn như sau */
+    .class-item-card:hover {
+        /* Thêm scale() để phóng to và translateY() để nâng lên */
+        transform: translateY(-5px) scale(1.03); 
+        box-shadow: var(--shadow-lg);
+        /* Tăng z-index để card nổi lên trên các card khác */
+        z-index: 10; 
+        /* Sửa lại transition để z-index thay đổi ngay lập tức */
+        transition: transform 0.3s ease, box-shadow 0.3s ease, z-index 0s;
+    }
 
-        .class-item-card .class-item-image {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            border-radius: 12px 0 0 12px;
-        }
+    /* CSS để ẩn/hiện lịch học khi hover */
+    .expandable-schedule {
+        max-height: 0;
+        opacity: 0;
+        overflow: hidden;
+        margin-top: 0;
+        transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out, margin-top 0.4s ease-in-out;
+    }
+    
+    /* Trạng thái mở rộng */
+    .class-item-card:hover .expandable-schedule {
+        max-height: 200px; /* Chiều cao tối đa đủ để hiển thị nội dung */
+        opacity: 1;
+        margin-top: 15px; /* Khoảng cách với phần trên */
+    }
 
-        .class-item-card .card-body {
-            padding: 20px;
-        }
+    /* === END: PHẦN CSS ĐÃ SỬA === */
+    
+.class-image-container {
+    height: 270px;
+    width: 100%;
+    overflow: hidden;
+    background-color: #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 12px 12px 0 0;
+}
 
-        .class-item-card .class-name {
-            font-size: 1.3rem;
-            font-weight: 600;
-            color: var(--primary-color);
-            margin-bottom: 10px;
-        }
+.class-image-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; 
+    object-position: center; 
+    border-radius: 12px 12px 0 0;
+}
+    
+    .class-item-card .card-body {
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+    }
 
-        .class-item-card .class-meta {
-            font-size: 0.95rem;
-            color: var(--text-medium);
-            margin-bottom: 5px;
-        }
+    .class-item-card .class-name {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--primary-color);
+        margin-bottom: 10px;
+    }
 
-        .class-item-card .class-meta strong {
-            color: var(--text-dark);
-            font-weight: 600;
-        }
+    .class-item-card .class-meta {
+        font-size: 0.95rem;
+        color: var(--text-medium);
+        margin-bottom: 5px;
+    }
 
+    .class-item-card .class-meta strong {
+        color: var(--text-dark);
+        font-weight: 600;
+    }
+    
     .class-item-card .class-times {
         list-style-type: none;
         padding-left: 20px;
         margin-bottom: 10px;
     }
 
-        .class-item-card .class-times li {
-            position: relative;
-            margin-bottom: 5px;
-            color: var(--text-medium);
-        }
+    .class-item-card .class-times li {
+        position: relative;
+        margin-bottom: 5px;
+        color: var(--text-medium);
+    }
 
-            .class-item-card .class-times li::before {
-                content: "\f017"; /* Clock icon */
-                font-family: "Font Awesome 5 Free";
-                font-weight: 900;
-                position: absolute;
-                left: -20px;
-                color: var(--primary-color);
-            }
-
+    .class-item-card .class-times li::before {
+        content: "\f017";
+        font-family: "Font Awesome 5 Free";
+        font-weight: 900;
+        position: absolute;
+        left: -20px;
+        color: var(--primary-color);
+    }
 
     .btn-register {
         background-color: var(--success-color);
@@ -339,21 +386,21 @@
         font-size: 0.95rem;
     }
 
-        .btn-register:hover:not(:disabled) {
-            background-color: #218838;
-            border-color: #1e7e34;
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-light);
-        }
+    .btn-register:hover:not(:disabled) {
+        background-color: #218838;
+        border-color: #1e7e34;
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-light);
+    }
 
-        .btn-register:disabled {
-            background-color: #cccccc;
-            border-color: #cccccc;
-            cursor: not-allowed;
-            color: #666666;
-            opacity: 0.8;
-            box-shadow: none;
-        }
+    .btn-register:disabled {
+        background-color: #cccccc;
+        border-color: #cccccc;
+        cursor: not-allowed;
+        color: #666666;
+        opacity: 0.8;
+        box-shadow: none;
+    }
     
     .btn-info {
         background-color: var(--info-color) !important;
@@ -478,113 +525,7 @@
             padding: 8px 12px;
         }
     }
-    /* ======================================================= */
-/* === CSS CHO DANH SÁCH LỚP HỌC (THAY THẾ CODE CŨ) === */
-/* ======================================================= */
-
-/* --- Card lớp học cơ bản --- */
-.class-item-card {
-    background-color: var(--background-paper);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    overflow: hidden;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    animation: fadeInRight 0.5s ease-in-out forwards;
-    opacity: 0;
-    display: flex; /* Đảm bảo card co giãn đúng cách */
-    flex-direction: column;
-}
-
-.class-item-card:hover {
-    transform: translateY(-5px);
-    box-shadow: var(--shadow-lg); /* Tăng bóng đổ cho đẹp hơn */
-}
-
-/* --- Container cho ảnh đại diện của HLV --- */
-.class-image-container {
-    height: 200px; /* Chiều cao cố định cho ảnh */
-    overflow: hidden;
-    background-color: #f0f0f0;
-    flex-shrink: 0; /* Không cho phép ảnh bị co lại */
-}
-
-.class-image-container img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-}
-
-/* --- Nội dung chính của card --- */
-.class-item-card .card-body {
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1; /* Giúp card-body lấp đầy không gian còn lại */
-}
-
-.class-item-card .class-name {
-    font-size: 1.3rem;
-    font-weight: 600;
-    color: var(--primary-color);
-    margin-bottom: 10px;
-}
-
-.class-item-card .class-meta {
-    font-size: 0.95rem;
-    color: var(--text-medium);
-    margin-bottom: 5px;
-}
-
-.class-item-card .class-meta strong {
-    color: var(--text-dark);
-    font-weight: 600;
-}
-/* ---- HIỆU ỨNG ẨN/HIỆN TOÀN BỘ KHỐI GIỜ HỌC ---- */
-
-/* Trạng thái mặc định của khối cần ẩn/hiện */
-.class-item-card .expandable-schedule {
-    /* Ẩn đi lúc ban đầu */
-    max-height: 0;
-    opacity: 0;
-    overflow: hidden;
-    margin-top: 0;
     
-    /* Hiệu ứng chuyển động mượt mà */
-    transition: all 0.4s ease-in-out;
-}
-
-/* Khi di chuột vào card cha (.class-item-card) */
-.class-item-card:hover .expandable-schedule {
-    /* Hiện ra */
-    max-height: 200px; /* Chiều cao đủ để hiện tất cả */
-    opacity: 1;
-    margin-top: 5px; /* Tạo khoảng trống "cho ra 1 tý" */
-}
-
-/* Giữ lại style cơ bản cho danh sách bên trong */
-.class-item-card .class-times {
-    list-style-type: none;
-    position: relative;
-    padding-left: 20px;
-    margin-top: 5px;
-    margin-bottom: 15px;
-}
-.class-item-card .class-times li {
-    position: relative;
-    margin-bottom: 5px;
-    color: var(--text-medium);
-}
-
-    .class-item-card .class-times li::before {
-        content: "\f017"; /* Clock icon */
-        font-family: "Font Awesome 5 Free";
-        font-weight: 900;
-        position: absolute;
-        left: -20px;
-        color: var(--primary-color);
-    }
-    /* Animations */
     @@keyframes fadeInScale {
         from { opacity: 0; transform: scale(0.95); }
         to { opacity: 1; transform: scale(1); }
@@ -667,19 +608,17 @@
         }
         else
         {
-           <div class="row g-4 class-list-grid">
+<div class="row g-4 class-list-grid">
     @foreach (var cls in courseDetails.Classes)
     {
-        <div class="col-md-6">
-            <div class="class-item-card shadow-sm"> @* Bỏ h-100 vì flexbox đã xử lý chiều cao *@
-
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="class-item-card shadow-sm">
                 <div class="class-image-container">
                     <img src="@(string.IsNullOrEmpty(cls.CoachAvatarUrl) ? "/images/default-avatar.png" : $"{Http.BaseAddress}{cls.CoachAvatarUrl}")"
                          alt="Avatar @cls.CoachName" />
                 </div>
 
                 <div class="card-body">
-                    @* Thông tin luôn hiển thị *@
                     <h5 class="class-name mb-2"><i class="fas fa-chalkboard-teacher me-2"></i>@cls.Name</h5>
                     <p class="class-meta mb-1"><i class="fas fa-user-tie me-2"></i>HLV: <strong>@cls.CoachName</strong></p>
                     <p class="class-meta mb-1">
@@ -689,41 +628,46 @@
                     </p>
                     <p class="class-meta mb-1"><i class="fas fa-history me-2"></i>Buổi/tuần: <strong>@cls.SessionsPerWeek</strong></p>
                     
-            @* --- PHẦN SẼ ẨN/HIỆN --- *@
-<div class="expandable-schedule"> @* <-- THÊM THẺ DIV NÀY *@
-    <p class="class-meta mb-1"><i class="fas fa-clock me-2"></i>Giờ học:</p>
-    <ul class="class-times">
-        @foreach (var segment in cls.TimeSlot.Split(';', StringSplitOptions.RemoveEmptyEntries))
-        {
-            <li>@segment.Trim()</li>
-        }
-    </ul>
-</div> @* <-- VÀ THẺ ĐÓNG DIV NÀY *@
-@* --- KẾT THÚC PHẦN ẨN/HIỆN --- *@
-
+                    <div class="expandable-schedule">
+                        <p class="class-meta mb-1"><i class="fas fa-clock me-2"></i>Giờ học:</p>
+                        <ul class="class-times">
+                            @foreach (var segment in cls.TimeSlot.Split(';', StringSplitOptions.RemoveEmptyEntries))
+                            {
+                                <li>@segment.Trim()</li>
+                            }
+                        </ul>
+                    </div>
 
                     <div class="mt-auto">
                         <p class="class-meta mb-3"><i class="fas fa-users me-2"></i>Sĩ số: <strong>@cls.RegisteredCount</strong> / <strong>@cls.Capacity</strong></p>
                         <AuthorizeView Roles="Student">
-                            @* ... Phần nút bấm giữ nguyên không đổi ... *@
                             <Authorized>
-                                <button class="btn btn-register w-100"
-                                        @onclick="() => RegisterForClass(cls.Id)"
-                                        disabled="@(cls.RegisteredCount >= cls.Capacity || isSubmitting)">
-                                    @if (isSubmitting && classIdBeingSubmitted == cls.Id)
-                                    {
-                                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                                        <span> Đang xử lý...</span>
-                                    }
-                                    else if (cls.RegisteredCount >= cls.Capacity)
-                                    {
-                                        <i class="fas fa-check-circle"></i> <span>Đã đủ học viên</span>
-                                    }
-                                    else
-                                    {
-                                        <i class="fas fa-user-plus"></i> <span>Đăng ký lớp này</span>
-                                    }
-                                </button>
+                                @if (courseDetails.IsRegisteredByCurrentUser)
+                                {
+                                    <button class="btn btn-success w-100" disabled>
+                                        <i class="fas fa-check-circle"></i> <span>Bạn đã đăng ký</span>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-register w-100"
+                                            @onclick="() => RegisterForClass(cls.Id)"
+                                            disabled="@(cls.RegisteredCount >= cls.Capacity || isSubmitting)">
+                                        @if (isSubmitting && classIdBeingSubmitted == cls.Id)
+                                        {
+                                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                            <span> Đang xử lý...</span>
+                                        }
+                                        else if (cls.RegisteredCount >= cls.Capacity)
+                                        {
+                                            <i class="fas fa-times-circle"></i> <span>Đã hết chỗ</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="fas fa-user-plus"></i> <span>Đăng ký lớp này</span>
+                                        }
+                                    </button>
+                                }
                             </Authorized>
                             <NotAuthorized>
                                 <button class="btn btn-info w-100" disabled>
@@ -737,6 +681,7 @@
         </div>
     }
 </div>
+                  
         }
     }
 </div>
@@ -751,7 +696,7 @@
     private int? classIdBeingSubmitted = null;
     private bool isLoading = true;
     private string? errorMessage;
-
+    
     protected override async Task OnInitializedAsync()
     {
         await LoadCourseDetails();
@@ -779,7 +724,7 @@
             isLoading = false;
         }
     }
-
+    
     private async Task RegisterForClass(int classId)
     {
         isSubmitting = true;
@@ -793,8 +738,40 @@
 
             if (response.IsSuccessStatusCode)
             {
-                await JSRuntime.InvokeVoidAsync("showSuccessToast", "Đăng ký thành công!", "Vui lòng chờ quản trị viên duyệt.");
-                await LoadCourseDetails();
+                var responseContent = await response.Content.ReadAsStringAsync();
+                var result = System.Text.Json.JsonDocument.Parse(responseContent);
+                int registrationId;
+
+                if (result.RootElement.TryGetProperty("registrationId", out var registrationIdElement))
+                {
+                    registrationId = registrationIdElement.GetInt32();
+
+                    var payosResponse = await Http.PostAsJsonAsync("api/pay/create-course-payment", new { registrationId = registrationId });
+
+                    if (payosResponse.IsSuccessStatusCode)
+                    {
+                        var payosResult = await payosResponse.Content.ReadFromJsonAsync<PaymentDataDto>();
+                        if (payosResult != null && !string.IsNullOrEmpty(payosResult.CheckoutUrl))
+                        {
+                            NavManager.NavigateTo(payosResult.CheckoutUrl, forceLoad: true);
+                            return;
+                        }
+                        else
+                        {
+                            Console.WriteLine($"PayOS response: {System.Text.Json.JsonSerializer.Serialize(payosResult)}");
+                            await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi Thanh Toán", "Không nhận được liên kết thanh toán từ PayOS.");
+                        }
+                    }
+                    else
+                    {
+                        var errorContent = await payosResponse.Content.ReadAsStringAsync();
+                        await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi Thanh Toán", $"Không thể tạo link thanh toán: {errorContent}");
+                    }
+                }
+                else
+                {
+                    await JSRuntime.InvokeVoidAsync("showErrorToast", "Lỗi Đăng Ký", "Không nhận được ID đăng ký từ server.");
+                }
             }
             else
             {
@@ -859,3 +836,9 @@
         return new MarkupString(starHtml.ToString());
     }
 }
+<script>
+    window.showErrorToast = function (title, message) {
+        alert(title + ": " + message);
+        
+    }
+</script>

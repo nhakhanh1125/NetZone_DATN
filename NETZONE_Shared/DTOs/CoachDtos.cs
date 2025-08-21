@@ -1,5 +1,15 @@
 ﻿namespace NETZONE_Shared.DTOs
 {
+    public class CoachScheduleDto1
+    {
+        public int ScheduleId { get; set; }
+        public DateTime ScheduleDate { get; set; }
+        public TimeSpan StartTime { get; set; }
+        public TimeSpan EndTime { get; set; }
+        public string ClassName { get; set; } = string.Empty;
+        public string CourseName { get; set; } = string.Empty;
+        public bool CanTakeAttendance { get; set; }
+    }
     // DTO để hiển thị một lớp học trong danh sách của HLV
     public class CoachClassDto
     {
@@ -12,7 +22,6 @@
         public List<DayOfWeek>? ScheduleDays { get; set; }
     }
 
-    // DTO để hiển thị một học viên trong lớp
     public class EnrolledStudentDto
     {
         public Guid StudentId { get; set; }

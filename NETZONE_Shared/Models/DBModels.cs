@@ -7,17 +7,14 @@ using Microsoft.SqlServer.Management.Smo.Agent;
 
 namespace NETZONE_Shared.Models
 {
-
-
     #region Quản lý tài khoản
-   
     public class UserDto
     {
         public Guid Id { get; set; }
         public string FullName { get; set; }
         public string Email { get; set; }
         public string Password { get; set; } // Chỉ dùng khi thêm mới
-        public string RoleName { get; set; } 
+        public string? RoleName { get; set; } 
 
         public string? PhoneNumber { get; set; }
         public string? AvatarUrl { get; set; }
@@ -107,6 +104,7 @@ namespace NETZONE_Shared.Models
 
 
     #endregion
+
     #region CourseClass entity
     public class CourseCategory
     {
@@ -137,16 +135,8 @@ namespace NETZONE_Shared.Models
         public ICollection<CourseClass>? Classes { get; set; }
         public ICollection<CourseReview>? CourseReviews { get; set; }
     }
-    public class Local
-    {
-
-        public int Id { get; set; }
-
-
-        public string local { get; set; }
-    }
   
-        public class CourseClass
+    public class CourseClass
     {
         [Key]
         public int Id { get; set; }
@@ -172,6 +162,8 @@ namespace NETZONE_Shared.Models
     #endregion
 
     #region CourseRegistration entity
+
+
     public class CourseRegistration
     {
         [Key]
@@ -194,6 +186,8 @@ namespace NETZONE_Shared.Models
 
         // Trạng thái đăng ký (ví dụ: "Pending", "Paid", "Approved", "Cancelled")
         public string Status { get; set; }         // Lưu trạng thái dưới dạng chuỗi
+        public string? PayosOrderCode { get; set; }
+        public string? PayosPaymentLink { get; set; }
     }
     #endregion
 
@@ -258,6 +252,8 @@ namespace NETZONE_Shared.Models
     }
 
     // ClassSchedule.cs
+    // In NETZONE_Shared/Models/ClassSchedule.cs
+
     public class ClassSchedule
     {
         [Key] public int Id { get; set; }
@@ -267,23 +263,24 @@ namespace NETZONE_Shared.Models
 
         public DateTime ScheduleDate { get; set; }
 
-        public int PatternId { get; set; }
-        public RecurrencePattern Pattern { get; set; }
+        public TimeSpan StartTime { get; set; }
+        public TimeSpan EndTime { get; set; }
+
+        public int? PatternId { get; set; } 
+        public RecurrencePattern? Pattern { get; set; } 
 
         public Guid CoachId { get; set; }
         public ApplicationUser Coach { get; set; }
 
-        // ← new: reference to the Court
         public int CourtId { get; set; }
         public Court Court { get; set; }
 
-        // ← optional: link back to the booking record
         public int CourtBookingId { get; set; }
         public CourtBooking CourtBooking { get; set; }
-        public ICollection<LessonComment> LessonComments { get; set; }
-        public ICollection<Attendance> Attendances { get; set; }
-    }
 
+        public ICollection<LessonComment>? LessonComments { get; set; }
+        public ICollection<Attendance>? Attendances { get; set; }
+    }
     public class Attendance
     {
         [Key]
@@ -348,10 +345,35 @@ namespace NETZONE_Shared.Models
     }
     #endregion
 
-
-
     #region Quản lý sân bãi, đặt sân
     // Bảng Court: thông tin sân cầu lông
+    public class Local
+    {
+        [Key] // Sử dụng [Key] để Entity Framework nhận diện đây là khóa chính
+        public int Id { get; set; }
+
+        [Required] // Nên thêm Required để đảm bảo tên khu không bị trống
+        public string Name { get; set; } // Đổi tên 'local' thành 'Name' để rõ nghĩa hơn
+
+        public string? Description { get; set; } // Thêm mô tả cho khu (tùy chọn)
+
+        // Quan hệ một-nhiều: Một khu có thể có nhiều ảnh
+        public ICollection<LocalImage>? Images { get; set; }
+    }
+    public class LocalImage
+    {
+        [Key]
+        public int Id { get; set; } // Khóa chính của bảng ảnh
+
+        [Required]
+        public string ImageUrl { get; set; } // Đường dẫn URL của ảnh
+
+        public string? Caption { get; set; } // Chú thích cho ảnh (tùy chọn)
+
+        // Khóa ngoại để liên kết đến bảng Local
+        public int LocalId { get; set; }
+        public Local Local { get; set; } // Navigation property
+    }
     public class Court
     {
         [Key]
@@ -371,12 +393,12 @@ namespace NETZONE_Shared.Models
     {
         [Key]
         public int Id { get; set; }
-
+        public int PayosOrderCode { get; set; }
         public int CourtId { get; set; }
         [ForeignKey("CourtId")]
         public Court Court { get; set; }
 
-        public Guid UserId { get; set; }
+        public Guid? UserId { get; set; }
         [ForeignKey("UserId")]
         public ApplicationUser User { get; set; }
 
@@ -485,7 +507,7 @@ namespace NETZONE_Shared.Models
         [Key]
         public int Id { get; set; }
 
-        public Guid UserId { get; set; }
+        public Guid? UserId { get; set; }
         public ApplicationUser User { get; set; }
 
         public int MembershipPackageId { get; set; }
@@ -556,7 +578,7 @@ namespace NETZONE_Shared.Models
     {
         [Key]
         public int Id { get; set; }
-        public Guid UserId { get; set; }
+        public Guid? UserId { get; set; }
         public ApplicationUser User { get; set; }
         public DateTime TransactionDate { get; set; }
         public decimal Amount { get; set; }

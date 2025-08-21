@@ -65,6 +65,11 @@
                         {
                             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                                 <li class="nav-item">
+                                    <NavLink class="nav-link" href="/coach/Index">
+                                        <i class="fas fa-inbox"></i> Tổng quan  
+                                    </NavLink>
+                                </li>
+                                <li class="nav-item">
                                     <NavLink class="nav-link" href="coach/my-classes">
                                         <i class="fas fa-chalkboard-teacher"></i> Các Lớp Của Tôi
                                     </NavLink>
@@ -114,8 +119,10 @@
                                     <ul class="list-unstyled m-0">
                                         <li><a class="user-link" href="/profile"><i class="fas fa-user"></i> Trang cá nhân</a></li>
                                         <li><a class="user-link" href="/change-password"><i class="fas fa-key"></i> Đổi mật khẩu</a></li>
-                                        <li><a class="user-link" href="/feedback"><i class="fas fa-comment-dots"></i> Phản hồi</a></li>
-                                        <li><a class="user-link" href="/notification"><i class="fas fa-bell"></i> Thông báo</a></li>
+                                        <li><a class="user-link" href="/inbox"><i class="fas fa-bell"></i> Thông báo</a></li>
+                                            <li><a class="user-link" href="/support/mytickets"><i class="fas fa-life-ring"></i> Hỗ trợ</a></li>
+                                        
+
                                     </ul>
                                     <div class="border-top">
                                         <a href="#" class="text-danger fw-semibold" @onclick="Logout">

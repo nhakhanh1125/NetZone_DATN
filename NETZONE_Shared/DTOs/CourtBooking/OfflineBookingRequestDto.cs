@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace NETZONE_Shared.DTOs.CourtBooking
 {
-    // File: DTOs/CourtBooking/OfflineBookingRequestDto.cs
+
     public class OfflineBookingRequestDto
     {
         public int CourtId { get; set; }

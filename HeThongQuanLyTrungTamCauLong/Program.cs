@@ -1,5 +1,5 @@
-
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using NETZONE_BackEnd.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +10,7 @@ using Microsoft.OpenApi.Models;
 using Net.payOS;
 using Net.payOS.Types;
 using NETZONE_BackEnd.Configuration;
+using NETZONE_BackEnd.Services;
 using NETZONE_BackEnd.Data;
 using NETZONE_BackEnd.Services; 
 using NETZONE_Shared.DTOs;
@@ -57,15 +58,16 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
         options.JsonSerializerOptions.WriteIndented = true;
     });
-
+builder.Services.Configure<PayosConfig>(builder.Configuration.GetSection("PayosConfig"));
+builder.Services.AddScoped<PayosService>();
 // Swagger (tùy chọn)
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 
 // Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddScoped<StaffActionsService>();
 
 builder.Services.AddSwaggerGen(option =>
 {
@@ -128,12 +130,13 @@ options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
     Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
         NameClaimType = JwtRegisteredClaimNames.Sub,
         RoleClaimType = ClaimTypes.Role,
+      
         ClockSkew = TimeSpan.Zero
     };
 })
 ;
-
-
+builder.Services.AddHttpClient<PayosService>();
+builder.Services.AddTransient<NETZONE_BackEnd.Controllers.PayController>();
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
@@ -172,12 +175,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-//app.UseCors(builder =>
-//{
-//    builder.AllowAnyOrigin()
-//           .AllowAnyMethod()
-//           .AllowAnyHeader();
-//});
 app.UseStaticFiles();
 app.UseHttpsRedirection();
 
