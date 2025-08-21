@@ -40,7 +40,7 @@
             await LocalStorage.SetItemAsync("authToken", result.Token);  
             if (AuthStateProvider is CustomAuthStateProvider cap)  
                 cap.NotifyUserAuthentication(result.Token);  
-            Navigation.NavigateTo("/");  
+            Navigation.NavigateTo("/introduce");
         }  
         else  
         {  
