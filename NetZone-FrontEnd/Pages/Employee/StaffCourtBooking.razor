@@ -1,9 +1,9 @@
 ﻿@page "/staff/court-booking"
 @attribute [Authorize(Roles = "Admin, Employee")]
 
+
 @using System.Globalization
 @using System.Net.Http.Json
-@using System.Text.Json
 @using NETZONE_Shared.Models
 @using NETZONE_Shared.DTOs.UI_UX_Court
 @using NETZONE_Shared.DTOs.CourtBooking
@@ -15,66 +15,175 @@
 <PageTitle>Quản lý Đặt sân tại quầy</PageTitle>
 
 <style>
+    :root {
+        --primary-color: #007bff;
+        --primary-hover: #0056b3;
+        --background-color: #F3F4F6;
+        --card-bg-color: #FFFFFF;
+        --border-color: #E5E7EB;
+        --text-dark: #1F2937;
+        --text-medium: #4B5563;
+        --slot-empty-bg: #d4edda;
+        --slot-empty-hover-bg: #c3e6cb;
+        --slot-booked-bg: #f5c6cb;
+        --slot-locked-bg: #e2e6ea;
+        --slot-selected-bg: var(--primary-color);
+    }
+
     .staff-page-container {
         padding: 2rem;
-        background-color: #f8f9fa;
+        background-color: var(--background-color);
         min-height: 100vh;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .main-card {
+        background-color: var(--card-bg-color);
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
     }
 
     .card-header-custom {
-        background-color: #007bff;
+        background-color: var(--primary-color);
         color: white;
-        font-weight: bold;
+        font-weight: 600;
+        padding: 1rem 1.5rem;
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+        font-size: 1.25rem;
     }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .filters-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .date-picker-group .form-label {
+        font-weight: 500;
+        color: var(--text-medium);
+        margin-bottom: 0.5rem;
+    }
+
+    .date-picker-group input[type="date"] {
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        font-size: 1rem;
+    }
+
+    .time-range-toggle {
+        display: flex;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+        .time-range-toggle .btn {
+            border: none;
+            padding: 0.5rem 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            background-color: #e9ecef;
+            color: var(--text-medium);
+            transition: all 0.2s ease-in-out;
+        }
+
+            .time-range-toggle .btn.active {
+                background-color: var(--primary-color);
+                color: white;
+            }
 
     .schedule-grid-container {
         overflow-x: auto;
-        border: 1px solid #dee2e6;
+        border: 1px solid var(--border-color);
         border-radius: 0.5rem;
     }
 
     .court-schedule-table {
-        min-width: 100%;
+        width: 100%;
         border-collapse: collapse;
     }
 
-        .court-schedule-table th,
-        .court-schedule-table td {
+        .court-schedule-table th, .court-schedule-table td {
             padding: 0.75rem;
             text-align: center;
-            border: 1px solid #dee2e6;
+            border: 1px solid var(--border-color);
             white-space: nowrap;
         }
 
         .court-schedule-table th {
-            background-color: #e9ecef;
+            background-color: #F9FAFB;
+            font-weight: 600;
         }
 
     .empty-slot {
-        background-color: #d4edda;
+        background-color: var(--slot-empty-bg);
         cursor: pointer;
     }
 
         .empty-slot:hover {
-            background-color: #c3e6cb;
+            background-color: var(--slot-empty-hover-bg);
         }
 
     .booked-slot {
-        background-color: #f5c6cb;
+        background-color: var(--slot-booked-bg);
         cursor: not-allowed;
     }
 
     .locked-slot {
-        background-color: #e2e6ea;
+        background-color: var(--slot-locked-bg);
         cursor: not-allowed;
     }
 
     .selected-slot {
-        background-color: #007bff;
+        background-color: var(--slot-selected-bg);
         color: white;
     }
 
-    .modal-backdrop-custom {
+    .summary-actions {
+        border-top: 1px solid var(--border-color);
+        margin-top: 1.5rem;
+        padding-top: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .price-summary strong {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--primary-color);
+    }
+
+    .btn-primary {
+        background-color: var(--primary-color);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-primary:disabled {
+            background-color: #A5B4FC;
+            cursor: not-allowed;
+        }
+
+    .modal-backdrop-custom, .notification-modal-backdrop {
         position: fixed;
         top: 0;
         left: 0;
@@ -84,17 +193,32 @@
         display: flex;
         justify-content: center;
         align-items: center;
+    }
+
+    .modal-backdrop-custom {
         z-index: 1050;
     }
 
-    .modal-content-custom {
+    .notification-modal-backdrop {
+        z-index: 1060;
+    }
+
+    .modal-content-custom, .notification-modal-content {
         background-color: white;
         padding: 2rem;
         border-radius: 0.5rem;
         box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-        max-width: 500px;
         width: 90%;
         position: relative;
+    }
+
+    .modal-content-custom {
+        max-width: 500px;
+    }
+
+    .notification-modal-content {
+        max-width: 400px;
+        text-align: center;
     }
 
     .qr-code-display {
@@ -107,97 +231,109 @@
         margin: 1rem auto;
         border: 1px solid #ddd;
     }
+
+    .notification-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1rem;
+        margin-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .notification-modal-title {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .notification-modal-body {
+        padding: 1rem 0;
+        font-size: 1rem;
+    }
+
+    .notification-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 1rem;
+        margin-top: 1rem;
+        border-top: 1px solid var(--border-color);
+    }
 </style>
 
 <div class="staff-page-container">
-    <div class="row">
-        <div class="col-12">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header card-header-custom">
-                    Quản lý Đặt sân tại quầy
+    <div class="card main-card">
+        <div class="card-header card-header-custom">
+            Quản lý Đặt sân tại quầy
+        </div>
+        <div class="card-body">
+            <div class="filters-container">
+                <div class="date-picker-group">
+                    <label for="scheduleDate" class="form-label">Chọn ngày:</label>
+                    <input type="date" id="scheduleDate" class="form-control" @bind="selectedDate" @bind:after="async () => await LoadSchedule()" />
                 </div>
-                <div class="card-body">
-                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
-                        <div class="mb-2">
-                            <label for="scheduleDate" class="form-label fw-bold">Chọn ngày:</label>
-                            <input type="date" id="scheduleDate" class="form-control" @bind="selectedDate" @bind:after="async () => await LoadSchedule()" />
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button class="btn btn-outline-primary @(selectedTimeRange == TimeRange.Morning ? "active" : "")" @onclick="() => LoadScheduleByTimeRange(TimeRange.Morning)">
-                                Khung sáng (06:00 - 12:30)
-                            </button>
-                            <button class="btn btn-outline-primary @(selectedTimeRange == TimeRange.Afternoon ? "active" : "")" @onclick="() => LoadScheduleByTimeRange(TimeRange.Afternoon)">
-                                Khung chiều (13:00 - 23:30)
-                            </button>
-                        </div>
-                    </div>
+                <div class="time-range-toggle">
+                    <button class="btn @(selectedTimeRange == TimeRange.Morning ? "active" : "")" @onclick="() => LoadScheduleByTimeRange(TimeRange.Morning)">Sáng (06:00-13:00)</button>
+                    <button class="btn @(selectedTimeRange == TimeRange.Afternoon ? "active" : "")" @onclick="() => LoadScheduleByTimeRange(TimeRange.Afternoon)">Chiều (13:00-24:00)</button>
+                </div>
+            </div>
 
-                    @if (isLoading)
+            @if (isLoading)
+            {
+                <div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><p class="mt-2">Đang tải lịch đặt sân...</p></div>
+            }
+            else if (dailySchedule == null || !dailySchedule.Courts.Any())
+            {
+                <div class="alert alert-warning text-center">Không có lịch đặt sân nào cho ngày này.</div>
+            }
+            else
+            {
+                <div class="schedule-grid-container">
+                    <table class="court-schedule-table">
+                        <thead>
+                            <tr>
+                                <th class="text-start">Sân / Giờ</th>
+                                @foreach (var time in timeHeaders)
+                                {
+                                    <th>@time</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var courtSchedule in dailySchedule.Courts)
+                            {
+                                <tr>
+                                    <th class="text-start">@courtSchedule.CourtName</th>
+                                    @foreach (var slot in GetFormattedSlots(courtSchedule.Schedule, courtSchedule.CourtId))
+                                    {
+                                        <td class="slot-cell @GetSlotCssClass(slot, courtSchedule.CourtId)" @onclick="() => HandleSlotClick(courtSchedule, slot)" title="@GetSlotTitle(courtSchedule.CourtName, slot)">
+                                            @if (selectedSlots.Any(s => s.StartTime == slot.StartTime && selectedCourt?.CourtId == courtSchedule.CourtId))
+                                            {
+                                                <span>✔</span>
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="summary-actions">
+                    @if (selectedSlots.Any())
                     {
-                        <div class="text-center py-5">
-                            <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Loading...</span>
-                            </div>
-                            <p class="mt-2">Đang tải lịch đặt sân...</p>
-                        </div>
-                    }
-                    else if (dailySchedule == null || !dailySchedule.Courts.Any())
-                    {
-                        <div class="alert alert-warning text-center">
-                            Không có lịch đặt sân nào cho ngày và địa điểm này.
-                        </div>
+                        <div class="price-summary"><strong>Tổng tiền: @GetTotalPrice().ToString("N0") VNĐ</strong></div>
                     }
                     else
                     {
-                        <!-- Schedule Grid -->
-                        <div class="schedule-grid-container">
-                            <table class="court-schedule-table">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th class="text-start" style="min-width: 150px;">Sân / Giờ</th>
-                                        @foreach (var time in timeHeaders)
-                                        {
-                                            <th style="min-width: 50px;">@time</th>
-                                        }
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var courtSchedule in dailySchedule.Courts)
-                                    {
-                                        <tr>
-                                            <th class="text-start">@courtSchedule.CourtName</th>
-                                            @foreach (var slot in GetFormattedSlots(courtSchedule.Schedule, courtSchedule.CourtId))
-                                            {
-                                                <td class="slot-cell @GetSlotCssClass(slot, courtSchedule.CourtId)"
-                                                    @onclick="() => HandleSlotClick(courtSchedule, slot)">
 
-                                                    @if (selectedSlots.Any(s => s.StartTime == slot.StartTime && selectedCourt?.CourtId == courtSchedule.CourtId))
-                                                    {
-                                                        <span>✔</span>
-                                                    }
-                                                </td>
-                                            }
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <!-- Footer and Booking Button -->
-                        <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
-                            @if (selectedSlots.Any())
-                            {
-                                <div class="p-2 border rounded bg-light">
-                                    <strong>Tổng tiền: @GetTotalPrice().ToString("N0") VNĐ</strong>
-                                </div>
-                            }
-                            <button class="btn btn-primary" @onclick="ShowBookingModal" disabled="@(!selectedSlots.Any())">
-                                <i class="fas fa-plus"></i> Đặt Sân cho Khách
-                            </button>
-                        </div>
+                        <div></div>
                     }
+                    <button class="btn btn-primary" @onclick="ShowBookingModal" disabled="@(!selectedSlots.Any())">
+                        <i class="fas fa-plus"></i> Đặt Sân cho Khách
+                    </button>
                 </div>
-            </div>
+            }
         </div>
     </div>
 </div>
@@ -214,11 +350,9 @@
                 @if (showPayosQr)
                 {
                     <div class="qr-code-display">
-
-                        <p class="text-muted">Đơn hàng sẽ tự động được xác nhận sau khi thanh toán thành công.</p>
-                        <p>
-                            <a href="@payosPaymentUrl" target="_blank">Hoặc click vào đây để thanh toán</a>
-                        </p>
+                        <img src="@payosQrUrl" alt="PayOS QR Code" class="qr-code-image" />
+                        <p class="text-muted">Đơn hàng sẽ được xác nhận sau khi quét mã thành công.</p>
+                        <p><a href="@payosPaymentUrl" target="_blank">Hoặc click vào đây để thanh toán</a></p>
                     </div>
                 }
                 else
@@ -226,10 +360,12 @@
                     <div class="mb-4">
                         <p><strong>Sân:</strong> @selectedCourt?.CourtName</p>
                         <p><strong>Ngày:</strong> @selectedDate.ToString("dd/MM/yyyy")</p>
-                        <p><strong>Giờ:</strong> @selectedSlots.First().StartTime.ToString(@"hh\:mm") - @selectedSlots.Last().EndTime.ToString(@"hh\:mm")</p>
+                        @if (selectedSlots.Any())
+                        {
+                            <p><strong>Giờ:</strong> @selectedSlots.First().StartTime.ToString(@"hh\:mm") - @selectedSlots.Last().EndTime.ToString(@"hh\:mm")</p>
+                        }
                         <p><strong>Tổng tiền:</strong> <span class="text-danger fw-bold">@GetTotalPrice().ToString("N0")</span> VNĐ</p>
                     </div>
-
                     <div class="mb-3">
                         <label class="form-label">Tên khách hàng:</label>
                         <input type="text" class="form-control" @bind="customerName" />
@@ -238,26 +374,24 @@
                         <label class="form-label">Số điện thoại:</label>
                         <input type="tel" class="form-control" @bind="customerPhone" />
                     </div>
-
                     <div class="mb-4">
                         <label class="form-label">Hình thức thanh toán:</label>
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="paymentType" @onchange="() => isPaidNow = true" checked="@isPaidNow" />
-                            <label class="form-check-label">Tiền mặt</label>
+                            <input class="form-check-input" type="radio" name="paymentType" id="cash" @onchange="() => isPaidNow = true" checked="@isPaidNow" />
+                            <label class="form-check-label" for="cash">Tiền mặt</label>
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="paymentType" @onchange="() => isPaidNow = false" checked="@(!isPaidNow)" />
-                            <label class="form-check-label">Chuyển khoản (PayOS)</label>
+                            <input class="form-check-input" type="radio" name="paymentType" id="payos" @onchange="() => isPaidNow = false" checked="@(!isPaidNow)" />
+                            <label class="form-check-label" for="payos">Chuyển khoản (PayOS)</label>
                         </div>
                     </div>
-
                     @if (isPaidNow)
                     {
                         <div class="mb-3">
                             <label class="form-label">Tiền khách đưa:</label>
                             <input type="number" class="form-control" @bind="amountPaid" />
                         </div>
-                        @if (GetChangeDue() >= 0)
+                        @if (amountPaid > 0 && GetChangeDue() >= 0)
                         {
                             <div class="mb-3">
                                 <label class="form-label text-success">Tiền thối lại:</label>
@@ -267,7 +401,7 @@
                     }
                 }
             </div>
-            <div class="modal-footer d-flex justify-content-end gap-2">
+            <div class="modal-footer">
                 @if (!showPayosQr)
                 {
                     <button class="btn btn-secondary" @onclick="HideBookingModal">Hủy</button>
@@ -284,22 +418,39 @@
     </div>
 }
 
+@if (showNotificationModal)
+{
+    <div class="notification-modal-backdrop" @onclick="CloseNotificationModal">
+        <div class="notification-modal-content" @onclick:stopPropagation="true">
+            <div class="notification-modal-header">
+                <h5 class="notification-modal-title">@notificationTitle</h5>
+                <button type="button" class="btn-close" @onclick="CloseNotificationModal"></button>
+            </div>
+            <div class="notification-modal-body">@notificationMessage</div>
+            <div class="notification-modal-footer">
+                <button class="btn btn-primary" @onclick="CloseNotificationModal">Đã hiểu</button>
+            </div>
+        </div>
+    </div>
+}
+
+
 @code {
     [Parameter]
     public string? Local { get; set; }
-    @implements IDisposable
-    private System.Threading.Timer? _timer;
+
     private DailyCourtScheduleDto? dailySchedule;
-    private DateTime selectedDate { get; set; } = DateTime.Today;
+    private DateTime selectedDate = DateTime.Today;
     private bool isLoading = true;
     private bool isSubmitting = false;
     private List<string> timeHeaders = new();
 
     private enum TimeRange { Morning, Afternoon }
-    private TimeRange selectedTimeRange { get; set; } = TimeRange.Morning;
+    private TimeRange selectedTimeRange = TimeRange.Morning;
 
     private List<TimeSlotStatus> selectedSlots = new();
     private CourtScheduleDto? selectedCourt;
+
     private bool showBookingModal = false;
     private string customerName = "";
     private string customerPhone = "";
@@ -309,58 +460,35 @@
     private string payosPaymentUrl = "";
     private bool showPayosQr = false;
 
+    private bool showNotificationModal = false;
+    private string notificationTitle = "";
+    private string notificationMessage = "";
+
     protected override async Task OnInitializedAsync()
     {
         await LoadSchedule();
-        isLoading = true;
-        selectedDate = DateTime.Today;
-        await LoadScheduleByTimeRange(selectedTimeRange);
-        isLoading = false;
-        _timer = new Timer(async _ =>
-   {
-       await InvokeAsync(async () =>
-       {
-           await LoadSchedule(silent: true); // Gọi tải lại ở chế độ "thầm lặng"
-       });
-   }, null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
     }
 
-    // Trong khối @code
-
-    private async Task LoadSchedule(bool silent = false)
+    private async Task LoadSchedule()
     {
-        // Chỉ hiển thị loading nếu không phải là chế độ "thầm lặng"
-        if (!silent)
-        {
-            isLoading = true;
-        }
-
-        // Phải gọi StateHasChanged() để giao diện cập nhật (ví dụ: hiển thị spinner)
+        isLoading = true;
         StateHasChanged();
-
         ClearSelection();
         GenerateTimeHeaders(selectedTimeRange);
         var url = $"api/Courts/schedule?date={selectedDate:yyyy-MM-dd}";
-        if (!string.IsNullOrWhiteSpace(Local))
-        {
-            url += $"&location={Uri.EscapeDataString(Local)}";
-        }
+
         try
         {
             dailySchedule = await Http.GetFromJsonAsync<DailyCourtScheduleDto>(url);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Đã xảy ra lỗi khi tải lịch đặt sân: {ex.Message}");
+            Console.WriteLine($"Lỗi khi tải lịch đặt sân: {ex.Message}");
             dailySchedule = null;
         }
         finally
         {
-            if (!silent)
-            {
-                isLoading = false;
-            }
-            // Luôn gọi StateHasChanged() sau khi tải xong để vẽ lại lịch
+            isLoading = false;
             StateHasChanged();
         }
     }
@@ -371,45 +499,103 @@
         await LoadSchedule();
     }
 
-    // ĐỊNH NGHĨA MỚI - ĐÃ CÓ 2 THAM SỐ
+    private void CloseNotificationModal()
+    {
+        showNotificationModal = false;
+    }
+
+    private async Task SubmitBooking()
+    {
+        isSubmitting = true;
+        if (!selectedSlots.Any() || selectedCourt == null) { isSubmitting = false; return; }
+        if (string.IsNullOrWhiteSpace(customerName) || string.IsNullOrWhiteSpace(customerPhone))
+        {
+            notificationTitle = "Thiếu thông tin";
+            notificationMessage = "Vui lòng nhập đầy đủ tên và số điện thoại khách hàng.";
+            showNotificationModal = true;
+            isSubmitting = false;
+            return;
+        }
+        try
+        {
+            var requestDto = new StaffBookingRequestDto
+            {
+                CourtId = selectedCourt.CourtId,
+                BookingDate = selectedDate,
+                StartTime = selectedSlots.First().StartTime,
+                EndTime = selectedSlots.Last().EndTime,
+                CustomerFullName = customerName,
+                CustomerPhoneNumber = customerPhone,
+                PaymentType = isPaidNow ? "cash" : "payos",
+                AmountPaid = isPaidNow ? amountPaid : (decimal?)null,
+                TotalAmount = GetTotalPrice()
+            };
+            var response = await Http.PostAsJsonAsync("api/staffactions/create-booking", requestDto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                if (isPaidNow)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<BookingResponseDto>();
+                    notificationTitle = "Thành công";
+                    notificationMessage = result?.Message ?? "Đặt sân thành công!";
+                    showNotificationModal = true;
+                    HideBookingModal();
+                    await LoadSchedule();
+                }
+                else
+                {
+                    var payosResponse = await response.Content.ReadFromJsonAsync<CreatePaymentLinkResponseDto>();
+                    if (payosResponse?.CheckoutUrl != null)
+                    {
+                        payosQrUrl = $"https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={Uri.EscapeDataString(payosResponse.CheckoutUrl)}";
+                        payosPaymentUrl = payosResponse.CheckoutUrl;
+                        showPayosQr = true;
+                    }
+                }
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                notificationTitle = "Thất bại";
+                notificationMessage = $"Đặt sân thất bại: {errorContent}";
+                showNotificationModal = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            notificationTitle = "Lỗi hệ thống";
+            notificationMessage = $"Đã có lỗi xảy ra: {ex.Message}";
+            showNotificationModal = true;
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
     private List<TimeSlotStatus> GetFormattedSlots(List<TimeSlotStatus> slots, int courtId)
     {
         var processedList = new List<TimeSlotStatus>();
         TimeSpan rangeStart = selectedTimeRange == TimeRange.Morning ? TimeSpan.FromHours(6) : TimeSpan.FromHours(13);
         TimeSpan rangeEnd = selectedTimeRange == TimeRange.Morning ? TimeSpan.FromHours(13) : TimeSpan.FromHours(24);
-
         for (TimeSpan time = rangeStart; time < rangeEnd; time = time.Add(TimeSpan.FromMinutes(30)))
         {
             var existingSlot = slots.FirstOrDefault(s => s.StartTime == time);
-            processedList.Add(existingSlot ?? new TimeSlotStatus
-            {
-                StartTime = time,
-                EndTime = time.Add(TimeSpan.FromMinutes(30)),
-                Status = "Empty",
-
-                CourtId = courtId
-            });
+            processedList.Add(existingSlot ?? new TimeSlotStatus { StartTime = time, EndTime = time.Add(TimeSpan.FromMinutes(30)), Status = "Empty", CourtId = courtId });
         }
         return processedList;
     }
 
-
     private void HandleSlotClick(CourtScheduleDto court, TimeSlotStatus slot)
     {
         if (slot.Status != "Empty") return;
-
         if (selectedCourt != null && selectedCourt.CourtId != court.CourtId)
         {
             ClearSelection();
-            selectedCourt = court;
         }
-        else if (selectedCourt == null)
-        {
-            selectedCourt = court;
-        }
-
-        var existingSlotIndex = selectedSlots.FindIndex(s => s.StartTime == slot.StartTime && s.EndTime == slot.EndTime);
-
+        selectedCourt = court;
+        var existingSlotIndex = selectedSlots.FindIndex(s => s.StartTime == slot.StartTime);
         if (existingSlotIndex != -1)
         {
             selectedSlots.RemoveRange(existingSlotIndex, selectedSlots.Count - existingSlotIndex);
@@ -427,18 +613,12 @@
                 selectedSlots.Add(slot);
             }
         }
-
         selectedSlots = selectedSlots.OrderBy(x => x.StartTime).ToList();
-        StateHasChanged();
     }
 
     private void ShowBookingModal()
     {
-        if (selectedSlots.Any() && selectedCourt != null)
-        {
-            showBookingModal = true;
-            StateHasChanged();
-        }
+        if (selectedSlots.Any() && selectedCourt != null) { showBookingModal = true; }
     }
 
     private void HideBookingModal()
@@ -450,91 +630,14 @@
         amountPaid = 0m;
         showPayosQr = false;
         payosQrUrl = "";
-        StateHasChanged();
+        payosPaymentUrl = "";
     }
 
-    // Thay thế hoàn toàn phương thức SubmitBooking cũ bằng phiên bản này
-
-    private async Task SubmitBooking()
-    {
-        isSubmitting = true;
-
-        if (!selectedSlots.Any() || selectedCourt == null) return;
-        if (string.IsNullOrWhiteSpace(customerName) || string.IsNullOrWhiteSpace(customerPhone))
-        {
-            await JSRuntime.InvokeVoidAsync("alert", "Vui lòng nhập đầy đủ tên và số điện thoại khách hàng.");
-            isSubmitting = false;
-            return;
-        }
-
-        try
-        {
-            var requestDto = new StaffBookingRequestDto
-            {
-                CourtId = selectedCourt.CourtId,
-                BookingDate = selectedDate,
-                StartTime = selectedSlots.First().StartTime,
-                EndTime = selectedSlots.Last().EndTime,
-                CustomerFullName = customerName,
-                CustomerPhoneNumber = customerPhone,
-                PaymentType = isPaidNow ? "cash" : "payos",
-                AmountPaid = isPaidNow ? amountPaid : null,
-                TotalAmount = GetTotalPrice()
-            };
-
-            var response = await Http.PostAsJsonAsync("api/staffactions/create-booking", requestDto);
-
-            if (response.IsSuccessStatusCode)
-            {
-                if (isPaidNow)
-                {
-                    var result = await response.Content.ReadFromJsonAsync<BookingResponseDto>();
-                    await JSRuntime.InvokeVoidAsync("alert", result?.Message ?? "Đặt sân thành công!");
-
-
-                    HideBookingModal();
-
-
-                    await LoadSchedule();
-
-                }
-                else
-                {
-                    var payosResponse = await response.Content.ReadFromJsonAsync<CreatePaymentLinkResponseDto>();
-                    if (payosResponse?.CheckoutUrl != null)
-                    {
-
-                        payosPaymentUrl = payosResponse.CheckoutUrl;
-                        showPayosQr = true;
-                    }
-                    else
-                    {
-                        await JSRuntime.InvokeVoidAsync("alert", "Lỗi: Không nhận được URL thanh toán từ PayOS.");
-                    }
-                }
-            }
-            else
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                await JSRuntime.InvokeVoidAsync("alert", $"Đặt sân thất bại: {errorContent}");
-            }
-        }
-        catch (Exception ex)
-        {
-            await JSRuntime.InvokeVoidAsync("alert", $"Lỗi hệ thống: {ex.Message}");
-        }
-        finally
-        {
-            isSubmitting = false;
-            StateHasChanged();
-        }
-    }
     private decimal GetTotalPrice()
     {
         if (selectedSlots.Any() && selectedCourt != null)
         {
-            decimal pricePerSlot = selectedCourt.Price / 2;
-            return selectedSlots.Count * pricePerSlot;
+            return selectedSlots.Count * (selectedCourt.Price / 2);
         }
         return 0;
     }
@@ -542,29 +645,18 @@
     private decimal GetChangeDue()
     {
         var total = GetTotalPrice();
-        if (isPaidNow && amountPaid > total)
-        {
-            return amountPaid - total;
-        }
-        return 0;
+        return (isPaidNow && amountPaid >= total) ? amountPaid - total : 0;
     }
 
     private bool CanSubmitBooking => !string.IsNullOrWhiteSpace(customerPhone) && !string.IsNullOrWhiteSpace(customerName) && !isSubmitting && (!isPaidNow || (isPaidNow && amountPaid >= GetTotalPrice()));
 
-
     private string GetSlotCssClass(TimeSlotStatus slot, int courtId)
     {
-        if (selectedSlots.Any(s => s.StartTime == slot.StartTime && s.EndTime == slot.EndTime) && selectedCourt?.CourtId == courtId)
-        {
-            return "selected-slot";
-        }
-
+        if (selectedSlots.Any(s => s.StartTime == slot.StartTime && s.CourtId == courtId)) { return "selected-slot"; }
         return slot.Status?.ToLowerInvariant() switch
         {
             "empty" => "empty-slot",
-            "booked" => "booked-slot",
-            "pending" => "booked-slot",
-            "confirmed" => "booked-slot",
+            "booked" or "pending" or "confirmed" => "booked-slot",
             "locked" => "locked-slot",
             _ => ""
         };
@@ -579,36 +671,11 @@
     private void GenerateTimeHeaders(TimeRange range)
     {
         timeHeaders.Clear();
-        TimeSpan startTime;
-        TimeSpan endTime;
-
-        if (range == TimeRange.Morning)
-        {
-            startTime = TimeSpan.FromHours(6);
-            endTime = TimeSpan.FromHours(13);
-        }
-        else // Afternoon
-        {
-            startTime = TimeSpan.FromHours(13);
-            endTime = TimeSpan.FromHours(24);
-        }
-
-        for (TimeSpan time = startTime; time < endTime; time = time.Add(TimeSpan.FromMinutes(30)))
-        {
-            timeHeaders.Add(time.ToString(@"hh\:mm"));
-        }
-    }
-    private class BookingResponseDto
-    {
-        public string Message { get; set; }
-    }
-    // Thêm phương thức này vào cuối khối @code
-
-    public void Dispose()
-    {
-        _timer?.Dispose();
+        TimeSpan startTime = range == TimeRange.Morning ? TimeSpan.FromHours(6) : TimeSpan.FromHours(13);
+        TimeSpan endTime = range == TimeRange.Morning ? TimeSpan.FromHours(13) : TimeSpan.FromHours(24);
+        for (TimeSpan time = startTime; time < endTime; time = time.Add(TimeSpan.FromMinutes(30))) { timeHeaders.Add(time.ToString(@"hh\:mm")); }
     }
 
-    private string GetSlotTitle(string courtName, TimeSlotStatus slot)
-        => $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
+    private string GetSlotTitle(string courtName, TimeSlotStatus slot) => $"{courtName} [{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}]\nTrạng thái: {slot.Status}";
+    private class BookingResponseDto { public string Message { get; set; } }
 }
