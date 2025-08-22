@@ -110,7 +110,7 @@ namespace NETZONE_API.Controllers
         {
             // ... (Giữ nguyên logic của bạn ở đây)
             var courts = await _context.Courts
-               .Where(c => c.IsActive)
+               .Where(c => c.IsActive)  
                .OrderBy(c => c.Name)
                .ToListAsync();
 
@@ -142,6 +142,7 @@ namespace NETZONE_API.Controllers
                     CourtId = court.Id,
                     CourtName = court.Name,
                     Location = court.Location,
+                    Price = court.Price,
                     Schedule = new List<TimeSlotStatus>()
                 };
 

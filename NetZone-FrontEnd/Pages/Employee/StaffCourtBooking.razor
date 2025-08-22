@@ -170,7 +170,7 @@
                                             {
                                                 <td class="slot-cell @GetSlotCssClass(slot, courtSchedule.CourtId)"
                                                     @onclick="() => HandleSlotClick(courtSchedule, slot)">
-                                          
+
                                                     @if (selectedSlots.Any(s => s.StartTime == slot.StartTime && selectedCourt?.CourtId == courtSchedule.CourtId))
                                                     {
                                                         <span>✔</span>
@@ -214,7 +214,7 @@
                 @if (showPayosQr)
                 {
                     <div class="qr-code-display">
-                       
+
                         <p class="text-muted">Đơn hàng sẽ tự động được xác nhận sau khi thanh toán thành công.</p>
                         <p>
                             <a href="@payosPaymentUrl" target="_blank">Hoặc click vào đây để thanh toán</a>
@@ -386,7 +386,7 @@
                 StartTime = time,
                 EndTime = time.Add(TimeSpan.FromMinutes(30)),
                 Status = "Empty",
-               
+
                 CourtId = courtId
             });
         }
@@ -424,7 +424,7 @@
             else
             {
                 selectedSlots.Clear();
-                selectedSlots.Add(slot);    
+                selectedSlots.Add(slot);
             }
         }
 
@@ -491,21 +491,21 @@
                     var result = await response.Content.ReadFromJsonAsync<BookingResponseDto>();
                     await JSRuntime.InvokeVoidAsync("alert", result?.Message ?? "Đặt sân thành công!");
 
-                   
+
                     HideBookingModal();
 
-                   
+
                     await LoadSchedule();
-                  
+
                 }
-                else 
+                else
                 {
                     var payosResponse = await response.Content.ReadFromJsonAsync<CreatePaymentLinkResponseDto>();
                     if (payosResponse?.CheckoutUrl != null)
                     {
-                        
+
                         payosPaymentUrl = payosResponse.CheckoutUrl;
-                        showPayosQr = true; 
+                        showPayosQr = true;
                     }
                     else
                     {
