@@ -98,7 +98,8 @@ namespace NETZONE_BackEnd.API.Controllers
         }
 
 
-        // API gửi thông báo của Admin (giữ nguyên)
+        // Trong file Controllers/NotificationsController.cs
+
         [HttpPost("send")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> SendNotification([FromBody] NotificationCreateDto dto)
@@ -108,8 +109,14 @@ namespace NETZONE_BackEnd.API.Controllers
                 return BadRequest(ModelState);
             }
 
-            var adminId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            // Lấy ID của Admin đang thực hiện hành động
+            var adminIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(adminIdString, out var adminId))
+            {
+                return Unauthorized("Token không hợp lệ.");
+            }
 
+            // 1. Tạo bản ghi Notification chính
             var notification = new Notification
             {
                 Title = dto.Title,
@@ -118,23 +125,43 @@ namespace NETZONE_BackEnd.API.Controllers
                 SentById = adminId
             };
             _context.Notifications.Add(notification);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(); // Lưu để lấy Notification.Id
 
-            List<ApplicationUser> targetUsers;
-            if (string.IsNullOrEmpty(dto.TargetRole) || dto.TargetRole.Equals("All", StringComparison.OrdinalIgnoreCase))
+            // 2. Xác định danh sách người dùng mục tiêu
+            List<ApplicationUser> targetUsers = new();
+            string successMessage;
+
+            // Ưu tiên gửi cho người dùng cụ thể nếu có email được cung cấp
+            if (!string.IsNullOrWhiteSpace(dto.TargetUserEmail))
             {
-                targetUsers = await _userManager.Users.ToListAsync();
+                var targetUser = await _userManager.FindByEmailAsync(dto.TargetUserEmail);
+                if (targetUser == null)
+                {
+                    return NotFound($"Không tìm thấy người dùng với email '{dto.TargetUserEmail}'.");
+                }
+                targetUsers.Add(targetUser);
+                successMessage = $"Thông báo đã được gửi thành công đến người dùng: {targetUser.FullName ?? targetUser.UserName}.";
             }
+            // Nếu không, gửi theo vai trò
             else
             {
-                targetUsers = (await _userManager.GetUsersInRoleAsync(dto.TargetRole)).ToList();
+                if (string.IsNullOrEmpty(dto.TargetRole) || dto.TargetRole.Equals("All", StringComparison.OrdinalIgnoreCase))
+                {
+                    targetUsers = await _userManager.Users.ToListAsync();
+                }
+                else
+                {
+                    targetUsers = (await _userManager.GetUsersInRoleAsync(dto.TargetRole)).ToList();
+                }
+
+                if (!targetUsers.Any())
+                {
+                    return NotFound($"Không tìm thấy người dùng nào với vai trò '{dto.TargetRole}'.");
+                }
+                successMessage = $"Thông báo đã được gửi thành công đến {targetUsers.Count} người dùng.";
             }
 
-            if (!targetUsers.Any())
-            {
-                return NotFound($"Không tìm thấy người dùng nào với vai trò '{dto.TargetRole}'.");
-            }
-
+            // 3. Tạo các bản ghi UserNotification để liên kết thông báo với người dùng
             var userNotifications = targetUsers.Select(user => new UserNotification
             {
                 NotificationId = notification.Id,
@@ -145,7 +172,8 @@ namespace NETZONE_BackEnd.API.Controllers
             _context.UserNotifications.AddRange(userNotifications);
             await _context.SaveChangesAsync();
 
-            return Ok(new { message = $"Thông báo đã được gửi thành công đến {targetUsers.Count} người dùng." });
+            // 4. Trả về thông báo thành công
+            return Ok(new { message = successMessage });
         }
     }
 }

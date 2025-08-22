@@ -102,8 +102,8 @@
                                                     <button class="btn btn-sm btn-warning" @onclick="() => EditCourseClass(courseClass)" title="Chỉnh sửa">
                                                         <i class="bi bi-pencil me-1"></i> Sửa
                                                     </button>
-                                                    <button class="btn btn-sm btn-danger" @onclick="() => CancelCourseClass(courseClass.Id)" title="Hủy lớp">
-                                                        <i class="bi bi-trash me-1"></i> Hủy
+                                                    <button class="btn btn-sm btn-danger" @onclick="() => DeleteCourseClass(courseClass.Id)" title="Xóa vĩnh viễn">
+                                                        <i class="bi bi-trash me-1"></i> Xóa
                                                     </button>
                                                 </div>
                                             </td>
@@ -426,23 +426,37 @@
         }
     }
 
-    private async Task CancelCourseClass(int id)
+
+    private async Task DeleteCourseClass(int id)
     {
-        bool confirmed = await JS.InvokeAsync<bool>("confirm", "Bạn có chắc muốn hủy lớp học này?");
+        // Hiển thị một hộp thoại xác nhận với cảnh báo mạnh mẽ
+        bool confirmed = await JS.InvokeAsync<bool>("confirm", "Bạn có chắc chắn muốn XÓA VĨNH VIỄN lớp học này không? Hành động này không thể hoàn tác.");
+
         if (confirmed)
         {
-            var response = await Http.PutAsync($"api/CourseClasses/{id}/cancel", null);
-            if (response.IsSuccessStatusCode)
+            try
             {
-                await LoadAllData();
+                // Gửi yêu cầu DELETE đến API
+                var response = await Http.DeleteAsync($"api/CourseClasses/{id}");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    await JS.InvokeVoidAsync("alert", "Xóa lớp học thành công!");
+                    await LoadAllData(); // Tải lại dữ liệu sau khi xóa
+                }
+                else
+                {
+                    // Hiển thị lỗi trả về từ API (ví dụ: "Không thể xóa vì đã có học viên...")
+                    var error = await response.Content.ReadAsStringAsync();
+                    await JS.InvokeVoidAsync("alert", $"Xóa thất bại: {error}");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                await JS.InvokeVoidAsync("alert", "Hủy lớp thất bại.");
+                await JS.InvokeVoidAsync("alert", $"Đã xảy ra lỗi: {ex.Message}");
             }
         }
     }
-
     private async Task GenerateClassSchedules(int classId)
     {
         await JS.InvokeVoidAsync("alert", $"Chức năng tạo lịch cho lớp ID: {classId} chưa được triển khai.");

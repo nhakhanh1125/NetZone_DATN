@@ -27,7 +27,7 @@ public class CoursesController : ControllerBase
             .Include(c => c.Category)
             .Include(c => c.CourseReviews)
             .AsQueryable();
-
+        query = query.Where(c => c.isActive);
         // Lọc theo danh mục
         if (q.CategoryId.HasValue)
             query = query.Where(c => c.CategoryId == q.CategoryId);
@@ -108,7 +108,7 @@ public class CoursesController : ControllerBase
     public async Task<ActionResult<CourseDto>> GetById(int id)
     {
         var c = await _db.Courses
-            .Where(x => x.Id == id && x.isActive)
+            .Where(x => x.Id == id )
             .Select(c => new CourseDto
             {
                 Id = c.Id,
@@ -185,23 +185,32 @@ public class CoursesController : ControllerBase
 
         return Ok();
     }
+    // Trong file Controllers/CoursesController.cs
 
-    [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteCourse(int id)
     {
         var course = await _db.Courses.FindAsync(id);
-        if (course == null) return NotFound();
+        if (course == null)
+        {
+            return NotFound();
+        }
 
-        bool hasClasses = await _db.CourseClasses.AnyAsync(cc => cc.CourseId == id);
+        // KIỂM TRA ĐIỀU KIỆN: Chỉ xóa nếu khóa học chưa có lớp nào
+        var hasClasses = await _db.CourseClasses.AnyAsync(c => c.CourseId == id);
         if (hasClasses)
-            return BadRequest(new { message = "Không thể xóa: đã có lớp liên quan." });
+        {
+            // Trả về lỗi nếu đã có lớp học
+            return BadRequest("Không thể xóa khóa học này vì đã có lớp học được tạo. Vui lòng xóa các lớp học liên quan trước.");
+        }
 
-        course.isActive = false;
-        _db.Courses.Update(course);
+        // Nếu không có lớp, tiến hành xóa
+        _db.Courses.Remove(course);
         await _db.SaveChangesAsync();
 
-        return Ok();
-    }    // POST: api/courses/upload-image
+        return NoContent(); // Thành công
+    }
+    // POST: api/courses/upload-image
          // POST: api/courses/upload-image
     [HttpPost("upload-image")]
     [RequestSizeLimit(10_000_000)]
@@ -262,12 +271,14 @@ public class CoursesController : ControllerBase
         return Ok(courses);
     }
 
-    // GET: api/courses/public/{id}
+
+
+    // GET: api/courses/public/{id:int}
     [HttpGet("public/{id:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<CourseDetailsDto>> GetPublicCourseDetails(int id)
     {
-        // Lấy userId nếu đã đăng nhập (dùng để kiểm tra đã đăng ký lớp nào chưa)
+        // Lấy userId nếu đã đăng nhập
         var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
         Guid.TryParse(userIdString, out var userId);
 
@@ -278,7 +289,7 @@ public class CoursesController : ControllerBase
                 .ThenInclude(cc => cc.Coach)
             .Include(c => c.Classes!)
                 .ThenInclude(cc => cc.Registrations)
-            .Include(c => c.CourseReviews)    // Để tính AverageRating
+            .Include(c => c.CourseReviews)
             .Select(c => new CourseDetailsDto
             {
                 Id = c.Id,
@@ -292,11 +303,13 @@ public class CoursesController : ControllerBase
                     ? Math.Round(c.CourseReviews.Average(r => r.Rating), 1)
                     : 0.0,
                 Classes = c.Classes!
-                    // === THAY ĐỔI Ở ĐÂY ===
-                    // Lọc các lớp thỏa mãn điều kiện:
-                    // 1. SessionsPerWeek > 0 (Có buổi học mỗi tuần)
-                    // 2. TimeSlot không rỗng (Đã có lịch học cụ thể)
-                    .Where(cc => cc.SessionsPerWeek > 0 && !string.IsNullOrEmpty(cc.TimeSlot))
+               // === THAY ĐỔI Ở ĐÂY ===
+               // Lọc các lớp thỏa mãn điều kiện:
+               // 1. SessionsPerWeek > 0 (Có buổi học mỗi tuần)
+               // 2. TimeSlot không rỗng (Đã có lịch học cụ thể)
+               .Where(cc => cc.SessionsPerWeek > 0
+                             && !string.IsNullOrEmpty(cc.TimeSlot)
+                             && cc.Status != "Cancelled")
                     .Select(cc => new PublicCourseClassDto
                     {
                         Id = cc.Id,
@@ -308,12 +321,16 @@ public class CoursesController : ControllerBase
                         SessionsPerWeek = cc.SessionsPerWeek,
                         TimeSlot = cc.TimeSlot,
                         Capacity = cc.Capacity,
-                        RegisteredCount = cc.Registrations!.Count()
+                        RegisteredCount = cc.Registrations!.Count(r => r.Status == "Paid" || r.Status == "Pending")
                     })
                     .OrderBy(cc => cc.RegistrationStart)
                     .ToList(),
+
+                //LOGIC KIỂM TRA
                 IsRegisteredByCurrentUser = (userId != Guid.Empty)
-                    && c.Classes.Any(cl => cl.Registrations.Any(r => r.StudentId == userId))
+                    && c.Classes.Any(cl => cl.Registrations.Any(r =>
+                        r.StudentId == userId &&
+                        (r.Status == "Pending" || r.Status == "Paid" || r.Status == "Approved")))
             })
             .FirstOrDefaultAsync();
 
@@ -438,4 +455,6 @@ public class CoursesController : ControllerBase
 
         return Ok(reviews);
     }
+    
 }
+    

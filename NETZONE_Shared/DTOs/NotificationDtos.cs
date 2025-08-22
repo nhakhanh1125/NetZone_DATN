@@ -12,6 +12,7 @@ namespace NETZONE_Shared.DTOs
         public string Message { get; set; }
 
         public string? TargetRole { get; set; }
+        public string? TargetUserEmail { get; set; } 
     }
 
     public class UserNotificationDto

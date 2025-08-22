@@ -143,68 +143,67 @@
                     </div>
                 </div>
             }
-
             @if (showForm)
             {
-                <div class="card mt-4 form-add-user shadow-sm">
-                    <div class="card-header">
-                        <h5><i class="fas fa-user-plus me-2"></i>Thêm người dùng mới</h5>
-                    </div>
-                    <div class="card-body">
-                        <EditForm Model="editingUser" OnValidSubmit="SaveUser">
-                            <DataAnnotationsValidator />
-                            <div class="validation-summary-container">
-                                <ValidationSummary />
-                            </div>
+                <div class="modal-backdrop">
+                    <div class="modal-content card shadow-lg">
+                        <div class="card-header">
+                            <h5><i class="fas fa-user-plus me-2"></i>Thêm người dùng mới</h5>
+                            <button type="button" class="btn-close" @onclick="CancelAdd"></button>
+                        </div>
+                        <div class="card-body">
+                            <EditForm Model="editingUser" OnValidSubmit="SaveUser">
+                                <DataAnnotationsValidator />
+                                <div class="validation-summary-container">
+                                    <ValidationSummary />
+                                </div>
 
-                            <div class="form-group">
-                                <label for="fullName" class="form-label"><i class="fas fa-user me-2 icon-label"></i>Họ tên:</label>
-                                <InputText id="fullName" class="form-control" @bind-Value="editingUser.FullName" />
-                            </div>
-                            <div class="form-group">
-                                <label for="email" class="form-label"><i class="fas fa-envelope me-2 icon-label"></i>Email:</label>
-                                <InputText id="email" class="form-control" @bind-Value="editingUser.Email" />
-                            </div>
-                            <div class="form-group">
-                                <label for="password" class="form-label"><i class="fas fa-key me-2 icon-label"></i>Mật khẩu:</label>
-                                <InputText id="password" class="form-control" @bind-Value="editingUser.Password" type="password" />
-                            </div>
-                            <div class="form-group">
-                                <label for="gender" class="form-label"><i class="fas fa-venus-mars me-2 icon-label"></i>Giới tính:</label>
-                                <select id="gender" class="form-select" @bind="editingUser.Gender">
-                                    <option value="">-- Chọn giới tính --</option>
-                                    <option value="Nam">Nam</option>
-                                    <option value="Nữ">Nữ</option>
-                                    <option value="Khác">Khác</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="phoneNumber" class="form-label"><i class="fas fa-phone me-2 icon-label"></i>Số điện thoại:</label>
-                                <InputText id="phoneNumber" class="form-control" @bind-Value="editingUser.PhoneNumber" />
-                            </div>
-                            <div class="form-group">
-                                <label for="address" class="form-label"><i class="fas fa-map-marker-alt me-2 icon-label"></i>Địa chỉ:</label>
-                                <InputText id="address" class="form-control" @bind-Value="editingUser.Address" />
-                            </div>
-                            <div class="form-group">
-                                <label for="dateOfBirth" class="form-label"><i class="fas fa-calendar-alt me-2 icon-label"></i>Ngày sinh:</label>
-                                <InputDate id="dateOfBirth" class="form-control" @bind-Value="editingUser.DateOfBirth" />
-                            </div>
-                            <div class="form-group">
-                                <label for="roleName" class="form-label"><i class="fas fa-user-tag me-2 icon-label"></i>Vai trò:</label>
-                                <select id="roleName" class="form-select" @bind="editingUser.RoleName">
-                                    <option value="Admin">Quản trị viên</option>
-                                    <option value="Coach">Huấn luyện viên</option>
-                                    <option value="Student">Học viên</option>
-                                    <option value="Employee">Nhân viên</option>
-                                </select>
-                            </div>
+                                <div class="form-group">
+                                    <label for="fullName" class="form-label"><i class="fas fa-user me-2 icon-label"></i>Họ tên:</label>
+                                    <InputText id="fullName" class="form-control" @bind-Value="editingUser.FullName" />
+                                </div>
+                                <div class="form-group">
+                                    <label for="email" class="form-label"><i class="fas fa-envelope me-2 icon-label"></i>Email:</label>
+                                    <InputText id="email" class="form-control" @bind-Value="editingUser.Email" />
+                                </div>
+                                <div class="form-group">
+                                    <label for="password" class="form-label"><i class="fas fa-key me-2 icon-label"></i>Mật khẩu:</label>
+                                    <InputText id="password" class="form-control" @bind-Value="editingUser.Password" type="password" />
+                                </div>
+                                <div class="form-group">
+                                    <label for="phoneNumber" class="form-label"><i class="fas fa-phone me-2 icon-label"></i>Số điện thoại:</label>
+                                    <InputText id="phoneNumber" class="form-control" @bind-Value="editingUser.PhoneNumber" />
+                                </div>
+                                <div class="form-group">
+                                    <label for="gender" class="form-label"><i class="fas fa-venus-mars me-2 icon-label"></i>Giới tính:</label>
+                                    <select id="gender" class="form-select" @bind="editingUser.Gender">
+                                        <option value="">-- Chọn giới tính --</option>
+                                        <option value="Nam">Nam</option>
+                                        <option value="Nữ">Nữ</option>
+                                        <option value="Khác">Khác</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="dateOfBirth" class="form-label"><i class="fas fa-calendar-alt me-2 icon-label"></i>Ngày sinh:</label>
+                                    <InputDate id="dateOfBirth" class="form-control" @bind-Value="editingUser.DateOfBirth" />
+                                </div>
+                                <div class="form-group">
+                                    <label for="roleName" class="form-label"><i class="fas fa-user-tag me-2 icon-label"></i>Vai trò:</label>
+                                    <select id="roleName" class="form-select" @bind="editingUser.RoleName">
+                                        <option value="" disabled selected>-- Vui lòng chọn vai trò --</option>
+                                        <option value="Admin">Quản trị viên</option>
+                                        <option value="Coach">Huấn luyện viên</option>
+                                        <option value="Student">Học viên</option>
+                                        <option value="Employee">Nhân viên</option>
+                                    </select>
+                                </div>
 
-                            <div class="btn-group-actions mt-4">
-                                <button class="btn btn-primary" type="submit"><i class="fas fa-save me-1"></i>Lưu</button>
-                                <button class="btn btn-secondary ms-2" type="button" @onclick="CancelAdd"><i class="fas fa-times me-1"></i>Hủy</button>
-                            </div>
-                        </EditForm>
+                                <div class="btn-group-actions mt-4">
+                                    <button class="btn btn-primary" type="submit"><i class="fas fa-save me-1"></i>Lưu</button>
+                                    <button class="btn btn-secondary ms-2" type="button" @onclick="CancelAdd"><i class="fas fa-times me-1"></i>Hủy</button>
+                                </div>
+                            </EditForm>
+                        </div>
                     </div>
                 </div>
             }
@@ -351,16 +350,59 @@
         public string? FullName { get; set; }
         public string? Email { get; set; }
         public string? Password { get; set; }
+        public string? PhoneNumber { get; set; }
+        public string? Gender { get; set; }
+        public DateTime? DateOfBirth { get; set; }
+
+ 
         public string? RoleName { get; set; }
         public bool IsActive { get; set; }
         public string? AvatarUrl { get; set; }
-        public string? Gender { get; set; }
-        public string? PhoneNumber { get; set; }
-        public string? Address { get; set; }
-        public DateTime? DateOfBirth { get; set; }
     }
 }
 <style>
+    /* --- CSS cho Modal --- */
+
+    /* Lớp phủ nền */
+    .modal-backdrop {
+        position: fixed; /* Hiển thị trên cùng của trang */
+        top: 0;
+        left: 0;
+        width: 100vw; /* Chiếm toàn bộ chiều rộng */
+        height: 100vh; /* Chiếm toàn bộ chiều cao */
+        background-color: rgba(0, 0, 0, 0.5); /* Màu đen mờ */
+        z-index: 1050; /* Đảm bảo lớp phủ nằm trên các phần tử khác */
+        display: flex;
+        justify-content: center; /* Căn giữa theo chiều ngang */
+        align-items: center; /* Căn giữa theo chiều dọc */
+    }
+
+    /* Nội dung của Modal */
+    .modal-content {
+        width: 100%;
+        max-width: 500px; /* Chiều rộng tối đa của form */
+        max-height: 90vh; /* Chiều cao tối đa, tránh tràn màn hình */
+        overflow-y: auto; /* Thêm thanh cuộn nếu nội dung quá dài */
+        background-color: #fff;
+        border-radius: 12px;
+        z-index: 1051; /* Nằm trên lớp phủ */
+        animation: fadeIn 0.3s ease-in-out; /* Hiệu ứng xuất hiện */
+    }
+
+        /* Tùy chỉnh Header của Modal */
+        .modal-content .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            /* Xóa bỏ margin không cần thiết của thẻ h5 */
+            .modal-content .card-header h5 {
+                margin-bottom: 0;
+            }
+
+  
+    }
      .user-management-container {
          display: flex;
          flex-direction: column;

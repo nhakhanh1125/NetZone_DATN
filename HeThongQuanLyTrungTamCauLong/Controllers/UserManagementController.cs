@@ -141,57 +141,36 @@ namespace NETZONE_BackEnd.API.Controllers
             if (await _userManager.FindByEmailAsync(dto.Email) != null)
                 return BadRequest("Email đã tồn tại.");
 
-            // Kiểm tra xem tên vai trò có hợp lệ không
-            if (string.IsNullOrEmpty(dto.RoleName))
-                return BadRequest("Tên vai trò không được để trống.");
-
-            if (!await _roleManager.RoleExistsAsync(dto.RoleName))
-                return BadRequest($"Vai trò '{dto.RoleName}' không tồn tại.");
+            if (string.IsNullOrEmpty(dto.RoleName) || !await _roleManager.RoleExistsAsync(dto.RoleName))
+                return BadRequest($"Vai trò '{dto.RoleName}' không hợp lệ.");
 
             var user = new ApplicationUser
             {
-                Id = Guid.NewGuid(), // Tạo ID mới cho user
+                Id = Guid.NewGuid(),
                 FullName = dto.FullName,
                 Email = dto.Email,
-                UserName = dto.Email, // UserName thường được đặt giống Email cho dễ quản lý
-                NormalizedEmail = dto.Email.ToUpper(),
-                NormalizedUserName = dto.Email.ToUpper(),
+                UserName = dto.Email,
                 PhoneNumber = dto.PhoneNumber,
                 Gender = dto.Gender,
-                Address = dto.Address,
-                City = dto.City,
-                Country = dto.Country,
                 DateOfBirth = dto.DateOfBirth,
-                IsActive = true, // Mặc định là active khi thêm mới
-                IsApproved = false, // Mặc định chưa được duyệt khi thêm mới
+                IsActive = true, // Mặc định là active
                 CreatedAt = DateTime.UtcNow
+                // Bỏ qua các trường như Address, City, Country...
             };
 
-            // Tạo user với password
             var result = await _userManager.CreateAsync(user, dto.Password);
 
             if (!result.Succeeded)
                 return BadRequest(result.Errors);
 
-            // Gán vai trò
             await _userManager.AddToRoleAsync(user, dto.RoleName);
 
-            // Trả về DTO với các thông tin đã cập nhật
-            return CreatedAtAction(nameof(GetUserById), new { id = user.Id }, new UserDto
+            // Trả về thông tin cơ bản sau khi tạo thành công
+            return CreatedAtAction(nameof(GetUserById), new { id = user.Id }, new
             {
-                Id = user.Id,
-                FullName = user.FullName ?? string.Empty,
-                Email = user.Email ?? string.Empty,
-                PhoneNumber = user.PhoneNumber,
-                Gender = user.Gender,
-                Address = user.Address,
-                City = user.City,
-                Country = user.Country,
-                DateOfBirth = user.DateOfBirth,
-                RoleName = dto.RoleName,
-                IsActive = user.IsActive,
-                IsApproved = user.IsApproved,
-                ApprovedAt = user.ApprovedAt
+                user.Id,
+                user.FullName,
+                user.Email
             });
         }
 

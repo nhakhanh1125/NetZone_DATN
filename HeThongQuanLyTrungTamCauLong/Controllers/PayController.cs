@@ -63,15 +63,24 @@ public class PayController : ControllerBase
         try
         {
             var items = new List<ItemData> { new ItemData(booking.Court.Name, 1, (int)booking.Price) };
-            // Sử dụng Unix timestamp làm orderCode
             int orderCode = (int)DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var returnUrlWithType = $"{_returnUrl}?type=booking";
 
-            var paymentData = new PaymentData(orderCode, (int)booking.Price, $"TT don #{booking.Id}", items, _returnUrl, _returnUrl);
+            // TÍNH TOÁN THỜI GIAN HẾT HẠN (NOW + 5 PHÚT)
+            int expiredAt = (int)DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeSeconds();
+
+
+            var paymentData = new PaymentData(orderCode, (int)booking.Price, $"TT don #{booking.Id}", items, returnUrlWithType, returnUrlWithType)
+            {
+                // GÁN THỜI GIAN HẾT HẠN
+                expiredAt = expiredAt
+            };
 
             CreatePaymentResult paymentResult = await _payOS.createPaymentLink(paymentData);
 
             booking.PayosPaymentLink = paymentResult.checkoutUrl;
-          
+            booking.PayosOrderCode = orderCode;
+
             await _context.SaveChangesAsync();
 
             var response = new CreatePaymentLinkResponseDto
@@ -131,23 +140,30 @@ public class PayController : ControllerBase
             var rawDescription = $"TT dang ky khoa hoc {registration.CourseClass.Course.Name}";
             var description = rawDescription.Length > 25 ? rawDescription.Substring(0, 25) : rawDescription;
 
-            // Log dữ liệu đầu vào
             _logger.LogInformation("Tạo link thanh toán: orderCode={OrderCode}, description={Description}, price={Price}", orderCode, description, coursePrice);
+
+            var returnUrlWithType = $"{_returnUrl}?type=course";
+
+            // TÍNH TOÁN THỜI GIAN HẾT HẠN (NOW + 5 PHÚT)
+            int expiredAt = (int)DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeSeconds();
 
             var paymentData = new PaymentData(
                 orderCode,
                 (int)coursePrice,
                 description,
                 items,
-                _returnUrl,
-                _returnUrl);
+                returnUrlWithType,
+                returnUrlWithType)
+            {
+                // GÁN THỜI GIAN HẾT HẠN
+                expiredAt = expiredAt
+            };
 
             CreatePaymentResult paymentResult = await _payOS.createPaymentLink(paymentData);
 
             registration.PayosPaymentLink = paymentResult.checkoutUrl;
             registration.PayosOrderCode = paymentResult.orderCode.ToString();
 
-            // Thêm lịch sử giao dịch
             var transaction = new TransactionHistory
             {
                 UserId = registration.StudentId,
@@ -175,34 +191,47 @@ public class PayController : ControllerBase
         }
     }
 
-    public class MembershipPaymentRequestDto { public int PackageId { get; set; } }
-
-    [HttpPost("create-membership-payment")]
+    [HttpPost("cancel-booking")]
     [Authorize]
-    public async Task<ActionResult<CreatePaymentResult>> CreateMembershipPayment([FromBody] MembershipPaymentRequestDto request)
+    public async Task<IActionResult> CancelPaymentByUser([FromBody] CancelBookingRequestDto request)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var user = await _userManager.FindByIdAsync(userId);
-        var package = await _context.MembershipPackages.FindAsync(request.PackageId);
-        if (package == null) return NotFound("Gói membership không tồn tại.");
+        if (userId == null) return Unauthorized();
 
-        int orderCode = (int)DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        // Bước 1: Thử tìm đơn Đặt Sân (CourtBooking)
+        var booking = await _context.CourtBookings
+            .FirstOrDefaultAsync(b => b.PayosOrderCode == request.OrderCode && b.UserId.ToString() == userId);
 
-        try
+        if (booking != null)
         {
-            var items = new List<ItemData> { new ItemData(package.Name, 1, (int)package.Price) };
-            var paymentData = new PaymentData(orderCode, (int)package.Price, $"Mua goi {package.Name}", items, _returnUrl, _returnUrl);
-            CreatePaymentResult paymentResult = await _payOS.createPaymentLink(paymentData);
+            if (booking.Status == BookingStatus.Pending)
+            {
+                booking.Status = BookingStatus.Cancelled;
+                booking.PayosOrderStatus = "CANCELLED_BY_USER";
+                await _context.SaveChangesAsync();
+                _logger.LogInformation("CourtBooking Id {BookingId} was cancelled by user via ReturnUrl.", booking.Id);
+            }
+            return Ok(new { message = "Court booking cancelled successfully." });
+        }
 
-            return Ok(paymentResult);
-        }
-        catch (Exception ex)
+        // Bước 2: Nếu không thấy, thử tìm đơn Đăng Ký Khóa Học (CourseRegistration)
+        var registration = await _context.CourseRegistrations
+            .FirstOrDefaultAsync(r => r.PayosOrderCode == request.OrderCode.ToString() && r.StudentId.ToString() == userId);
+
+        if (registration != null)
         {
-            _logger.LogError(ex, "Lỗi khi tạo link thanh toán cho membership.");
-            return StatusCode(500, ex.Message);
+            if (registration.Status == "Pending")
+            {
+                registration.Status = "Cancelled";
+                await _context.SaveChangesAsync();
+                _logger.LogInformation("CourseRegistration Id {RegistrationId} was cancelled by user via ReturnUrl.", registration.Id);
+            }
+            return Ok(new { message = "Course registration cancelled successfully." });
         }
+
+        _logger.LogWarning("Cancel request for OrderCode {OrderCode} processed but no matching pending order found for user.", request.OrderCode);
+        return Ok(new { message = "Request processed." });
     }
-
 
     [HttpPost("webhook")]
     [AllowAnonymous]
@@ -211,93 +240,53 @@ public class PayController : ControllerBase
         try
         {
             WebhookData webhookData = _payOS.verifyPaymentWebhookData(webhookBody);
+            _logger.LogInformation("Webhook received: OrderCode = {OrderCode}, Code = {Code}", webhookData.orderCode, webhookData.code);
 
-            if (webhookData.code == "00") // Thanh toán thành công
+            var booking = await _context.CourtBookings
+                .FirstOrDefaultAsync(b => b.PayosOrderCode == webhookData.orderCode);
+
+            if (booking != null)
             {
-                var registration = await _context.CourseRegistrations.FindAsync((int)webhookData.orderCode);
-                if (registration != null && registration.Status == "Pending")
+                if (webhookData.code == "00" && booking.Status == BookingStatus.Pending) // Thanh toán thành công
                 {
-                    registration.Status = "Paid";
-                    registration.PaymentAmount = webhookData.amount;
-                    registration.PaymentDate = DateTime.UtcNow;
+                    booking.Status = BookingStatus.Confirmed;
+                    booking.PayosOrderStatus = "PAID";
+                    booking.PayosPaidAt = DateTime.UtcNow;
+                    _logger.LogInformation("CourtBooking Id {BookingId} updated to Confirmed.", booking.Id);
+                }
+                else if (webhookData.code != "00" && booking.Status == BookingStatus.Pending) // Thanh toán Thất bại/Hủy/Hết hạn
+                {
+                    booking.Status = BookingStatus.Cancelled;
+                    booking.PayosOrderStatus = "CANCELLED";
+                    _logger.LogInformation("CourtBooking Id {BookingId} updated to Cancelled.", booking.Id);
+                }
+            }
+            else
+            {
+                var registration = await _context.CourseRegistrations
+                    .FirstOrDefaultAsync(r => r.PayosOrderCode == webhookData.orderCode.ToString());
 
-                    var transaction = new TransactionHistory
+                if (registration != null)
+                {
+                    if (webhookData.code == "00" && registration.Status == "Pending") // Thành công
                     {
-                        UserId = registration.StudentId,
-                        TransactionDate = DateTime.UtcNow,
-                        Amount = webhookData.amount,
-                        Type = "CourseRegistrationOnline",
-                        Description = $"Thanh toán học phí online PayOS cho lớp #{registration.CourseClassId}",
-                        PaymentMethod = "PayOS",
-                        CourseRegistrationId = registration.Id
-                    };
-                    _context.TransactionHistories.Add(transaction);
+                        registration.Status = "Paid";
+                        registration.PaymentAmount = webhookData.amount;
+                        registration.PaymentDate = DateTime.UtcNow;
+                        _logger.LogInformation("CourseRegistration Id {RegistrationId} updated to Paid.", registration.Id);
+                    }
+                    else if (webhookData.code != "00" && registration.Status == "Pending") // Thất bại/Hủy/Hết hạn
+                    {
+                        registration.Status = "Cancelled";
+                        _logger.LogInformation("CourseRegistration Id {RegistrationId} updated to Cancelled.", registration.Id);
+                    }
                 }
                 else
                 {
-                    var booking = await _context.CourtBookings.FindAsync((int)webhookData.orderCode);
-                    if (booking != null && booking.Status == BookingStatus.Pending)
-                    {
-                        booking.Status = BookingStatus.Confirmed;
-                        booking.PayosOrderStatus = "PAID";
-                        booking.PayosPaidAt = DateTime.UtcNow;
-
-                        var existingTransaction = await _context.TransactionHistories
-                            .FirstOrDefaultAsync(t => t.CourtBookingId == booking.Id);
-
-                        if (existingTransaction != null)
-                        {
-                            existingTransaction.Type = "CourtBookingOnline";
-                            existingTransaction.Description = $"Thanh toán online PayOS cho booking #{booking.Id}";
-                            existingTransaction.PaymentMethod = "PayOS";
-                            existingTransaction.TransactionDate = DateTime.UtcNow;
-                        }
-                    }
+                    _logger.LogWarning("Webhook received for unknown OrderCode: {OrderCode}", webhookData.orderCode);
                 }
             }
-            else if (webhookData.code == "H0") // Thêm khối này để xử lý đơn hàng bị HỦY hoặc HẾT HẠN
-            {
-                var registration = await _context.CourseRegistrations.FindAsync((int)webhookData.orderCode);
-                if (registration != null && registration.Status == "Pending")
-                {
-                    registration.Status = "Cancelled";
-                    registration.PaymentAmount = webhookData.amount;
-                    registration.PaymentDate = DateTime.UtcNow;
 
-                    var transaction = new TransactionHistory
-                    {
-                        UserId = registration.StudentId,
-                        TransactionDate = DateTime.UtcNow,
-                        Amount = 0,
-                        Type = "CourseRegistrationCancelled",
-                        Description = $"Đơn hàng đăng ký khóa học #{registration.CourseClassId} bị hủy",
-                        PaymentMethod = "PayOS",
-                        CourseRegistrationId = registration.Id
-                    };
-                    _context.TransactionHistories.Add(transaction);
-                }
-                else
-                {
-                    var booking = await _context.CourtBookings.FindAsync((int)webhookData.orderCode);
-                    if (booking != null && booking.Status == BookingStatus.Pending)
-                    {
-                        booking.Status = BookingStatus.Cancelled;
-                        booking.PayosOrderStatus = "CANCELLED";
-                        booking.PayosPaidAt = DateTime.UtcNow;
-
-                        var existingTransaction = await _context.TransactionHistories
-                            .FirstOrDefaultAsync(t => t.CourtBookingId == booking.Id);
-
-                        if (existingTransaction != null)
-                        {
-                            existingTransaction.Type = "CourtBookingCancelled";
-                            existingTransaction.Description = $"Thanh toán online PayOS cho booking #{booking.Id} bị hủy";
-                            existingTransaction.PaymentMethod = "PayOS";
-                            existingTransaction.TransactionDate = DateTime.UtcNow;
-                        }
-                    }
-                }
-            }
             await _context.SaveChangesAsync();
             return Ok();
         }
@@ -307,9 +296,8 @@ public class PayController : ControllerBase
             return BadRequest();
         }
     }
-}
-
-public class CoursePaymentRequestDto
-{
-    public int RegistrationId { get; set; }
+    public class CoursePaymentRequestDto
+    {
+        public int RegistrationId { get; set; }
+    }
 }

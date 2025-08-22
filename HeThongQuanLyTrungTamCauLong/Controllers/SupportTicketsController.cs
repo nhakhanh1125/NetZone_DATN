@@ -23,7 +23,6 @@ public class SupportTicketsController : ControllerBase
 
     private Guid GetCurrentUserId()
     {
-        // Lấy Id của người dùng đang đăng nhập từ token
         return Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     }
 
@@ -76,9 +75,9 @@ public class SupportTicketsController : ControllerBase
     {
         var userId = GetCurrentUserId();
         var ticket = await _context.SupportTickets
-            .Include(t => t.User) // Lấy thông tin người gửi
+            .Include(t => t.User)
             .Include(t => t.Responses!)
-                .ThenInclude(r => r.Responder) // Lấy thông tin người phản hồi
+                .ThenInclude(r => r.Responder)
             .Where(t => t.Id == id)
             .Select(t => new SupportTicketDetailsDto
             {
@@ -100,10 +99,10 @@ public class SupportTicketsController : ControllerBase
 
         if (ticket == null) return NotFound();
 
-        // Kiểm tra xem user có quyền xem ticket này không (chỉ user tạo hoặc admin mới được xem)
-        var ticketOwner = await _context.SupportTickets.Where(t => t.Id == id).Select(t => t.UserId).FirstOrDefaultAsync();
-        var isAdmin = User.IsInRole("Admin");
-        if (ticketOwner != userId && !isAdmin)
+        // ✅ THAY ĐỔI 1: Cho phép cả Admin và Employee xem ticket
+        var ticketOwnerId = await _context.SupportTickets.Where(t => t.Id == id).Select(t => t.UserId).FirstOrDefaultAsync();
+        var isStaff = User.IsInRole("Admin") || User.IsInRole("Employee");
+        if (ticketOwnerId != userId && !isStaff)
         {
             return Forbid();
         }
@@ -111,33 +110,30 @@ public class SupportTicketsController : ControllerBase
         return Ok(ticket);
     }
 
-    // === CÁC API DÀNH CHO ADMIN ===
+    // === CÁC API DÀNH CHO ADMIN VÀ NHÂN VIÊN ===
 
-    // GET: api/supporttickets/admin - Admin xem tất cả ticket, có lọc và tìm kiếm
+    // GET: api/supporttickets/admin - Admin và Employee xem tất cả ticket
     [HttpGet("admin")]
-    [Authorize(Roles = "Admin")] // Chỉ Admin mới được dùng API này
+    [Authorize(Roles = "Admin,Employee")]
     public async Task<ActionResult<IEnumerable<SupportTicketListDto>>> GetAllTickets([FromQuery] string? status, [FromQuery] string? sortBy, [FromQuery] string? searchTerm)
     {
         var query = _context.SupportTickets.AsQueryable();
 
-        // Lọc theo trạng thái
         if (!string.IsNullOrEmpty(status) && status != "Tất cả")
         {
             query = query.Where(t => t.Status == status);
         }
 
-        // Tìm kiếm
         if (!string.IsNullOrEmpty(searchTerm))
         {
             query = query.Where(t => t.Subject.Contains(searchTerm) || t.Description.Contains(searchTerm));
         }
 
-        // Sắp xếp
         if (sortBy == "cũ nhất")
         {
             query = query.OrderBy(t => t.CreatedAt);
         }
-        else // Mặc định là mới nhất
+        else
         {
             query = query.OrderByDescending(t => t.CreatedAt);
         }
@@ -156,44 +152,93 @@ public class SupportTicketsController : ControllerBase
         return Ok(tickets);
     }
 
-    // POST: api/supporttickets/{ticketId}/responses - Admin gửi phản hồi
+    // POST: api/supporttickets/{ticketId}/responses - Admin và Employee gửi phản hồi
     [HttpPost("{ticketId}/responses")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Employee")]
     public async Task<ActionResult<SupportResponseDto>> PostResponse(int ticketId, SupportResponseCreateDto createDto)
     {
         var ticket = await _context.SupportTickets.FindAsync(ticketId);
         if (ticket == null) return NotFound("Không tìm thấy yêu cầu hỗ trợ.");
 
-        var adminId = GetCurrentUserId();
-        var admin = await _userManager.FindByIdAsync(adminId.ToString());
+        var staffId = GetCurrentUserId();
+        var staffMember = await _userManager.FindByIdAsync(staffId.ToString());
 
         var response = new SupportResponse
         {
             TicketId = ticketId,
             Message = createDto.Message,
-            ResponderId = adminId,
+            ResponderId = staffId,
             RespondedAt = DateTime.UtcNow
         };
 
-        // Cập nhật trạng thái của ticket
         ticket.Status = "Đã trả lời";
 
         _context.SupportResponses.Add(response);
         await _context.SaveChangesAsync();
-
-
 
         var responseDto = new SupportResponseDto
         {
             Id = response.Id,
             Message = response.Message,
             RespondedAt = response.RespondedAt,
-            ResponderName = admin?.FullName
+            ResponderName = staffMember?.FullName
         };
         return Ok(responseDto);
     }
 
-    // === API CHO TRANG THÔNG BÁO HỢP NHẤT CỦA USER ===
+    // POST: api/supporttickets/{ticketId}/reply - User, Admin, và Employee có thể trả lời
+    [HttpPost("{ticketId}/reply")]
+    [Authorize]
+    public async Task<IActionResult> AddReply(int ticketId, [FromBody] SupportResponseCreateDto dto)
+    {
+        var userId = GetCurrentUserId();
+        var ticket = await _context.SupportTickets.FindAsync(ticketId);
+        if (ticket == null)
+        {
+            return NotFound("Không tìm thấy yêu cầu hỗ trợ.");
+        }
+
+        // ✅ THAY ĐỔI 4: Cho phép cả Admin và Employee trả lời
+        var isStaff = User.IsInRole("Admin") || User.IsInRole("Employee");
+        if (ticket.UserId != userId && !isStaff)
+        {
+            return Forbid("Bạn không có quyền trả lời yêu cầu hỗ trợ này.");
+        }
+
+        var response = new SupportResponse
+        {
+            TicketId = ticketId,
+            Message = dto.Message,
+            ResponderId = userId,
+            RespondedAt = DateTime.UtcNow
+        };
+
+        // Cập nhật trạng thái ticket tùy theo người trả lời
+        if (isStaff)
+        {
+            ticket.Status = "Đã trả lời";
+        }
+        else // Người dùng trả lời
+        {
+            ticket.Status = "Chờ phản hồi"; // Báo cho staff biết người dùng đã phản hồi lại
+        }
+
+        _context.SupportResponses.Add(response);
+        await _context.SaveChangesAsync();
+
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        var responseDto = new SupportResponseDto
+        {
+            Id = response.Id,
+            Message = response.Message,
+            RespondedAt = response.RespondedAt,
+            ResponderName = user?.FullName
+        };
+
+        return Ok(responseDto);
+    }
+
+    // API hợp nhất thông báo cho người dùng (giữ nguyên)
     [HttpGet("mynotifications")]
     public async Task<ActionResult<IEnumerable<UnifiedNotificationDto>>> GetMyUnifiedNotifications()
     {
@@ -236,61 +281,5 @@ public class SupportTicketsController : ControllerBase
         var sortedList = unifiedList.OrderByDescending(n => n.Date).ToList();
 
         return Ok(sortedList);
-    }
-
-    [HttpPost("{ticketId}/reply")]
-    [Authorize] // Yêu cầu người dùng phải đăng nhập
-    public async Task<IActionResult> AddReply(int ticketId, [FromBody] SupportResponseCreateDto dto)
-    {
-        // 1. Lấy ID của người dùng đang gửi phản hồi từ token
-        var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(userIdString, out var userId))
-        {
-            return Unauthorized("Token không hợp lệ.");
-        }
-
-        // 2. Tìm yêu cầu hỗ trợ (ticket)
-        var ticket = await _context.SupportTickets.FindAsync(ticketId);
-        if (ticket == null)
-        {
-            return NotFound("Không tìm thấy yêu cầu hỗ trợ.");
-        }
-
-        // 3. KIỂM TRA QUYỀN: Chỉ chủ nhân của ticket hoặc Admin mới được trả lời
-        var isAdmin = User.IsInRole("Admin") || User.IsInRole("System Administrator");
-        if (ticket.UserId != userId && !isAdmin)
-        {
-            return Forbid("Bạn không có quyền trả lời yêu cầu hỗ trợ này.");
-        }
-
-        // 4. Tạo đối tượng phản hồi mới
-        var response = new SupportResponse
-        {
-            TicketId = ticketId,
-            Message = dto.Message,
-            ResponderId = userId, // Người trả lời là người dùng hiện tại
-            RespondedAt = DateTime.UtcNow
-        };
-
-        // 5. Cập nhật trạng thái của ticket (nếu người trả lời là học viên)
-        if (!isAdmin)
-        {
-            ticket.Status = "Đã trả lời"; // Trạng thái này báo cho Admin biết người dùng đã phản hồi
-        }
-
-        _context.SupportResponses.Add(response);
-        await _context.SaveChangesAsync();
-
-        // 6. Trả về DTO của phản hồi vừa tạo để front-end cập nhật giao diện
-        var user = await _userManager.FindByIdAsync(userId.ToString());
-        var responseDto = new SupportResponseDto
-        {
-            Id = response.Id,
-            Message = response.Message,
-            RespondedAt = response.RespondedAt,
-            ResponderName = user?.FullName
-        };
-
-        return Ok(responseDto);
     }
 }

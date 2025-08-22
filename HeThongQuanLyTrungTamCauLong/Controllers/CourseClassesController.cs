@@ -113,9 +113,7 @@ namespace NETZONE_BackEnd.API.Controllers
                     CoachName = r.CourseClass.Coach != null ? r.CourseClass.Coach.FullName : "Chưa có HLV",
                     CourseId = r.CourseClass.CourseId,
                     // Xác định trạng thái lớp học dựa trên ngày bắt đầu và kết thúc
-                    Status = r.CourseClass.EndDate < today
-                                ? "Completed"
-                                : (r.CourseClass.StartDate > today ? "Upcoming" : "Ongoing")
+                    Status = r.CourseClass.Status
                 })
                 .ToListAsync();
 
@@ -371,6 +369,8 @@ namespace NETZONE_BackEnd.API.Controllers
         }
 
         // DELETE: api/CourseClasses/5
+   
+
         [HttpDelete("{id}")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteCourseClass(int id)
@@ -378,13 +378,30 @@ namespace NETZONE_BackEnd.API.Controllers
             var courseClass = await _context.CourseClasses.FindAsync(id);
             if (courseClass == null)
             {
-                return NotFound("Không tìm thấy lớp học.");
+                return NotFound();
+            }
+
+            // KIỂM TRA QUAN TRỌNG: Kiểm tra xem có học viên nào đã được duyệt hoặc đã thanh toán chưa
+            var hasActiveRegistrations = await _context.CourseRegistrations
+                .AnyAsync(r => r.CourseClassId == id && (r.Status == "Approved" || r.Status == "Paid"));
+
+            if (hasActiveRegistrations)
+            {
+                // Nếu có, trả về lỗi và không cho xóa
+                return BadRequest("Không thể xóa lớp học này vì đã có học viên được duyệt hoặc đã thanh toán. Vui lòng hủy các đơn đăng ký liên quan trước.");
+            }
+
+            // Nếu không có học viên, tiến hành xóa lớp học và các lịch học liên quan
+            var schedules = await _context.ClassSchedules.Where(s => s.CourseClassId == id).ToListAsync();
+            if (schedules.Any())
+            {
+                _context.ClassSchedules.RemoveRange(schedules);
             }
 
             _context.CourseClasses.Remove(courseClass);
             await _context.SaveChangesAsync();
 
-            return NoContent();
+            return NoContent(); // Xóa thành công
         }
 
         [HttpGet("available-for-registration")]

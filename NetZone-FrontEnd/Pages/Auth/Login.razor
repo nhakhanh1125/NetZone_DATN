@@ -109,6 +109,10 @@
                     {
                         Navigation.NavigateTo("/introduce");
                     }
+                    else if (result.Role?.ToLower() == "coach")
+                    {
+                        Navigation.NavigateTo("/coach/Index");
+                    }
                     else
                     {
                 

@@ -6,6 +6,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 @inject INotificationService NotificationService
 @inject IJSRuntime JSRuntime
+@inject HttpClient Http
 
 <PageTitle>Gửi Thông Báo</PageTitle>
 
@@ -13,42 +14,58 @@
     <div class="header">
         <i class="fas fa-bullhorn header-icon"></i>
         <h3 class="header-title">Gửi Thông Báo Mới</h3>
-        <p class="header-subtitle">Soạn thảo và gửi thông báo đến các nhóm người dùng cụ thể trong hệ thống.</p>
+        <p class="header-subtitle">Soạn thảo và gửi thông báo đến các nhóm người dùng hoặc cá nhân cụ thể.</p>
     </div>
 
     <div class="card shadow-sm send-notification-form-container">
         <div class="card-body">
             <EditForm Model="@notificationModel" OnValidSubmit="HandleSendNotification">
                 <DataAnnotationsValidator />
+                <ValidationSummary />
 
-                <div class="validation-summary-container">
-                    <ValidationSummary />
+                @* --- BỘ CHỌN CHẾ ĐỘ GỬI --- *@
+                <div class="mb-4 form-group">
+                    <label class="form-label"><i class="fas fa-bullseye icon-label me-2"></i> Đối tượng nhận:</label>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="sendMode" id="sendToRole" value="role" checked @onchange="@(() => sendMode = "role")" />
+                        <label class="form-check-label" for="sendToRole">Gửi theo vai trò</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="sendMode" id="sendToUser" value="user" @onchange="@(() => sendMode = "user")" />
+                        <label class="form-check-label" for="sendToUser">Gửi cho người dùng cụ thể</label>
+                    </div>
                 </div>
 
-                <div class="mb-3 form-group">
-                    <label for="targetRole" class="form-label">
-                        <i class="fas fa-users icon-label me-2"></i> Gửi đến:
-                    </label>
-                    <InputSelect id="targetRole" class="form-select" @bind-Value="notificationModel.TargetRole">
-                        <option value="All">Tất cả người dùng</option>
-                        <option value="Student">Chỉ Học viên</option>
-                        <option value="Coach">Chỉ Huấn luyện viên</option>
-                        <option value="Employee">Chỉ Nhân viên</option>
-                    </InputSelect>
-                </div>
+                @* --- GỬI THEO VAI TRÒ --- *@
+                @if (sendMode == "role")
+                {
+                    <div class="mb-3 form-group">
+                        <label for="targetRole" class="form-label"><i class="fas fa-users icon-label me-2"></i> Gửi đến:</label>
+                        <InputSelect id="targetRole" class="form-select" @bind-Value="notificationModel.TargetRole">
+                            <option value="All">Tất cả người dùng</option>
+                            <option value="Student">Chỉ Học viên</option>
+                            <option value="Coach">Chỉ Huấn luyện viên</option>
+                            <option value="Employee">Chỉ Nhân viên</option>
+                        </InputSelect>
+                    </div>
+                }
+                @* --- GỬI CHO NGƯỜI DÙNG CỤ THỂ BẰNG EMAIL --- *@
+                else if (sendMode == "user")
+                {
+                    <div class="mb-3 form-group">
+                        <label for="targetUserEmail" class="form-label"><i class="fas fa-at icon-label me-2"></i> Nhập Email người nhận:</label>
+                        <InputText id="targetUserEmail" class="form-control" placeholder="example@email.com" @bind-Value="notificationModel.TargetUserEmail" />
+                    </div>
+                }
 
                 <div class="mb-3 form-group">
-                    <label for="title" class="form-label">
-                        <i class="fas fa-heading icon-label me-2"></i> Tiêu đề:
-                    </label>
+                    <label for="title" class="form-label"><i class="fas fa-heading icon-label me-2"></i> Tiêu đề:</label>
                     <InputText id="title" class="form-control" placeholder="Nhập tiêu đề thông báo" @bind-Value="notificationModel.Title" />
                     <ValidationMessage For="@(() => notificationModel.Title)" />
                 </div>
 
                 <div class="mb-3 form-group">
-                    <label for="message" class="form-label">
-                        <i class="fas fa-edit icon-label me-2"></i> Nội dung:
-                    </label>
+                    <label for="message" class="form-label"><i class="fas fa-edit icon-label me-2"></i> Nội dung:</label>
                     <InputTextArea id="message" class="form-control" placeholder="Soạn nội dung thông báo chi tiết..." @bind-Value="notificationModel.Message" rows="5" />
                     <ValidationMessage For="@(() => notificationModel.Message)" />
                 </div>
@@ -69,54 +86,108 @@
         </div>
     </div>
 </div>
+
+<style>
+    .send-notification-container {
+        max-width: 800px;
+        margin: 2rem auto;
+        padding: 1rem;
+    }
+
+    .header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .header-icon {
+        font-size: 3rem;
+        color: #0d6efd;
+    }
+
+    .header-title {
+        font-weight: 700;
+        margin-top: 0.5rem;
+    }
+
+    .header-subtitle {
+        color: #6c757d;
+    }
+
+    .send-notification-form-container {
+        border: none;
+        border-radius: 0.75rem;
+    }
+
+    .card-body {
+        padding: 2rem;
+    }
+
+    .form-label {
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    .icon-label {
+        color: #0d6efd;
+    }
+
+    .send-button {
+        width: 100%;
+        padding: 0.75rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+    .validation-summary-container ul {
+        padding-left: 1.2rem;
+    }
+</style>
+
 @code {
-
     private NotificationCreateDto notificationModel = new() { TargetRole = "All" };
-
     private bool isSending = false;
-
-
+    private string sendMode = "role"; // "role" or "user"
 
     private async Task HandleSendNotification()
-
     {
-
         isSending = true;
 
-
+        // Dọn dẹp model trước khi gửi dựa trên chế độ đã chọn
+        if (sendMode == "role")
+        {
+            notificationModel.TargetUserEmail = null;
+        }
+        else // sendMode == "user"
+        {
+            notificationModel.TargetRole = null;
+            if (string.IsNullOrWhiteSpace(notificationModel.TargetUserEmail))
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Vui lòng nhập email của người dùng cụ thể.");
+                isSending = false;
+                return;
+            }
+        }
 
         var response = await NotificationService.SendNotificationAsync(notificationModel);
 
-
-
         if (response.IsSuccessStatusCode)
-
         {
-
             var result = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
-
             await JSRuntime.InvokeVoidAsync("alert", result?["message"] ?? "Gửi thông báo thành công!");
-
-            notificationModel = new() { TargetRole = "All" }; 
-        }
-
+            notificationModel = new() { TargetRole = "All" };
+        }
         else
-
         {
-
             var error = await response.Content.ReadAsStringAsync();
-
             await JSRuntime.InvokeVoidAsync("alert", $"Gửi thất bại: {error}");
-
         }
 
-
-
         isSending = false;
-
+        StateHasChanged(); // Cập nhật lại UI sau khi gửi
     }
-
 }
+
 <style>
     
     .send-notification-container {
