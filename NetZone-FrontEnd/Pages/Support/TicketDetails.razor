@@ -29,7 +29,7 @@ else
                     <span>@_ticket.Subject</span>
                     <span class="badge @GetStatusBadgeClass(_ticket.Status)">
                         @GetStatusIcon(_ticket.Status) @_ticket.Status
-                    </span>
+                    </span> 
                 </h3>
                 <p class="ticket-header-meta">
                     Gửi bởi: <strong>@_ticket.RequesterName</strong> vào lúc @_ticket.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
@@ -168,11 +168,11 @@ else
     {
         return status switch
         {
-            "Mới" => "bg-primary",
-            "Đã trả lời" => "bg-warning", 
-            "Đã xử lý" => "bg-success",  
+            "Mới" => "bg-primary",        
+            "Đã trả lời" => "bg-warning",    
+            "Đã xử lý" => "bg-success",
             "Đã đóng" => "bg-secondary",
-            _ => "bg-info"
+            _ => "bg-info"                 
         };
     }
 
