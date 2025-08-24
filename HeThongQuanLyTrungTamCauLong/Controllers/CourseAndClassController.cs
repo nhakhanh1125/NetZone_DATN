@@ -321,7 +321,7 @@ public class CoursesController : ControllerBase
                         SessionsPerWeek = cc.SessionsPerWeek,
                         TimeSlot = cc.TimeSlot,
                         Capacity = cc.Capacity,
-                        RegisteredCount = cc.Registrations!.Count(r => r.Status == "Paid" || r.Status == "Pending")
+                        RegisteredCount = cc.Registrations!.Count(r => r.Status == "Approved")
                     })
                     .OrderBy(cc => cc.RegistrationStart)
                     .ToList(),

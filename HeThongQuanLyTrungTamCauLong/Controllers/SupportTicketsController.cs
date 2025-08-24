@@ -191,20 +191,43 @@ public class SupportTicketsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> AddReply(int ticketId, [FromBody] SupportResponseCreateDto dto)
     {
+        // 1. Lấy thông tin người dùng hiện tại
         var userId = GetCurrentUserId();
+
+        // 2. Tìm ticket và kiểm tra
         var ticket = await _context.SupportTickets.FindAsync(ticketId);
         if (ticket == null)
         {
             return NotFound("Không tìm thấy yêu cầu hỗ trợ.");
         }
 
-        // ✅ THAY ĐỔI 4: Cho phép cả Admin và Employee trả lời
+        // Ngăn không cho trả lời ticket đã đóng
+        if (ticket.Status == "Đã đóng")
+        {
+            return BadRequest("Yêu cầu này đã được đóng và không thể trả lời thêm.");
+        }
+
+        // 3. Kiểm tra quyền trả lời
         var isStaff = User.IsInRole("Admin") || User.IsInRole("Employee");
         if (ticket.UserId != userId && !isStaff)
         {
             return Forbid("Bạn không có quyền trả lời yêu cầu hỗ trợ này.");
         }
 
+        // 4. Cập nhật trạng thái một cách logic
+        if (isStaff)
+        {
+            // Nếu nhân viên trả lời, trạng thái là "Đã trả lời"
+            ticket.Status = "Đã trả lời";
+        }
+        else
+        {
+            // Nếu học viên trả lời, trạng thái quay về "Mới" hoặc "Chờ phản hồi"
+            // để báo cho Admin biết họ cần xem lại.
+            ticket.Status = "Mới"; // Hoặc bạn có thể dùng "Khách hàng phản hồi"
+        }
+
+        // 5. Tạo và lưu phản hồi mới
         var response = new SupportResponse
         {
             TicketId = ticketId,
@@ -212,20 +235,12 @@ public class SupportTicketsController : ControllerBase
             ResponderId = userId,
             RespondedAt = DateTime.UtcNow
         };
-
-        // Cập nhật trạng thái ticket tùy theo người trả lời
-        if (isStaff)
-        {
-            ticket.Status = "Đã trả lời";
-        }
-        else // Người dùng trả lời
-        {
-            ticket.Status = "Chờ phản hồi"; // Báo cho staff biết người dùng đã phản hồi lại
-        }
-
         _context.SupportResponses.Add(response);
+
+        // Lưu tất cả thay đổi (cả trạng thái ticket và phản hồi mới)
         await _context.SaveChangesAsync();
 
+        // 6. Trả về thông tin phản hồi vừa tạo
         var user = await _userManager.FindByIdAsync(userId.ToString());
         var responseDto = new SupportResponseDto
         {

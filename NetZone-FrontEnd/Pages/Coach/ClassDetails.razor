@@ -52,7 +52,7 @@
 						<i class="fas fa-chart-line class-info-icon me-3"></i>
 						<div>
 							<span class="text-muted small d-block">Trạng thái</span>
-							<h5 class="mb-0"><span class="badge @GetStatusBadgeClass(classDetails.Status)">@classDetails.Status</span></h5>
+							<h5 class="mb-0"><span class="badge @GetStatusBadgeClass(classDetails.Status)">@TranslateStatus(classDetails.Status)</span></h5>
 						</div>
 					</div>
 					<div class="col-md-6 d-flex align-items-center">
@@ -668,11 +668,25 @@
 	{
 		return status switch
 		{
-			"Ongoing" => "bg-success",
-			"Scheduled" => "bg-info text-dark",
-			"Completed" => "bg-secondary",
-			"Cancelled" => "bg-danger",
+			"Scheduled" => "bg-info text-dark",  
+			"Ongoing" => "bg-success",           
+			"Active" => "bg-success",
+			"Completed" => "bg-secondary",      
+			"Cancelled" => "bg-danger",      
 			_ => "bg-primary"
+		};
+	}
+
+	private string TranslateStatus(string status)
+	{
+		return status switch
+		{
+			"Scheduled" => "Lên lịch",
+			"Ongoing" => "Đang diễn ra",
+			"Active" => "Đang diễn ra",
+			"Completed" => "Hoàn thành",
+			"Cancelled" => "Đã hủy",
+			_ => status
 		};
 	}
 }
