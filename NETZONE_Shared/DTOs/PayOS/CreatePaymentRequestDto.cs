@@ -23,6 +23,8 @@ namespace NETZONE_Shared.DTOs.PayOS
     {
         [JsonPropertyName("orderCode")]
         public long OrderCode { get; set; }
+        public int BookingId { get; set; }
+
 
         [JsonPropertyName("amount")]
         public long Amount { get; set; }

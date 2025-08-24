@@ -9,5 +9,6 @@ namespace NETZONE_Shared.DTOs.PayOS
     public class CancelBookingRequestDto
     {
         public int OrderCode { get; set; }
+        public int BookingId { get; set; }  
     }
 }
