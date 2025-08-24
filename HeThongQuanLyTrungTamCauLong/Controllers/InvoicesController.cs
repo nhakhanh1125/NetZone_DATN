@@ -65,7 +65,7 @@ namespace NETZONE_BackEnd.Controllers
                     dbQuery = dbQuery.Where(t => t.Type == "CourtBookingPending");
                     break;
                 case "cancelled":
-                    dbQuery = dbQuery.Where(t => t.Description.Contains("Cancelled")); // Giả định có trường này để lọc
+                    dbQuery = dbQuery.Where(t => t.Status.Contains("Cancelled")); // Giả định có trường này để lọc
                     break;
             }
 
