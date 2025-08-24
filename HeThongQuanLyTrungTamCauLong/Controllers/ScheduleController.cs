@@ -113,8 +113,7 @@ namespace NETZONE_BackEnd.Controllers
         [Authorize(Roles = "Admin")] // It's good practice to restrict this to Admins
         public async Task<IActionResult> Generate(int classId, [FromQuery] int courtId)
         {
-            // 1. SETUP & VALIDATION
-            // ===============================================
+           
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var currentUserId))
             {
@@ -368,7 +367,7 @@ namespace NETZONE_BackEnd.Controllers
                     FullName = r.Student.FullName,
                     IsPresent = sched.Attendances
                                     .FirstOrDefault(a => a.ClassScheduleId == sched.Id && a.StudentId == r.StudentId) // Kiểm tra ClassScheduleId và StudentId
-                                    ?.IsPresent ?? false
+                                    ?.IsPresent ?? true
                 })
                 .ToList(); // ToList() để thực thi truy vấn
 

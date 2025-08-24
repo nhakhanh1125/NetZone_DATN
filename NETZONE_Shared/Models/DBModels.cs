@@ -586,6 +586,10 @@ namespace NETZONE_Shared.Models
         public string Description { get; set; }
         public string PaymentMethod { get; set; }
 
+        public int PayosOrderCode { get; set; }
+
+
+        public string? Status { get; set; }
         // THÊM CÁC TRƯỜNG KHÓA NGOẠI
         public int? CourtBookingId { get; set; }
         public CourtBooking? CourtBooking { get; set; }
