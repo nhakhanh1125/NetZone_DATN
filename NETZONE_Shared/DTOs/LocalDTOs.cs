@@ -32,6 +32,7 @@ namespace NETZONE_Shared.DTOs
         // Chỉ chứa các trường cần thiết từ form
         public string Name { get; set; }
         public string? Description { get; set; }
+        public bool IsActive { get; set; }
     }
     public class LocalUpdateDto
     {
@@ -44,8 +45,7 @@ namespace NETZONE_Shared.DTOs
         [Required(ErrorMessage = "Tên khu vực không được để trống")]
         [StringLength(100)]
         public string NewName { get; set; }
-
-        [StringLength(500)]
+        public bool IsActive { get; set; }
         public string? Description { get; set; }
     }
     public class CourtCreateUpdateDto
@@ -64,6 +64,7 @@ namespace NETZONE_Shared.DTOs
         public string Name { get; set; }
         public string? Description { get; set; }
         // Sử dụng danh sách LocalImageDto, không phải LocalImage
+        public bool IsActive { get; set; }= true;
         public ICollection<LocalImageDto>? Images { get; set; }
     }
 

@@ -341,8 +341,7 @@
         try
         {
             // BƯỚC 1: Gọi trực tiếp API lấy danh sách các Local
-            var locals = await Http.GetFromJsonAsync<List<Local>>("api/Locals");
-
+            var locals = await Http.GetFromJsonAsync<List<Local>>("api/Locals/public");
             if (locals is not null)
             {
                 // BƯỚC 2: Chuyển đổi (map) trực tiếp từ List<Local> sang List<HallDisplayDto>

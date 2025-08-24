@@ -1,194 +1,204 @@
 ﻿@page "/admin/locals"
+@attribute [Authorize(Roles = "Admin")]
+
 @inject HttpClient Http
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JsRuntime
 @using NETZONE_Shared.Models
+@using NETZONE_Shared.DTOs
 @using System.ComponentModel.DataAnnotations
 @using System.Net.Http.Headers
 
 <PageTitle>Quản Lý Vị Trí</PageTitle>
 
-<AuthorizeView Roles="Admin" Context="authContext">
-    <Authorized>
-        <div class="main-management-container">
-            <div class="header">
-                <i class="fas fa-map-marker-alt header-icon"></i>
-                <h3 class="header-title">Quản Lý Vị Trí</h3>
-                <p class="header-subtitle">Quản lý các vị trí và hình ảnh cho các sân thể thao.</p>
+<div class="main-management-container">
+    <div class="header">
+        <i class="fas fa-map-marker-alt header-icon"></i>
+        <h3 class="header-title">Quản Lý Vị Trí</h3>
+        <p class="header-subtitle">Quản lý các vị trí, hình ảnh và trạng thái hoạt động cho các sân.</p>
+    </div>
+
+    <div class="card shadow-sm list-card">
+        <div class="card-body">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4 gap-3">
+                <button class="btn btn-primary btn-icon" @onclick="ShowAddModal">
+                    <i class="fas fa-plus me-2"></i> Thêm Vị Trí Mới
+                </button>
+                <button class="btn btn-secondary btn-icon" @onclick="NavigateToCourtsPage">
+                    <i class="fas fa-arrow-left me-2"></i> Quay Lại Quản Lý Sân
+                </button>
             </div>
 
-            <div class="card shadow-sm list-card">
-                <div class="card-body">
-                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4 gap-3">
-                        <button class="btn btn-primary btn-icon" @onclick="ShowAddModal">
-                            <i class="fas fa-plus me-2"></i> Thêm Vị Trí Mới
-                        </button>
-                        <button class="btn btn-secondary btn-icon" @onclick="NavigateToCourtsPage">
-                            <i class="fas fa-arrow-left me-2"></i> Quay Lại Quản Lý Sân
-                        </button>
+            @if (_locals == null)
+            {
+                <div class="loading-indicator text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
                     </div>
+                    <p class="mt-2 text-muted">Đang tải danh sách vị trí...</p>
+                </div>
+            }
+            else if (!_locals.Any())
+            {
+                <div class="alert alert-info mt-4 text-center">
+                    <i class="fas fa-info-circle me-2"></i>Không có vị trí nào được tìm thấy.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover management-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Tên Vị Trí</th>
+                                <th>Mô Tả</th>
+                                <th>Trạng thái</th>
+                                <th class="text-center" style="width: 220px;">Hành Động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var local in _locals)
+                            {
+                                <tr>
+                                    <td>@local.Id</td>
+                                    <td>@local.Name</td>
+                                    <td>@local.Description</td>
+                                    <td>
+                                        <span class="badge @(local.IsActive ? "bg-success" : "bg-secondary")">
+                                            @(local.IsActive ? "Hoạt động" : "Ngừng")
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group-actions">
+                                            <button class="btn btn-sm @(local.IsActive ? "btn-outline-secondary" : "btn-outline-success")"
+                                                    @onclick="() => ToggleStatus(local)"
+                                                    title="@(local.IsActive ? "Ngừng hoạt động" : "Kích hoạt lại")">
+                                                <i class="fas @(local.IsActive ? "fa-toggle-off" : "fa-toggle-on")"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-info" @onclick="() => ShowImageModal(local)" title="Quản lý ảnh">
+                                                <i class="fas fa-images"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-warning" @onclick="() => ShowEditModal(local)" title="Sửa">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-danger" @onclick="() => DeleteLocal(local.Id)" title="Xóa">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
 
-                    @if (_locals == null)
-                    {
-                        <div class="loading-indicator text-center">
-                            <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Loading...</span>
-                            </div>
-                            <p class="mt-2 text-muted">Đang tải danh sách vị trí...</p>
+@if (_showModal)
+{
+    <div class="modal-backdrop show"></div>
+    <div class="modal show d-block" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <EditForm Model="@_localModel" OnValidSubmit="HandleSave">
+                    <DataAnnotationsValidator />
+                    <div class="modal-header">
+                        <h5 class="modal-title">@_modalTitle</h5>
+                        <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Tên Vị Trí:</label>
+                            <InputText class="form-control" @bind-Value="_localModel.Name" />
+                            <ValidationMessage For="@(() => _localModel.Name)" />
                         </div>
-                    }
-                    else if (!_locals.Any())
-                    {
-                        <div class="alert alert-info mt-4 text-center">
-                            <i class="fas fa-info-circle me-2"></i>Không có vị trí nào được tìm thấy.
+                        <div class="form-group mb-3">
+                            <label class="form-label">Mô tả:</label>
+                            <InputTextArea class="form-control" @bind-Value="_localModel.Description" rows="3" />
                         </div>
+                        <div class="form-check form-switch">
+                            <InputCheckbox id="isActiveSwitch" class="form-check-input" @bind-Value="_localModel.IsActive" />
+                            <label class="form-check-label" for="isActiveSwitch">
+                                @( _localModel.IsActive ? "Đang hoạt động" : "Ngừng hoạt động")
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseModal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Lưu</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_showImageModal)
+{
+    <div class="modal-backdrop show"></div>
+    <div class="modal show d-block" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Quản Lý Ảnh cho: @_selectedLocalForImages?.Name</h5>
+                    <button type="button" class="btn-close" @onclick="CloseImageModal"></button>
+                </div>
+                <div class="modal-body">
+                    <h6><i class="fas fa-photo-video me-2"></i>Ảnh Hiện Có</h6>
+                    @if (_selectedLocalForImages?.Images == null || !_selectedLocalForImages.Images.Any())
+                    {
+                        <p class="text-muted">Chưa có ảnh nào cho vị trí này.</p>
                     }
                     else
                     {
-                        <div class="table-responsive">
-                            <table class="table table-hover management-table">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>ID</th>
-                                        <th>Tên Vị Trí</th>
-                                        <th>Mô Tả</th>
-                                        <th class="text-center" style="width: 200px;">Hành Động</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var local in _locals)
-                                    {
-                                        <tr>
-                                            <td>@local.Id</td>
-                                            <td>@local.Name</td>
-                                            <td>@local.Description</td>
-                                            <td class="text-center">
-                                                <div class="btn-group-actions">
-                                                    <button class="btn btn-sm btn-info" @onclick="() => ShowImageModal(local)" title="Quản lý ảnh">
-                                                        <i class="fas fa-images"></i>
-                                                    </button>
-                                                    <button class="btn btn-sm btn-warning" @onclick="() => ShowEditModal(local)" title="Sửa">
-                                                        <i class="fas fa-edit"></i>
-                                                    </button>
-                                                    <button class="btn btn-sm btn-danger" @onclick="() => DeleteLocal(local.Id)" title="Xóa">
-                                                        <i class="fas fa-trash-alt"></i>
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
+                        <div class="image-gallery-container">
+                            @foreach (var image in _selectedLocalForImages.Images)
+                            {
+                                <div class="image-thumbnail">
+                                    <img src="@(backendUrl + image.ImageUrl)" alt="@image.Caption" />
+                                    <button class="btn btn-sm btn-danger delete-image-btn" title="Xóa ảnh này" @onclick="() => DeleteImage(image.Id)">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            }
                         </div>
                     }
+                    <hr />
+                    <h6><i class="fas fa-upload me-2"></i>Tải Lên Ảnh Mới</h6>
+                    <div class="d-flex gap-2">
+                        <InputFile class="form-control" OnChange="HandleFileSelected" />
+                        <button class="btn btn-success" @onclick="UploadImage" disabled="@(_selectedFile == null)">Tải Lên</button>
+                    </div>
+                    @if (!string.IsNullOrEmpty(_uploadStatus))
+                    {
+                        <p class="mt-2 @(_isError ? "text-danger" : "text-success")">@_uploadStatus</p>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseImageModal">Đóng</button>
                 </div>
             </div>
         </div>
-
-        @if (_showModal)
-        {
-            <div class="modal-backdrop show"></div>
-            <div class="modal show d-block" tabindex="-1" role="dialog">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <EditForm Model="@_localModel" OnValidSubmit="HandleSave">
-                            <DataAnnotationsValidator />
-                            <div class="modal-header">
-                                <h5 class="modal-title">@_modalTitle</h5>
-                                <button type="button" class="btn-close" @onclick="CloseModal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <div class="form-group mb-3">
-                                    <label class="form-label">Tên Vị Trí:</label>
-                                    <InputText class="form-control" @bind-Value="_localModel.Name" />
-                                    <ValidationMessage For="@(() => _localModel.Name)" />
-                                </div>
-                                <div class="form-group mb-3">
-                                    <label class="form-label">Mô tả:</label>
-                                    <InputTextArea class="form-control" @bind-Value="_localModel.Description" rows="3" />
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" @onclick="CloseModal">Hủy</button>
-                                <button type="submit" class="btn btn-primary">Lưu</button>
-                            </div>
-                        </EditForm>
-                    </div>
-                </div>
-            </div>
-
-        }
-
-        @if (_showImageModal)
-        {
-            <div class="modal-backdrop show"></div>
-            <div class="modal show d-block" tabindex="-1" role="dialog">
-                <div class="modal-dialog modal-lg modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title">Quản Lý Ảnh cho: @_selectedLocalForImages?.Name</h5>
-                            <button type="button" class="btn-close" @onclick="CloseImageModal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <h6><i class="fas fa-photo-video me-2"></i>Ảnh Hiện Có</h6>
-                            @if (_selectedLocalForImages?.Images == null || !_selectedLocalForImages.Images.Any())
-                            {
-                                <p class="text-muted">Chưa có ảnh nào cho vị trí này.</p>
-                            }
-                            else
-                            {
-                                <div class="image-gallery-container">
-                                    @foreach (var image in _selectedLocalForImages.Images)
-                                    {
-                                        <div class="image-thumbnail">
-                                            <img src="@(backendUrl + image.ImageUrl)" alt="@image.Caption" />
-                                            <button class="btn btn-sm btn-danger delete-image-btn" title="Xóa ảnh này" @onclick="() => DeleteImage(image.Id)">
-                                                <i class="fas fa-times"></i>
-                                            </button>
-                                        </div>
-                                    }
-                                </div>
-                            }
-                            <hr />
-                            <h6><i class="fas fa-upload me-2"></i>Tải Lên Ảnh Mới</h6>
-                            <div class="d-flex gap-2">
-                                <InputFile class="form-control" OnChange="HandleFileSelected" />
-                                <button class="btn btn-success" @onclick="UploadImage" disabled="@(_selectedFile == null)">Tải Lên</button>
-                            </div>
-                            @if (!string.IsNullOrEmpty(_uploadStatus))
-                            {
-                                <p class="mt-2 @(_isError ? "text-danger" : "text-success")">@_uploadStatus</p>
-                            }
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" @onclick="CloseImageModal">Đóng</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-   
-        }
-
-    </Authorized>
-    <NotAuthorized>
-        <p class="alert alert-danger">Bạn không có quyền truy cập chức năng này.</p>
-    </NotAuthorized>
-</AuthorizeView>
+    </div>
+}
 
 @code {
-    private string backendUrl = "https://localhost:7168";
+    private string backendUrl = "https://localhost:7168"; // Cấu hình URL backend của bạn
     private List<LocalDto>? _locals;
     private LocalCreateUpdateDto _localModel = new();
     private bool _showModal = false;
     private string _modalTitle = "";
-    private string? _originalLocalName; // Lưu tên gốc khi sửa để so sánh và gửi đi
+    private int _editingLocalId;
 
     private bool _showImageModal = false;
     private LocalDto? _selectedLocalForImages;
     private IBrowserFile? _selectedFile;
     private string _uploadStatus = "";
     private bool _isError = false;
-    
+
     protected override async Task OnInitializedAsync()
     {
         await LoadLocals();
@@ -196,61 +206,55 @@
 
     private async Task LoadLocals()
     {
-        _locals = await Http.GetFromJsonAsync<List<LocalDto>>("api/locals");
+        try
+        {
+            _locals = await Http.GetFromJsonAsync<List<LocalDto>>("api/locals");
+        }
+        catch (Exception ex)
+        {
+            await JsRuntime.InvokeVoidAsync("alert", $"Lỗi tải dữ liệu: {ex.Message}");
+        }
         StateHasChanged();
     }
 
-    private void NavigateToCourtsPage()
-    {
-        NavigationManager.NavigateTo("/admin/courts");
-    }
+    private void NavigateToCourtsPage() => NavigationManager.NavigateTo("/admin/courts");
 
     private void ShowAddModal()
     {
-        _localModel = new LocalCreateUpdateDto { Name = "", Description = "" };
-        _originalLocalName = null; // Quan trọng: Đặt là null để biết đây là THÊM MỚI
+        _editingLocalId = 0;
+        _localModel = new LocalCreateUpdateDto { Name = "", Description = "", IsActive = true };
         _modalTitle = "Thêm Vị Trí Mới";
         _showModal = true;
     }
 
     private void ShowEditModal(LocalDto localToEdit)
     {
-        _localModel = new LocalCreateUpdateDto { Name = localToEdit.Name, Description = localToEdit.Description };
-        _originalLocalName = localToEdit.Name; // Quan trọng: LƯU LẠI TÊN GỐC
+        _editingLocalId = localToEdit.Id;
+        _localModel = new LocalCreateUpdateDto { Name = localToEdit.Name, Description = localToEdit.Description, IsActive = localToEdit.IsActive };
         _modalTitle = $"Sửa Vị Trí: {localToEdit.Name}";
         _showModal = true;
     }
 
-    private void CloseModal()
-    {
-        _showModal = false;
-    }
+    private void CloseModal() => _showModal = false;
 
     private async Task HandleSave()
     {
         HttpResponseMessage response;
-
-        if (string.IsNullOrEmpty(_originalLocalName)) // Chế độ THÊM MỚI
+        if (_editingLocalId == 0) // Thêm mới
         {
             response = await Http.PostAsJsonAsync("api/locals", _localModel);
         }
-        else // Chế độ CẬP NHẬT
+        else // Cập nhật
         {
-            var localToUpdate = _locals?.FirstOrDefault(l => l.Name == _originalLocalName);
-            if(localToUpdate == null) 
-            {
-                await JsRuntime.InvokeVoidAsync("alert", "Không tìm thấy vị trí gốc để cập nhật.");
-                return;
-            }
-
             var updateDto = new LocalUpdateDto
             {
-                Id = localToUpdate.Id,
-                OldName = _originalLocalName,
+                Id = _editingLocalId,
                 NewName = _localModel.Name,
-                Description = _localModel.Description
+                Description = _localModel.Description,
+                IsActive = _localModel.IsActive,
+                OldName = _locals?.FirstOrDefault(l => l.Id == _editingLocalId)?.Name ?? ""
             };
-            response = await Http.PutAsJsonAsync($"api/locals/{updateDto.Id}", updateDto);
+            response = await Http.PutAsJsonAsync($"api/locals/{_editingLocalId}", updateDto);
         }
 
         if (response.IsSuccessStatusCode)
@@ -265,24 +269,51 @@
         }
     }
 
-    private async Task DeleteLocal(int localId)
+    private async Task ToggleStatus(LocalDto local)
     {
-        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc chắn muốn xóa vị trí này? Tất cả sân, ảnh và các dữ liệu liên quan cũng sẽ bị xóa.");
+        string action = local.IsActive ? "ngừng hoạt động" : "kích hoạt lại";
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Bạn có chắc muốn {action} vị trí '{local.Name}' không?");
         if (confirmed)
         {
             try
             {
-                var response = await Http.DeleteAsync($"api/locals/{localId}");
+                var response = await Http.PutAsync($"api/locals/{local.Id}/toggle-status", null);
                 response.EnsureSuccessStatusCode();
                 await LoadLocals();
             }
             catch (Exception ex)
             {
-                await JsRuntime.InvokeVoidAsync("alert", $"Lỗi khi xóa vị trí: {ex.Message}.");
+                await JsRuntime.InvokeVoidAsync("alert", $"Lỗi: {ex.Message}");
             }
         }
     }
-    
+
+    private async Task DeleteLocal(int localId)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", "Bạn có chắc chắn muốn xóa vị trí này? Hành động này không thể hoàn tác.");
+        if (confirmed)
+        {
+            try
+            {
+                var response = await Http.DeleteAsync($"api/locals/{localId}");
+                if (response.IsSuccessStatusCode)
+                {
+                    await LoadLocals();
+                }
+                else
+                {
+                    var error = await response.Content.ReadAsStringAsync();
+                    await JsRuntime.InvokeVoidAsync("alert", $"Lỗi khi xóa: {error}");
+                }
+            }
+            catch (Exception ex)
+            {
+                await JsRuntime.InvokeVoidAsync("alert", $"Lỗi hệ thống: {ex.Message}");
+            }
+        }
+    }
+
+
     private async Task ShowImageModal(LocalDto local)
     {
         try
@@ -294,7 +325,7 @@
         }
         catch (Exception ex)
         {
-             await JsRuntime.InvokeVoidAsync("alert", $"Không thể tải thông tin ảnh: {ex.Message}");
+            await JsRuntime.InvokeVoidAsync("alert", $"Không thể tải thông tin ảnh: {ex.Message}");
         }
     }
 
@@ -325,7 +356,7 @@
             var fileContent = new StreamContent(_selectedFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024)); // 10MB
             fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(_selectedFile.ContentType);
             content.Add(content: fileContent, name: "file", fileName: _selectedFile.Name);
-            
+
             var response = await Http.PostAsync($"api/locals/{_selectedLocalForImages.Id}/images", content);
 
             if (response.IsSuccessStatusCode)
@@ -377,7 +408,9 @@
             }
         }
     }
-}
+
+    }
+
 <style>
     .image-gallery-container {
     display: flex;

@@ -356,9 +356,11 @@ namespace NETZONE_Shared.Models
         public string Name { get; set; } // Đổi tên 'local' thành 'Name' để rõ nghĩa hơn
 
         public string? Description { get; set; } // Thêm mô tả cho khu (tùy chọn)
+        public bool? IsActive { get; set; }
 
         // Quan hệ một-nhiều: Một khu có thể có nhiều ảnh
         public ICollection<LocalImage>? Images { get; set; }
+
     }
     public class LocalImage
     {

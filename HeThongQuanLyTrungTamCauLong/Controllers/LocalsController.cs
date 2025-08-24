@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using NETZONE_BackEnd.Data;
 using NETZONE_Shared.DTOs;
 using NETZONE_Shared.Models;
+using System.Security.Claims;
 
 [Route("api/[controller]")]
 [ApiController]
@@ -17,40 +18,60 @@ public class LocalsController : ControllerBase
         _context = context;
         _webHostEnvironment = webHostEnvironment;
     }
-    // GET: api/Locals/NetZone
 
-    [HttpGet("{localName}")]
-    public async Task<ActionResult<LocalDetailsDto>> GetLocalDetails(string localName)
+    // === ENDPOINTS CHO NGƯỜI DÙNG (PUBLIC) ===
+
+    [HttpGet("public")]
+    [AllowAnonymous]
+    public async Task<ActionResult<IEnumerable<LocalDto>>> GetPublicLocals()
     {
-        // Tìm Local theo tên, và nạp các ảnh liên quan bằng .Include()
+        var locals = await _context.Locals
+            .Where(l => l.IsActive == true) // Chỉ lấy các khu vực đang hoạt động
+            .Select(l => new LocalDto
+            {
+                Id = l.Id,
+                Name = l.Name,
+                Description = l.Description,
+                IsActive = l.IsActive ?? false
+            })
+            .OrderBy(l => l.Name)
+            .ToListAsync();
+        return Ok(locals);
+    }
+
+    [HttpGet("public/{localName}")]
+    [AllowAnonymous]
+    public async Task<ActionResult<LocalDetailsDto>> GetPublicLocalDetails(string localName)
+    {
         var local = await _context.Locals
             .Include(l => l.Images)
-        .FirstOrDefaultAsync(l => l.Name.ToLower() == localName.ToLower());
+            .Where(l => l.IsActive == true && l.Name.ToLower() == localName.ToLower()) // Chỉ lấy nếu đang hoạt động
+            .Select(l => new LocalDetailsDto
+            {
+                Id = l.Id,
+                Name = l.Name,
+                Description = l.Description,
+                Images = l.Images!.Select(img => new LocalImageDto
+                {
+                    Id = img.Id,
+                    ImageUrl = img.ImageUrl,
+                    Caption = img.Caption
+                }).ToList()
+            })
+            .FirstOrDefaultAsync();
 
         if (local == null)
         {
-            return NotFound($"Không tìm thấy khu vực với tên '{localName}'.");
+            return NotFound($"Không tìm thấy khu vực '{localName}' hoặc khu vực này đang tạm ngưng hoạt động.");
         }
 
-        // Map từ Entity sang DTO
-        var localDetailsDto = new LocalDetailsDto
-        {
-            Id = local.Id,
-            Name = local.Name,
-            Description = local.Description,
-            Images = local.Images.Select(img => new LocalImageDto
-            {
-                Id = img.Id,
-                ImageUrl = img.ImageUrl,
-                Caption = img.Caption
-            }).ToList()
-        };
-
-        return Ok(localDetailsDto);
+        return Ok(local);
     }
-    // GET: api/locals
-    // ĐÃ SỬA: Trả về danh sách LocalDto
+
+    // === ENDPOINTS CHO QUẢN TRỊ VIÊN (ADMIN) ===
+
     [HttpGet]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<IEnumerable<LocalDto>>> GetLocals()
     {
         var locals = await _context.Locals
@@ -58,18 +79,16 @@ public class LocalsController : ControllerBase
             {
                 Id = l.Id,
                 Name = l.Name,
-                Description = l.Description
-    
+                Description = l.Description,
+                IsActive = l.IsActive ?? false
             })
             .OrderBy(l => l.Name)
             .ToListAsync();
-
         return Ok(locals);
     }
 
-    // GET: api/locals/5
-    // ĐÃ SỬA: Trả về một LocalDto
     [HttpGet("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<LocalDto>> GetLocal(int id)
     {
         var local = await _context.Locals
@@ -80,7 +99,8 @@ public class LocalsController : ControllerBase
                 Id = l.Id,
                 Name = l.Name,
                 Description = l.Description,
-                Images = l.Images.Select(img => new LocalImageDto
+                IsActive = l.IsActive ?? false,
+                Images = l.Images!.Select(img => new LocalImageDto
                 {
                     Id = img.Id,
                     ImageUrl = img.ImageUrl,
@@ -98,9 +118,9 @@ public class LocalsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<LocalDto>> PostLocal([FromBody] LocalCreateUpdateDto dto)
     {
-        // Kiểm tra tên đã tồn tại chưa (không phân biệt hoa thường)
         if (await _context.Locals.AnyAsync(l => l.Name.ToLower() == dto.Name.ToLower()))
         {
             return BadRequest($"Tên vị trí '{dto.Name}' đã tồn tại.");
@@ -109,19 +129,19 @@ public class LocalsController : ControllerBase
         var newLocal = new Local
         {
             Name = dto.Name,
-            Description = dto.Description
+            Description = dto.Description,
+            IsActive = dto.IsActive
         };
 
         _context.Locals.Add(newLocal);
         await _context.SaveChangesAsync();
 
-        var localDto = new LocalDto { /* ... mapping ... */ }; // Ánh xạ sang DTO để trả về
-        return CreatedAtAction(nameof(GetLocal), new { id = newLocal.Id }, localDto);
+        var resultDto = new LocalDto { Id = newLocal.Id, Name = newLocal.Name, Description = newLocal.Description, IsActive = newLocal.IsActive ?? false };
+        return CreatedAtAction(nameof(GetLocal), new { id = newLocal.Id }, resultDto);
     }
 
-    // PUT: api/locals/5
-    // ĐÃ SỬA HOÀN TOÀN: Dùng DTO mới, kiểm tra trùng lặp và cập nhật các sân liên quan
     [HttpPut("{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> PutLocal(int id, [FromBody] LocalUpdateDto dto)
     {
         if (id != dto.Id)
@@ -129,7 +149,6 @@ public class LocalsController : ControllerBase
             return BadRequest("ID không khớp.");
         }
 
-        // Kiểm tra nếu tên mới trùng với một Local khác (trừ chính nó)
         if (await _context.Locals.AnyAsync(l => l.Name.ToLower() == dto.NewName.ToLower() && l.Id != id))
         {
             return BadRequest($"Tên vị trí '{dto.NewName}' đã tồn tại.");
@@ -141,7 +160,6 @@ public class LocalsController : ControllerBase
             return NotFound();
         }
 
-        // Cập nhật các sân có vị trí là tên cũ sang tên mới
         if (dto.OldName != dto.NewName)
         {
             var courtsToUpdate = await _context.Courts
@@ -154,17 +172,30 @@ public class LocalsController : ControllerBase
             }
         }
 
-        // Cập nhật thông tin của Local
         localToUpdate.Name = dto.NewName;
         localToUpdate.Description = dto.Description;
+        localToUpdate.IsActive = dto.IsActive; // Cập nhật cả trạng thái
 
-        await _context.SaveChangesAsync(); // Lưu tất cả thay đổi trong một giao dịch
+        await _context.SaveChangesAsync();
         return NoContent();
     }
 
+    [HttpPut("{id}/toggle-status")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> ToggleLocalStatus(int id)
+    {
+        var local = await _context.Locals.FindAsync(id);
+        if (local == null)
+        {
+            return NotFound();
+        }
+        local.IsActive = !(local.IsActive ?? false);
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
 
-    // DELETE: api/locals/5 - Giữ nguyên vì trả về NoContent
     [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteLocal(int id)
     {
         var local = await _context.Locals.FindAsync(id);
@@ -173,29 +204,27 @@ public class LocalsController : ControllerBase
             return NotFound();
         }
 
+        // Kiểm tra an toàn: Không cho xóa nếu vẫn còn sân thuộc khu vực này
+        var hasCourts = await _context.Courts.AnyAsync(c => c.Location == local.Name);
+        if (hasCourts)
+        {
+            return BadRequest("Không thể xóa vị trí này vì vẫn còn sân đang được liên kết. Vui lòng xóa hoặc di chuyển các sân trước.");
+        }
+
         _context.Locals.Remove(local);
         await _context.SaveChangesAsync();
         return NoContent();
     }
 
-    // POST: api/locals/5/images
     [HttpPost("{id}/images")]
+    [Authorize(Roles = "Admin")]
     [Consumes("multipart/form-data")]
-    public async Task<ActionResult<LocalImageDto>> UploadLocalImage(int id, IFormFile file) // <--- BỎ [FromForm] Ở ĐÂY
+    public async Task<ActionResult<LocalImageDto>> UploadLocalImage(int id, IFormFile file)
     {
-        // Toàn bộ code bên trong giữ nguyên
-        if (file == null || file.Length == 0)
-        {
-            return BadRequest("No file uploaded.");
-        }
-
+        if (file == null || file.Length == 0) return BadRequest("No file uploaded.");
         var local = await _context.Locals.FindAsync(id);
-        if (local == null)
-        {
-            return NotFound("Local not found.");
-        }
+        if (local == null) return NotFound("Local not found.");
 
-        // ... phần còn lại của code giữ nguyên
         var uploadsFolderPath = Path.Combine(_webHostEnvironment.WebRootPath, "images", "locals");
         if (!Directory.Exists(uploadsFolderPath))
         {
